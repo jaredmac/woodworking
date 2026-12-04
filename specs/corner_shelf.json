@@ -1,0 +1,120 @@
+{
+  "name": "Corner Shelving Unit",
+  "units": "in",
+  "view": [45, 20],
+  "material": [
+    { "name": "4/4 hardwood", "thickness": 1.0,   "color": [0.66, 0.46, 0.29] },
+    { "name": "5/4 hardwood", "thickness": 1.125, "color": [0.68, 0.48, 0.30] },
+    { "name": "8/4 hardwood", "thickness": 2.0,   "color": [0.64, 0.45, 0.28] },
+    { "name": "12/4 hardwood","thickness": 3.0,   "color": [0.63, 0.44, 0.27] },
+    { "name": "3/4 plywood",  "thickness": 0.75,  "color": [0.74, 0.56, 0.38] },
+    { "name": "1/4 plywood",  "thickness": 0.25,  "color": [0.72, 0.54, 0.36] }
+  ],
+  "parts": [
+
+    { "id": "wall_post", "role": "leg", "origin": [0, 0, 0], "size": [2, 2, 29.625], "material": "8/4 hardwood" },
+
+    { "id": "a_leg_corner_back",  "role": "leg", "origin": [28, 0, 0],    "size": [2, 2, 29.625], "material": "8/4 hardwood" },
+    { "id": "a_leg_free_back",    "role": "leg", "origin": [60, 0, 0],    "size": [2, 2, 29.625], "material": "8/4 hardwood" },
+    { "id": "a_leg_free_front",   "role": "leg", "origin": [60, 16, 0],   "size": [2, 2, 29.625], "material": "8/4 hardwood" },
+
+    { "id": "b_leg_corner_back",  "role": "leg", "origin": [0, 28, 0],    "size": [2, 2, 29.625], "material": "8/4 hardwood" },
+    { "id": "b_leg_free_back",    "role": "leg", "origin": [0, 60, 0],    "size": [2, 2, 29.625], "material": "8/4 hardwood" },
+    { "id": "b_leg_free_front",   "role": "leg", "origin": [16, 60, 0],   "size": [2, 2, 29.625], "material": "8/4 hardwood" },
+
+    { "id": "a_post_diag", "role": "leg", "origin": [27.75, 16.5, 0], "size": [2, 2, 29.625], "material": "8/4 hardwood" },
+    { "id": "b_post_diag", "role": "leg", "origin": [16.5, 27.75, 0], "size": [2, 2, 29.625], "material": "8/4 hardwood" },
+
+    { "id": "a_apron_back",  "role": "apron", "origin": [30, 0.25, 28.375],  "size": [30, 1, 1.25] },
+    { "id": "a_apron_front", "role": "apron", "origin": [30, 16.75, 28.375], "size": [30, 1, 1.25] },
+
+    { "id": "b_apron_back",  "role": "apron", "origin": [0.25, 30, 28.375],  "size": [1, 30, 1.25] },
+    { "id": "b_apron_front", "role": "apron", "origin": [16.75, 30, 28.375], "size": [1, 30, 1.25] },
+
+    { "id": "diag_rail_top",    "role": "rail", "origin": [28.293, 18.043, 28.375], "size": [1, 14.5, 1.25],
+      "rotate": {"axis": "z", "deg": 45, "pivot": [28.293, 18.043, 28.375]} },
+    { "id": "diag_rail_mid",    "role": "rail", "origin": [28.293, 18.043, 15.0625], "size": [1, 14.5, 1.25],
+      "rotate": {"axis": "z", "deg": 45, "pivot": [28.293, 18.043, 15.0625]} },
+    { "id": "diag_rail_bottom", "role": "rail", "origin": [28.293, 18.043, 1.75], "size": [1, 14.5, 1.25],
+      "rotate": {"axis": "z", "deg": 45, "pivot": [28.293, 18.043, 1.75]} },
+
+    { "id": "a_corner_back_rail_top",    "role": "rail", "origin": [2, 0.25, 28.375],  "size": [26, 1, 1.25] },
+    { "id": "a_corner_back_rail_mid",    "role": "rail", "origin": [2, 0.25, 15.0625], "size": [26, 1, 1.25] },
+    { "id": "a_corner_back_rail_bottom", "role": "rail", "origin": [2, 0.25, 1.75],    "size": [26, 1, 1.25] },
+
+    { "id": "b_corner_back_rail_top",    "role": "rail", "origin": [0.25, 2, 28.375],  "size": [1, 26, 1.25] },
+    { "id": "b_corner_back_rail_mid",    "role": "rail", "origin": [0.25, 2, 15.0625], "size": [1, 26, 1.25] },
+    { "id": "b_corner_back_rail_bottom", "role": "rail", "origin": [0.25, 2, 1.75],    "size": [1, 26, 1.25] },
+
+    { "id": "a_corner_top_rail", "role": "rail", "origin": [28.25, 2, 28.375], "size": [1.75, 14.25, 1.25], "material": "8/4 hardwood" },
+    { "id": "b_corner_top_rail", "role": "rail", "origin": [2, 28.25, 28.375], "size": [14.25, 1.75, 1.25], "material": "8/4 hardwood" },
+
+    { "id": "a_shelf_mid_frame_back",  "role": "shelf_frame", "origin": [30, 0.25, 15.0625],  "size": [30, 1, 1.25] },
+    { "id": "a_shelf_mid_frame_front", "role": "shelf_frame", "origin": [30, 16.75, 15.0625], "size": [30, 1, 1.25] },
+    { "id": "a_shelf_mid", "role": "shelf", "origin": [30, 1, 15.5625], "size": [30, 16, 0.75], "material": "3/4 plywood" },
+
+    { "id": "a_shelf_bottom_frame_back",  "role": "shelf_frame", "origin": [30, 0.25, 1.75],  "size": [30, 1, 1.25] },
+    { "id": "a_shelf_bottom_frame_front", "role": "shelf_frame", "origin": [30, 16.75, 1.75], "size": [30, 1, 1.25] },
+    { "id": "a_shelf_bottom", "role": "shelf", "origin": [30, 1, 2.25], "size": [30, 16, 0.75], "material": "3/4 plywood" },
+
+    { "id": "b_shelf_mid_frame_back",  "role": "shelf_frame", "origin": [0.25, 30, 15.0625],  "size": [1, 30, 1.25] },
+    { "id": "b_shelf_mid_frame_front", "role": "shelf_frame", "origin": [16.75, 30, 15.0625], "size": [1, 30, 1.25] },
+    { "id": "b_shelf_mid", "role": "shelf", "origin": [1, 30, 15.5625], "size": [16, 30, 0.75], "material": "3/4 plywood" },
+
+    { "id": "b_shelf_bottom_frame_back",  "role": "shelf_frame", "origin": [0.25, 30, 1.75],  "size": [1, 30, 1.25] },
+    { "id": "b_shelf_bottom_frame_front", "role": "shelf_frame", "origin": [16.75, 30, 1.75], "size": [1, 30, 1.25] },
+    { "id": "b_shelf_bottom", "role": "shelf", "origin": [1, 30, 2.25], "size": [16, 30, 0.75], "material": "3/4 plywood" },
+
+    { "id": "corner_shelf_mid",    "role": "shelf", "origin": [1, 1, 15.5625], "size": [26.5, 26.5, 0.75], "shape": "chamfer", "chamfer": [3, 0, 0, 8.31], "material": "3/4 plywood" },
+    { "id": "corner_shelf_bottom", "role": "shelf", "origin": [1, 1, 2.25],    "size": [26.5, 26.5, 0.75], "shape": "chamfer", "chamfer": [3, 0, 0, 8.31], "material": "3/4 plywood" },
+
+    { "id": "a_pass_strip_mid",    "role": "shelf", "origin": [27.5, 2, 15.5625], "size": [2.5, 14.25, 0.75], "material": "3/4 plywood" },
+    { "id": "a_pass_strip_bottom", "role": "shelf", "origin": [27.5, 2, 2.25],    "size": [2.5, 14.25, 0.75], "material": "3/4 plywood" },
+    { "id": "b_pass_strip_mid",    "role": "shelf", "origin": [2, 27.5, 15.5625], "size": [14.25, 2.5, 0.75], "material": "3/4 plywood" },
+    { "id": "b_pass_strip_bottom", "role": "shelf", "origin": [2, 27.5, 2.25],    "size": [14.25, 2.5, 0.75], "material": "3/4 plywood" },
+
+    { "id": "a_end_free_rail_top",    "role": "end_rail", "origin": [60, 2, 28.375],   "size": [1.75, 14, 1.25], "material": "8/4 hardwood" },
+    { "id": "a_end_free_rail_mid",    "role": "end_rail", "origin": [60, 2, 15.0625],  "size": [1.75, 14, 1.25], "material": "8/4 hardwood" },
+    { "id": "a_end_free_rail_bottom", "role": "end_rail", "origin": [60, 2, 1.75],     "size": [1.75, 14, 1.25], "material": "8/4 hardwood" },
+
+    { "id": "b_end_free_rail_top",    "role": "end_rail", "origin": [2, 60, 28.375],   "size": [14, 1.75, 1.25], "material": "8/4 hardwood" },
+    { "id": "b_end_free_rail_mid",    "role": "end_rail", "origin": [2, 60, 15.0625],  "size": [14, 1.75, 1.25], "material": "8/4 hardwood" },
+    { "id": "b_end_free_rail_bottom", "role": "end_rail", "origin": [2, 60, 1.75],     "size": [14, 1.75, 1.25], "material": "8/4 hardwood" },
+
+    { "id": "top_arm_a", "role": "top", "origin": [30.1642, 0, 29.625], "size": [32.8358, 19, 1.125], "material": "5/4 hardwood" },
+    { "id": "top_arm_b", "role": "top", "origin": [0, 30.1642, 29.625], "size": [19, 32.8358, 1.125], "material": "5/4 hardwood" },
+
+    { "id": "top_diag_1", "role": "top", "origin": [30.1642, 9.5, 29.625], "size": [6.7175, 29.221, 1.125],
+      "shape": "chamfer", "chamfer": [0, 0, 6.7175, 6.7175],
+      "rotate": {"axis": "z", "deg": 45, "pivot": [30.1642, 9.5, 29.625]}, "material": "5/4 hardwood" },
+    { "id": "top_diag_2", "role": "top", "origin": [30.1642, 0, 29.625], "size": [6.7175, 42.660, 1.125],
+      "shape": "chamfer", "chamfer": [0, 0, 6.7175, 6.7175],
+      "rotate": {"axis": "z", "deg": 45, "pivot": [30.1642, 0, 29.625]}, "material": "5/4 hardwood" },
+    { "id": "top_diag_3", "role": "top", "origin": [25.4142, -4.75, 29.625], "size": [6.7175, 42.660, 1.125],
+      "shape": "chamfer", "chamfer": [6.7175, 6.7175, 0, 0],
+      "rotate": {"axis": "z", "deg": 45, "pivot": [25.4142, -4.75, 29.625]}, "material": "5/4 hardwood" },
+    { "id": "top_diag_4", "role": "top", "origin": [15.9142, -4.75, 29.625], "size": [6.7175, 29.221, 1.125],
+      "shape": "chamfer", "chamfer": [6.7175, 6.7175, 0, 0],
+      "rotate": {"axis": "z", "deg": 45, "pivot": [15.9142, -4.75, 29.625]}, "material": "5/4 hardwood" },
+    { "id": "top_diag_5", "role": "top", "origin": [6.4142, -4.75, 29.625], "size": [6.7175, 15.791, 1.125],
+      "shape": "chamfer", "chamfer": [6.7175, 6.7175, 0, 0],
+      "rotate": {"axis": "z", "deg": 45, "pivot": [6.4142, -4.75, 29.625]}, "material": "5/4 hardwood" },
+    { "id": "top_diag_6", "role": "top", "origin": [0.8321, -0.8321, 29.625], "size": [1.1768, 2.354, 1.125],
+      "shape": "chamfer", "chamfer": [1.1768, 1.1768, 0, 0],
+      "rotate": {"axis": "z", "deg": 45, "pivot": [0.8321, -0.8321, 29.625]}, "material": "5/4 hardwood" },
+
+    { "id": "a_side_panel_lower", "role": "side_panel", "origin": [60.875, 1.75, 2.75],   "size": [0.25, 14.5, 12.5625], "material": "1/4 plywood" },
+    { "id": "a_side_panel_upper", "role": "side_panel", "origin": [60.875, 1.75, 16.0625], "size": [0.25, 14.5, 12.5625], "material": "1/4 plywood" },
+    { "id": "b_side_panel_lower", "role": "side_panel", "origin": [1.75, 60.875, 2.75],    "size": [14.5, 0.25, 12.5625], "material": "1/4 plywood" },
+    { "id": "b_side_panel_upper", "role": "side_panel", "origin": [1.75, 60.875, 16.0625], "size": [14.5, 0.25, 12.5625], "material": "1/4 plywood" },
+
+    { "id": "a_back_corner_lower", "role": "back_panel", "origin": [1.75, 0.5, 2.75],   "size": [26.5, 0.25, 12.5625], "material": "1/4 plywood" },
+    { "id": "a_back_corner_upper", "role": "back_panel", "origin": [1.75, 0.5, 16.0625], "size": [26.5, 0.25, 12.5625], "material": "1/4 plywood" },
+    { "id": "a_back_arm_lower",    "role": "back_panel", "origin": [29.75, 0.5, 2.75],   "size": [30.5, 0.25, 12.5625], "material": "1/4 plywood" },
+    { "id": "a_back_arm_upper",    "role": "back_panel", "origin": [29.75, 0.5, 16.0625], "size": [30.5, 0.25, 12.5625], "material": "1/4 plywood" },
+    { "id": "b_back_corner_lower", "role": "back_panel", "origin": [0.5, 1.75, 2.75],    "size": [0.25, 26.5, 12.5625], "material": "1/4 plywood" },
+    { "id": "b_back_corner_upper", "role": "back_panel", "origin": [0.5, 1.75, 16.0625], "size": [0.25, 26.5, 12.5625], "material": "1/4 plywood" },
+    { "id": "b_back_arm_lower",    "role": "back_panel", "origin": [0.5, 29.75, 2.75],   "size": [0.25, 30.5, 12.5625], "material": "1/4 plywood" },
+    { "id": "b_back_arm_upper",    "role": "back_panel", "origin": [0.5, 29.75, 16.0625], "size": [0.25, 30.5, 12.5625], "material": "1/4 plywood" }
+  ]
+}

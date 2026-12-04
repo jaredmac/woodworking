@@ -1,0 +1,55 @@
+{
+  "name": "Credenza",
+  "units": "in",
+  "material": [
+    { "name": "hardwood",    "thickness": 1.0,  "color": [0.68, 0.48, 0.30] },
+    { "name": "3/4 plywood", "thickness": 0.75, "color": [0.74, 0.56, 0.38] },
+    { "name": "1/4 plywood", "thickness": 0.25, "color": [0.72, 0.54, 0.36] },
+    { "name": "brass", "kind": "hardware", "color": [0.80, 0.64, 0.30] }
+  ],
+  "parts": [
+    { "id": "leg_front_left",  "role": "leg", "origin": [0.0,  0.0,  0.0], "size": [1.0, 1.0, 30.0] },
+    { "id": "leg_rear_left",   "role": "leg", "origin": [0.0,  17.0, 0.0], "size": [1.0, 1.0, 30.0] },
+    { "id": "leg_front_right", "role": "leg", "origin": [59.0, 0.0,  0.0], "size": [1.0, 1.0, 30.0] },
+    { "id": "leg_rear_right",  "role": "leg", "origin": [59.0, 17.0, 0.0], "size": [1.0, 1.0, 30.0] },
+
+    { "id": "top_rail_left",  "role": "top_frame", "origin": [0.0,  1.0,  29.0], "size": [1.0,  16.0, 1.0] },
+    { "id": "top_rail_right", "role": "top_frame", "origin": [59.0, 1.0,  29.0], "size": [1.0,  16.0, 1.0] },
+    { "id": "top_rail_front", "role": "top_frame", "origin": [1.0,  0.0,  29.0], "size": [58.0, 1.0,  1.0] },
+    { "id": "top_rail_back",  "role": "top_frame", "origin": [1.0,  17.0, 29.0], "size": [58.0, 1.0,  1.0] },
+
+    { "id": "bottom_rail_left",  "role": "rail", "origin": [0.0,  1.0, 4.0], "size": [1.0,  16.0, 1.0] },
+    { "id": "bottom_rail_right", "role": "rail", "origin": [59.0, 1.0, 4.0], "size": [1.0,  16.0, 1.0] },
+    { "id": "bottom_rail_front", "role": "rail",  "origin": [1.0,  0.0,  4.0], "size": [58.0, 1.0,  1.0] },
+    { "id": "bottom_rail_back",  "role": "rail",  "origin": [1.0,  17.0, 4.0], "size": [58.0, 1.0,  1.0] },
+    { "id": "drawer_stile",      "role": "stile", "origin": [27.0, 0.0,  5.0], "size": [1.0,  1.0,  24.0] },
+
+    { "id": "left_panel",  "role": "side_panel", "origin": [0.125,  1.0, 5.0], "size": [0.75, 16.0, 24.0], "material": "3/4 plywood" },
+    { "id": "right_panel", "role": "side_panel", "origin": [59.125, 1.0, 5.0], "size": [0.75, 16.0, 24.0], "material": "3/4 plywood" },
+
+    { "id": "case_bottom", "role": "bottom",  "origin": [1.0,  1.0,  4.25], "size": [58.0, 16.0, 0.75], "material": "3/4 plywood" },
+    { "id": "divider",     "role": "divider", "origin": [27.0, 1.0,  5.0],  "size": [0.75, 16.0, 24.0], "material": "3/4 plywood" },
+    { "id": "back",        "role": "back",    "origin": [1.0,  17.0, 5.0],  "size": [58.0, 0.25, 24.0], "material": "1/4 plywood" },
+
+    { "id": "shelf",            "role": "shelf", "origin": [27.75, 1.0, 16.625],  "size": [31.25, 16.0, 0.75], "material": "3/4 plywood" },
+    { "id": "shelf_rail_front", "role": "rail",  "origin": [28.0,  0.0, 16.375],  "size": [31.0,  1.0,  1.0] },
+
+    { "id": "drawer_front_1", "role": "drawer_front", "origin": [1.125, 0.125, 5.125],     "size": [25.75, 0.75, 7.833333] },
+    { "id": "drawer_front_2", "role": "drawer_front", "origin": [1.125, 0.125, 13.083333], "size": [25.75, 0.75, 7.833333] },
+    { "id": "drawer_front_3", "role": "drawer_front", "origin": [1.125, 0.125, 21.041667], "size": [25.75, 0.75, 7.833333] },
+
+    { "id": "top_panel", "role": "top_panel", "origin": [1.0, 1.0, 29.25], "size": [58.0, 16.0, 0.75], "material": "3/4 plywood" },
+
+    { "id": "pull_1_bar",    "role": "pull", "origin": [11.0,  -0.875, 8.791667],  "size": [6.0, 0.5, 0.5], "material": "brass" },
+    { "id": "pull_1_post_l", "role": "pull", "origin": [11.25, -0.375, 8.791667],  "size": [0.5, 0.5, 0.5], "material": "brass" },
+    { "id": "pull_1_post_r", "role": "pull", "origin": [16.25, -0.375, 8.791667],  "size": [0.5, 0.5, 0.5], "material": "brass" },
+
+    { "id": "pull_2_bar",    "role": "pull", "origin": [11.0,  -0.875, 16.75],     "size": [6.0, 0.5, 0.5], "material": "brass" },
+    { "id": "pull_2_post_l", "role": "pull", "origin": [11.25, -0.375, 16.75],     "size": [0.5, 0.5, 0.5], "material": "brass" },
+    { "id": "pull_2_post_r", "role": "pull", "origin": [16.25, -0.375, 16.75],     "size": [0.5, 0.5, 0.5], "material": "brass" },
+
+    { "id": "pull_3_bar",    "role": "pull", "origin": [11.0,  -0.875, 24.708333], "size": [6.0, 0.5, 0.5], "material": "brass" },
+    { "id": "pull_3_post_l", "role": "pull", "origin": [11.25, -0.375, 24.708333], "size": [0.5, 0.5, 0.5], "material": "brass" },
+    { "id": "pull_3_post_r", "role": "pull", "origin": [16.25, -0.375, 24.708333], "size": [0.5, 0.5, 0.5], "material": "brass" }
+  ]
+}

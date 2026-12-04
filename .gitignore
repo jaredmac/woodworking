@@ -1,0 +1,16 @@
+# Dependencies & build output
+node_modules/
+dist/
+
+# Environment variables (never commit API keys)
+.env
+.env.*
+
+# Test & scratch artifacts
+.test-build-*/
+_archive/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log

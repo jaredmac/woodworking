@@ -1,0 +1,152 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import tableSpecJson from '../specs/table.json';
+import { FurnitureSpec } from '../types/furniture';
+import {
+  getApiKey,
+  setApiKey,
+  hasApiKey,
+  generateFurnitureModel,
+  refineFurnitureModel,
+  testGeminiApiKey
+} from '../agent/geminiAgent';
+
+function withMockBrowserEnv(fn: (calls: { url: string; body?: any }[]) => Promise<void>) {
+  const prevWindow = (globalThis as any).window;
+  const prevStorage = (globalThis as any).localStorage;
+  const prevFetch = globalThis.fetch;
+
+  const store = new Map<string, string>();
+  const mockStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => { store.set(k, v); },
+    removeItem: (k: string) => { store.delete(k); }
+  };
+
+  (globalThis as any).window = {};
+  (globalThis as any).localStorage = mockStorage;
+
+  const calls: { url: string; body?: any }[] = [];
+  return fn(calls).finally(() => {
+    (globalThis as any).window = prevWindow;
+    (globalThis as any).localStorage = prevStorage;
+    globalThis.fetch = prevFetch;
+  });
+}
+
+test('geminiAgent: setApiKey/getApiKey/hasApiKey manage storage cleanly', async () => {
+  await withMockBrowserEnv(async () => {
+    assert.equal(hasApiKey(), false);
+    setApiKey('  "test-key-123"  ');
+    assert.equal(getApiKey(), 'test-key-123');
+    assert.equal(hasApiKey(), true);
+    setApiKey('');
+    assert.equal(hasApiKey(), false);
+  });
+});
+
+test('geminiAgent: filters thought blocks, retries 400 thinkingConfig, and falls back across models on 404', async () => {
+  await withMockBrowserEnv(async (calls) => {
+    setApiKey('valid-key-abc');
+
+    const modelPayload = {
+      spec: {
+        name: 'Custom Walnut Side Table',
+        units: 'in',
+        parts: [
+          { id: 'top', role: 'top', origin: [0, 0, 24], size: [20, 20, 1], shape: 'box' },
+          { id: 'leg_1', role: 'leg', origin: [2, 2, 0], size: [2, 2, 24], shape: 'box' }
+        ]
+      },
+      species: 'walnut',
+      craftsmanNote: 'Built a compact walnut side table.'
+    };
+
+    let generateCalls = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({ url, body });
+
+      if (url.includes('/v1beta/models?')) {
+        return new Response(JSON.stringify({
+          models: [
+            { name: 'models/gemini-3.8-flash', supportedGenerationMethods: ['generateContent'] },
+            { name: 'models/gemini-2.0-flash', supportedGenerationMethods: ['generateContent'] }
+          ]
+        }), { status: 200 });
+      }
+
+      generateCalls++;
+      if (generateCalls === 1) {
+        // First model rejects thinkingConfig with 400
+        return new Response(JSON.stringify({ error: { message: 'Unknown field thinkingConfig' } }), { status: 400 });
+      }
+      if (generateCalls === 2) {
+        // Retry without thinkingConfig returns 404 -> falls back to next model
+        return new Response(JSON.stringify({ error: { message: 'Model no longer available' } }), { status: 404 });
+      }
+      // Next model succeeds with a thought block followed by the real JSON block
+      return new Response(JSON.stringify({
+        candidates: [{
+          content: {
+            parts: [
+              { thought: true, text: 'Let me think about dimensions...' },
+              { text: JSON.stringify(modelPayload) }
+            ]
+          }
+        }]
+      }), { status: 200 });
+    }) as typeof fetch;
+
+    const res = await generateFurnitureModel('Build a walnut side table', 'walnut');
+    assert.equal(res.isAIGenerated, true);
+    assert.equal(res.species, 'walnut');
+    assert.equal(res.spec.name, 'Custom Walnut Side Table');
+    assert.equal(res.craftsmanNote, 'Built a compact walnut side table.');
+    assert.ok(calls.some(c => c.body?.generationConfig?.thinkingConfig), 'Initial request should send thinkingConfig');
+    assert.ok(calls.some(c => c.body && !c.body.generationConfig?.thinkingConfig), '400 thinking error should retry without thinkingConfig');
+  });
+});
+
+test('geminiAgent: refineFurnitureModel and testGeminiApiKey handle success and network errors gracefully', async () => {
+  await withMockBrowserEnv(async () => {
+    setApiKey('valid-key-xyz');
+    const base = JSON.parse(JSON.stringify(tableSpecJson)) as FurnitureSpec;
+
+    // 1. Successful refinement
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/v1beta/models?')) {
+        return new Response(JSON.stringify({
+          models: [{ name: 'models/gemini-3.8-flash', supportedGenerationMethods: ['generateContent'] }]
+        }), { status: 200 });
+      }
+      return new Response(JSON.stringify({
+        candidates: [{
+          content: {
+            parts: [{ text: JSON.stringify({ spec: base, species: 'cherry', craftsmanNote: 'Switched to Cherry.' }) }]
+          }
+        }]
+      }), { status: 200 });
+    }) as typeof fetch;
+
+    const refined = await refineFurnitureModel('Change wood to Cherry', base, 'white_oak');
+    assert.equal(refined.isAIGenerated, true);
+    assert.equal(refined.species, 'cherry');
+
+    const keyCheckOk = await testGeminiApiKey('valid-key-xyz');
+    assert.equal(keyCheckOk.valid, true);
+
+    // 2. Network/server error -> rejects cleanly with "Could not connect to Gemini AI"
+    globalThis.fetch = (async () => new Response('Service Unavailable', { status: 503 })) as typeof fetch;
+    await assert.rejects(
+      () => refineFurnitureModel('Make it wider', base, 'white_oak'),
+      /Could not connect to Gemini AI/
+    );
+
+    const keyCheckFail = await testGeminiApiKey('bad-key');
+    assert.equal(keyCheckFail.valid, false);
+  });
+});

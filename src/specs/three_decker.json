@@ -1,0 +1,172 @@
+{
+  "name": "Three-Decker Little Free Library",
+  "units": "in",
+  "material": [
+    { "name": "3/4 plywood",    "thickness": 0.75,   "color": [0.74, 0.56, 0.38] },
+    { "name": "hardwood",       "thickness": 0.75,   "color": [0.68, 0.48, 0.30] },
+    { "name": "3/4 PT plywood", "thickness": 0.75,   "color": [0.60, 0.58, 0.46] },
+    { "name": "acrylic",        "kind": "hardware",  "color": [0.72, 0.82, 0.86] },
+    { "name": "roll roofing",   "kind": "hardware",  "color": [0.22, 0.22, 0.24] }
+  ],
+  "parts": [
+
+    { "id": "found_front", "role": "foundation", "origin": [14.0,  -0.25, 0.0], "size": [16.25, 0.75,  4.0], "material": "3/4 PT plywood" },
+    { "id": "found_back",  "role": "foundation", "origin": [-0.25, 11.5,  0.0], "size": [30.5,  0.75,  4.0], "material": "3/4 PT plywood" },
+    { "id": "found_left",  "role": "foundation", "origin": [-0.25,  0.0,  0.0], "size": [0.75,  11.5,  4.0], "material": "3/4 PT plywood" },
+    { "id": "found_right", "role": "foundation", "origin": [29.5,  -0.25, 0.0], "size": [0.75,  11.75, 4.0], "material": "3/4 PT plywood" },
+
+    { "id": "bay_found_front", "role": "foundation", "origin": [3.0, -3.0, 0.0], "size": [8.0, 0.75, 4.0], "material": "3/4 PT plywood" },
+    { "id": "bay_found_left",  "role": "foundation", "origin": [0.0,  0.0, 0.0], "size": [4.2426, 0.75, 4.0], "material": "3/4 PT plywood",
+      "rotate": { "axis": "z", "deg": -45, "pivot": [0.0, 0.0, 0.0] } },
+    { "id": "bay_found_right", "role": "foundation", "origin": [11.0, -3.0, 0.0], "size": [4.2426, 0.75, 4.0], "material": "3/4 PT plywood",
+      "rotate": { "axis": "z", "deg": 45, "pivot": [11.0, -3.0, 0.0] } },
+
+    { "id": "wall_back",  "role": "back", "origin": [0.75,  11.25, 4.0], "size": [28.5, 0.75, 36.75] },
+
+    { "id": "wall_left_front",  "role": "wall", "origin": [0.0, 0.0,  4.0],   "size": [0.75, 3.75, 36.75] },
+    { "id": "wall_left_back",   "role": "wall", "origin": [0.0, 8.25, 4.0],   "size": [0.75, 3.75, 36.75] },
+    { "id": "wall_left_sill_1", "role": "wall", "origin": [0.0, 3.75, 4.0],   "size": [0.75, 4.5, 4.35] },
+    { "id": "wall_left_sill_2", "role": "wall", "origin": [0.0, 3.75, 17.0],  "size": [0.75, 4.5, 3.6] },
+    { "id": "wall_left_sill_3", "role": "wall", "origin": [0.0, 3.75, 29.25], "size": [0.75, 4.5, 3.6] },
+    { "id": "wall_left_head",   "role": "wall", "origin": [0.0, 3.75, 39.75], "size": [0.75, 4.5, 1.0] },
+
+    { "id": "wall_right_front",  "role": "wall", "origin": [29.25, 0.0,  4.0],   "size": [0.75, 3.75, 36.75] },
+    { "id": "wall_right_back",   "role": "wall", "origin": [29.25, 8.25, 4.0],   "size": [0.75, 3.75, 36.75] },
+    { "id": "wall_right_sill_1", "role": "wall", "origin": [29.25, 3.75, 4.0],   "size": [0.75, 4.5, 4.35] },
+    { "id": "wall_right_sill_2", "role": "wall", "origin": [29.25, 3.75, 17.0],  "size": [0.75, 4.5, 3.6] },
+    { "id": "wall_right_sill_3", "role": "wall", "origin": [29.25, 3.75, 29.25], "size": [0.75, 4.5, 3.6] },
+    { "id": "wall_right_head",   "role": "wall", "origin": [29.25, 3.75, 39.75], "size": [0.75, 4.5, 1.0] },
+
+    { "id": "deck_1", "role": "shelf", "origin": [0.75, 0.0, 4.0],   "size": [28.5, 11.25, 0.75], "material": "3/4 PT plywood" },
+    { "id": "deck_2", "role": "shelf", "origin": [0.75, 0.0, 16.25], "size": [28.5, 11.25, 0.75] },
+    { "id": "deck_3", "role": "shelf", "origin": [0.75, 0.0, 28.5],  "size": [28.5, 11.25, 0.75] },
+
+    { "id": "bay_deck_outer", "role": "shelf", "origin": [3.0, -3.0, 4.0], "size": [8.0,  3.0, 0.75], "material": "3/4 PT plywood" },
+    { "id": "bay_deck_inner", "role": "shelf", "origin": [1.5, -1.5, 4.0], "size": [11.0, 1.5, 0.75], "material": "3/4 PT plywood" },
+
+    { "id": "water_table_back",      "role": "water_table", "origin": [-0.75,   12.0,    4.0], "size": [31.5,    0.75, 1.0], "material": "hardwood" },
+    { "id": "water_table_left",      "role": "water_table", "origin": [-0.75,  -0.3107,  4.0], "size": [0.75,   12.3107, 1.0], "material": "hardwood" },
+    { "id": "water_table_right",     "role": "water_table", "origin": [30.0,   -0.75,    4.0], "size": [0.75,   12.75, 1.0], "material": "hardwood" },
+    { "id": "water_table_front",     "role": "water_table", "origin": [13.75,  -0.75,    4.0], "size": [16.25,   0.75, 1.0], "material": "hardwood" },
+    { "id": "water_table_bay_front", "role": "water_table", "origin": [2.6893, -3.75,    4.0], "size": [8.6214,  0.75, 1.0], "material": "hardwood" },
+    { "id": "water_table_bay_left",  "role": "water_table", "origin": [-0.75,  -0.3107,  4.0], "size": [4.8646,  0.75, 1.0], "material": "hardwood",
+      "rotate": { "axis": "z", "deg": -45, "pivot": [-0.75, -0.3107, 4.0] } },
+    { "id": "water_table_bay_right", "role": "water_table", "origin": [11.3107, -3.75,   4.0], "size": [4.2426,  0.75, 1.0], "material": "hardwood",
+      "rotate": { "axis": "z", "deg": 45, "pivot": [11.3107, -3.75, 4.0] } },
+
+    { "id": "frieze_back",      "role": "frieze", "origin": [-0.75,   12.0,    39.75], "size": [31.5,    0.75, 1.0], "material": "hardwood" },
+    { "id": "frieze_left",      "role": "frieze", "origin": [-0.75,  -0.3107,  39.75], "size": [0.75,   12.3107, 1.0], "material": "hardwood" },
+    { "id": "frieze_right",     "role": "frieze", "origin": [30.0,   -0.75,    39.75], "size": [0.75,   12.75, 1.0], "material": "hardwood" },
+    { "id": "frieze_front",     "role": "frieze", "origin": [13.75,  -0.75,    39.75], "size": [16.25,   0.75, 1.0], "material": "hardwood" },
+    { "id": "frieze_bay_front", "role": "frieze", "origin": [2.6893, -3.75,    39.75], "size": [8.6214,  0.75, 1.0], "material": "hardwood" },
+    { "id": "frieze_bay_left",  "role": "frieze", "origin": [-0.75,  -0.3107,  39.75], "size": [4.8646,  0.75, 1.0], "material": "hardwood",
+      "rotate": { "axis": "z", "deg": -45, "pivot": [-0.75, -0.3107, 39.75] } },
+    { "id": "frieze_bay_right", "role": "frieze", "origin": [11.3107, -3.75,   39.75], "size": [4.2426,  0.75, 1.0], "material": "hardwood",
+      "rotate": { "axis": "z", "deg": 45, "pivot": [11.3107, -3.75, 39.75] } },
+
+    { "id": "corner_left_front",  "role": "corner_board", "origin": [-0.75,  0.0,   5.0], "size": [0.75, 1.25, 34.75], "material": "hardwood" },
+    { "id": "corner_left_back",   "role": "corner_board", "origin": [-0.75, 10.75,  5.0], "size": [0.75, 1.25, 34.75], "material": "hardwood" },
+    { "id": "corner_right_front", "role": "corner_board", "origin": [30.0,   0.0,   5.0], "size": [0.75, 1.25, 34.75], "material": "hardwood" },
+    { "id": "corner_right_back",  "role": "corner_board", "origin": [30.0,  10.75,  5.0], "size": [0.75, 1.25, 34.75], "material": "hardwood" },
+    { "id": "corner_back_left",   "role": "corner_board", "origin": [-0.75, 12.0,   5.0], "size": [2.0,  0.75, 34.75], "material": "hardwood" },
+    { "id": "corner_back_right",  "role": "corner_board", "origin": [28.75, 12.0,   5.0], "size": [2.0,  0.75, 34.75], "material": "hardwood" },
+    { "id": "corner_front_right", "role": "corner_board", "origin": [28.75, -0.75,  5.0], "size": [2.0,  0.75, 34.75], "material": "hardwood" },
+
+    { "id": "casing_door_left", "role": "casing", "origin": [14.0, -0.75, 5.0], "size": [1.25, 0.75, 34.75], "material": "hardwood" },
+
+    { "id": "bay_post_left",        "role": "post", "origin": [0.0,      0.0,     5.0], "size": [1.0, 1.0, 34.75], "material": "hardwood",
+      "rotate": { "axis": "z", "deg": -45, "pivot": [0.0, 0.0, 5.0] } },
+    { "id": "bay_post_front_left",  "role": "post", "origin": [3.0,     -3.0,     5.0], "size": [1.75, 1.25, 34.75], "material": "hardwood" },
+    { "id": "bay_post_front_right", "role": "post", "origin": [9.25,    -3.0,     5.0], "size": [1.75, 1.25, 34.75], "material": "hardwood" },
+    { "id": "bay_post_right",       "role": "post", "origin": [13.2929, -0.7071,  5.0], "size": [1.0, 1.0, 34.75], "material": "hardwood",
+      "rotate": { "axis": "z", "deg": 45, "pivot": [13.2929, -0.7071, 5.0] } },
+
+    { "id": "bay_stile_left",  "role": "post", "origin": [2.2929, -2.2929, 5.0], "size": [1.0, 0.75, 34.75], "material": "hardwood",
+      "rotate": { "axis": "z", "deg": -45, "pivot": [2.2929, -2.2929, 5.0] } },
+    { "id": "bay_stile_right", "role": "post", "origin": [11.0,   -3.0,    5.0], "size": [1.0, 0.75, 34.75], "material": "hardwood",
+      "rotate": { "axis": "z", "deg": 45, "pivot": [11.0, -3.0, 5.0] } },
+
+    { "id": "bay_rail_front_1", "role": "rail", "origin": [4.75,    -3.0,     5.0], "size": [4.5, 1.0, 3.35], "material": "hardwood" },
+    { "id": "bay_rail_left_1",  "role": "rail", "origin": [0.7071,  -0.7071,  5.0], "size": [2.2426, 1.0, 3.35], "material": "hardwood",
+      "rotate": { "axis": "z", "deg": -45, "pivot": [0.7071, -0.7071, 5.0] } },
+    { "id": "bay_rail_right_1", "role": "rail", "origin": [11.7071, -2.2929,  5.0], "size": [2.2426, 1.0, 3.35], "material": "hardwood",
+      "rotate": { "axis": "z", "deg": 45, "pivot": [11.7071, -2.2929, 5.0] } },
+
+    { "id": "bay_rail_front_2", "role": "rail", "origin": [4.75,    -3.0,     17.0], "size": [4.5, 1.0, 3.6], "material": "hardwood" },
+    { "id": "bay_rail_left_2",  "role": "rail", "origin": [0.7071,  -0.7071,  17.0], "size": [2.2426, 1.0, 3.6], "material": "hardwood",
+      "rotate": { "axis": "z", "deg": -45, "pivot": [0.7071, -0.7071, 17.0] } },
+    { "id": "bay_rail_right_2", "role": "rail", "origin": [11.7071, -2.2929,  17.0], "size": [2.2426, 1.0, 3.6], "material": "hardwood",
+      "rotate": { "axis": "z", "deg": 45, "pivot": [11.7071, -2.2929, 17.0] } },
+
+    { "id": "bay_rail_front_3", "role": "rail", "origin": [4.75,    -3.0,     29.25], "size": [4.5, 1.0, 3.6], "material": "hardwood" },
+    { "id": "bay_rail_left_3",  "role": "rail", "origin": [0.7071,  -0.7071,  29.25], "size": [2.2426, 1.0, 3.6], "material": "hardwood",
+      "rotate": { "axis": "z", "deg": -45, "pivot": [0.7071, -0.7071, 29.25] } },
+    { "id": "bay_rail_right_3", "role": "rail", "origin": [11.7071, -2.2929,  29.25], "size": [2.2426, 1.0, 3.6], "material": "hardwood",
+      "rotate": { "axis": "z", "deg": 45, "pivot": [11.7071, -2.2929, 29.25] } },
+
+    { "id": "bay_glass_front_1", "role": "glazing", "origin": [4.75,    -3.0,     8.35], "size": [4.5, 0.25, 8.65], "material": "acrylic" },
+    { "id": "bay_glass_left_1",  "role": "glazing", "origin": [0.7071,  -0.7071,  8.35], "size": [2.2426, 0.25, 8.65], "material": "acrylic",
+      "rotate": { "axis": "z", "deg": -45, "pivot": [0.7071, -0.7071, 8.35] } },
+    { "id": "bay_glass_right_1", "role": "glazing", "origin": [11.7071, -2.2929,  8.35], "size": [2.2426, 0.25, 8.65], "material": "acrylic",
+      "rotate": { "axis": "z", "deg": 45, "pivot": [11.7071, -2.2929, 8.35] } },
+
+    { "id": "bay_glass_front_2", "role": "glazing", "origin": [4.75,    -3.0,     20.6], "size": [4.5, 0.25, 8.65], "material": "acrylic" },
+    { "id": "bay_glass_left_2",  "role": "glazing", "origin": [0.7071,  -0.7071,  20.6], "size": [2.2426, 0.25, 8.65], "material": "acrylic",
+      "rotate": { "axis": "z", "deg": -45, "pivot": [0.7071, -0.7071, 20.6] } },
+    { "id": "bay_glass_right_2", "role": "glazing", "origin": [11.7071, -2.2929,  20.6], "size": [2.2426, 0.25, 8.65], "material": "acrylic",
+      "rotate": { "axis": "z", "deg": 45, "pivot": [11.7071, -2.2929, 20.6] } },
+
+    { "id": "bay_glass_front_3", "role": "glazing", "origin": [4.75,    -3.0,     32.85], "size": [4.5, 0.25, 6.9], "material": "acrylic" },
+    { "id": "bay_glass_left_3",  "role": "glazing", "origin": [0.7071,  -0.7071,  32.85], "size": [2.2426, 0.25, 6.9], "material": "acrylic",
+      "rotate": { "axis": "z", "deg": -45, "pivot": [0.7071, -0.7071, 32.85] } },
+    { "id": "bay_glass_right_3", "role": "glazing", "origin": [11.7071, -2.2929,  32.85], "size": [2.2426, 0.25, 6.9], "material": "acrylic",
+      "rotate": { "axis": "z", "deg": 45, "pivot": [11.7071, -2.2929, 32.85] } },
+
+    { "id": "door_stile_left",  "role": "door_stile", "origin": [15.25, -0.75, 5.0], "size": [4.5, 0.75, 34.75], "material": "hardwood" },
+    { "id": "door_stile_right", "role": "door_stile", "origin": [24.25, -0.75, 5.0], "size": [4.5, 0.75, 34.75], "material": "hardwood" },
+
+    { "id": "door_rail_1", "role": "rail", "origin": [19.75, -0.75, 5.0],   "size": [4.5, 0.75, 3.35], "material": "hardwood" },
+    { "id": "door_rail_2", "role": "rail", "origin": [19.75, -0.75, 17.0],  "size": [4.5, 0.75, 3.6], "material": "hardwood" },
+    { "id": "door_rail_3", "role": "rail", "origin": [19.75, -0.75, 29.25], "size": [4.5, 0.75, 3.6], "material": "hardwood" },
+
+    { "id": "door_glass_1", "role": "glazing", "origin": [19.75, -0.75, 8.35],  "size": [4.5, 0.25, 8.65], "material": "acrylic" },
+    { "id": "door_glass_2", "role": "glazing", "origin": [19.75, -0.75, 20.6],  "size": [4.5, 0.25, 8.65], "material": "acrylic" },
+    { "id": "door_glass_3", "role": "glazing", "origin": [19.75, -0.75, 32.85], "size": [4.5, 0.25, 6.9],  "material": "acrylic" },
+
+    { "id": "side_glass_left_1",  "role": "glazing", "origin": [0.25, 3.75, 8.35],  "size": [0.25, 4.5, 8.65], "material": "acrylic" },
+    { "id": "side_glass_left_2",  "role": "glazing", "origin": [0.25, 3.75, 20.6],  "size": [0.25, 4.5, 8.65], "material": "acrylic" },
+    { "id": "side_glass_left_3",  "role": "glazing", "origin": [0.25, 3.75, 32.85], "size": [0.25, 4.5, 6.9],  "material": "acrylic" },
+
+    { "id": "side_glass_right_1", "role": "glazing", "origin": [29.5, 3.75, 8.35],  "size": [0.25, 4.5, 8.65], "material": "acrylic" },
+    { "id": "side_glass_right_2", "role": "glazing", "origin": [29.5, 3.75, 20.6],  "size": [0.25, 4.5, 8.65], "material": "acrylic" },
+    { "id": "side_glass_right_3", "role": "glazing", "origin": [29.5, 3.75, 32.85], "size": [0.25, 4.5, 6.9],  "material": "acrylic" },
+
+    { "id": "roof_main",            "role": "roof", "origin": [-2.0,     -0.8284, 40.75], "size": [34.0,    14.8284, 0.75] },
+    { "id": "roof_front_right",     "role": "roof", "origin": [14.8284,  -2.0,    40.75], "size": [17.1716, 1.1716,  0.75] },
+    { "id": "roof_bay_center",      "role": "roof", "origin": [2.1716,   -5.0,    40.75], "size": [9.6568,  4.1716,  0.75] },
+    { "id": "roof_bay_right_fill",  "role": "roof", "origin": [11.8284,  -2.0,    40.75], "size": [3.0,     1.1716,  0.75] },
+    { "id": "roof_bay_left",        "role": "roof", "origin": [-2.0,     -0.8284, 40.75], "size": [5.9004,  3.0,     0.75],
+      "rotate": { "axis": "z", "deg": -45, "pivot": [-2.0, -0.8284, 40.75] } },
+    { "id": "roof_bay_right",       "role": "roof", "origin": [11.8284,  -5.0,    40.75], "size": [4.2426,  3.0,     0.75],
+      "rotate": { "axis": "z", "deg": 45, "pivot": [11.8284, -5.0, 40.75] } },
+
+    { "id": "membrane_main",           "role": "roofing", "origin": [-2.0,    -0.8284, 41.5], "size": [34.0,    14.8284, 0.0625], "material": "roll roofing" },
+    { "id": "membrane_front_right",    "role": "roofing", "origin": [14.8284, -2.0,    41.5], "size": [17.1716, 1.1716,  0.0625], "material": "roll roofing" },
+    { "id": "membrane_bay_center",     "role": "roofing", "origin": [2.1716,  -5.0,    41.5], "size": [9.6568,  4.1716,  0.0625], "material": "roll roofing" },
+    { "id": "membrane_bay_right_fill", "role": "roofing", "origin": [11.8284, -2.0,    41.5], "size": [3.0,     1.1716,  0.0625], "material": "roll roofing" },
+    { "id": "membrane_bay_left",       "role": "roofing", "origin": [-2.0,    -0.8284, 41.5], "size": [5.9004,  3.0,     0.0625], "material": "roll roofing",
+      "rotate": { "axis": "z", "deg": -45, "pivot": [-2.0, -0.8284, 41.5] } },
+    { "id": "membrane_bay_right",      "role": "roofing", "origin": [11.8284, -5.0,    41.5], "size": [4.2426,  3.0,     0.0625], "material": "roll roofing",
+      "rotate": { "axis": "z", "deg": 45, "pivot": [11.8284, -5.0, 41.5] } },
+
+    { "id": "fascia_back",        "role": "fascia", "origin": [-2.75,    14.0,    40.75], "size": [35.5,    0.75,    0.875], "material": "hardwood" },
+    { "id": "fascia_right",       "role": "fascia", "origin": [32.0,     -2.75,   40.75], "size": [0.75,    17.5,    0.875], "material": "hardwood" },
+    { "id": "fascia_front_right", "role": "fascia", "origin": [14.8284,  -2.75,   40.75], "size": [17.9216, 0.75,    0.875], "material": "hardwood" },
+    { "id": "fascia_bay_right",   "role": "fascia", "origin": [12.3587,  -5.5303, 40.75], "size": [4.2426,  0.75,    0.875], "material": "hardwood",
+      "rotate": { "axis": "z", "deg": 45, "pivot": [12.3587, -5.5303, 40.75] } },
+    { "id": "fascia_bay_front",   "role": "fascia", "origin": [1.4216,   -5.75,   40.75], "size": [11.1568, 0.75,    0.875], "material": "hardwood" },
+    { "id": "fascia_bay_left",    "role": "fascia", "origin": [-2.5303,  -1.3587, 40.75], "size": [5.9004,  0.75,    0.875], "material": "hardwood",
+      "rotate": { "axis": "z", "deg": -45, "pivot": [-2.5303, -1.3587, 40.75] } },
+    { "id": "fascia_left",        "role": "fascia", "origin": [-2.75,    -1.5784, 40.75], "size": [0.75,    16.3284, 0.875], "material": "hardwood" }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "Round Kitchen Table",
+  "units": "in",
+  "material": { "name": "hardwood", "thickness": 1.0, "color": [0.70, 0.52, 0.34] },
+  "parts": [
+    { "id": "top", "role": "top", "shape": "cylinder",
+      "origin": [0.0, 0.0, 29.0], "size": [42.0, 42.0, 1.0] },
+
+    { "id": "cleat_a", "role": "cleat", "origin": [11.0, 16.25, 27.5], "size": [20.0, 2.5, 1.5] },
+    { "id": "cleat_b", "role": "cleat", "origin": [11.0, 22.25, 27.5], "size": [20.0, 2.5, 1.5] },
+
+    { "id": "plate", "role": "plate", "shape": "cylinder", "taper": 1.25,
+      "origin": [16.0, 16.0, 26.0], "size": [10.0, 10.0, 1.5] },
+
+    { "id": "column", "role": "post", "shape": "cylinder", "taper": 0.8,
+      "origin": [16.0, 16.0, 3.0], "size": [10.0, 10.0, 23.0] },
+
+    { "id": "foot_px", "role": "foot", "origin": [21.0, 19.75, 0.0], "size": [15.0, 2.5, 2.5],
+      "rotate": { "axis": "y", "deg": 10, "pivot": [36.0, 19.75, 0.0] } },
+    { "id": "foot_nx", "role": "foot", "origin": [6.0, 19.75, 0.0], "size": [15.0, 2.5, 2.5],
+      "rotate": { "axis": "y", "deg": -10, "pivot": [6.0, 19.75, 0.0] } },
+    { "id": "foot_py", "role": "foot", "origin": [19.75, 21.0, 0.0], "size": [2.5, 15.0, 2.5],
+      "rotate": { "axis": "x", "deg": -10, "pivot": [19.75, 36.0, 0.0] } },
+    { "id": "foot_ny", "role": "foot", "origin": [19.75, 6.0, 0.0], "size": [2.5, 15.0, 2.5],
+      "rotate": { "axis": "x", "deg": 10, "pivot": [19.75, 6.0, 0.0] } }
+  ]
+}

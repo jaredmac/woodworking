@@ -1,0 +1,117 @@
+import React, { useMemo } from 'react';
+import * as THREE from 'three';
+import { PartMeshDef } from '../engine/generator';
+import { WoodSpecies } from '../types/furniture';
+import { createWoodTexture } from '../engine/materials';
+
+interface FurnitureMeshProps {
+  parts: PartMeshDef[];
+  explodeFactor: number;
+  wireframe: boolean;
+  selectedPartId: string | null;
+  onSelectPart: (id: string | null) => void;
+  primarySpecies: WoodSpecies;
+  rotation?: number;
+}
+
+/** Renders a generated furniture spec's 3D meshes, edge outlines, and selection highlights. */
+export const FurnitureMesh: React.FC<FurnitureMeshProps> = ({
+  parts,
+  wireframe,
+  selectedPartId,
+  onSelectPart,
+  primarySpecies,
+  rotation = 0,
+}) => {
+  // Wood texture maps
+  const textureData = useMemo(() => {
+    return createWoodTexture(primarySpecies);
+  }, [primarySpecies]);
+
+  const rotRad = (rotation * Math.PI) / 180;
+
+  return (
+    <group rotation={[0, rotRad, 0]}>
+      {parts.map((part) => {
+        const isSelected = selectedPartId === part.id;
+        const activeDiffuse = part.isPlywood ? textureData.plywoodDiffuse : textureData.diffuse;
+        const activeBump = part.isPlywood ? textureData.plywoodBump : textureData.bump;
+        const activeRoughness = part.isPlywood ? textureData.plywoodRoughness : textureData.roughness;
+        const activeBumpScale = part.isPlywood ? 0.0012 : 0.0028;
+
+        // The base mesh node
+        let node = (
+          <group position={part.position}>
+            <mesh
+              geometry={part.geometry}
+              castShadow
+              receiveShadow
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectPart(isSelected ? null : part.id);
+              }}
+            >
+              {part.isHardware ? (
+                <meshStandardMaterial
+                  color={part.hardwareColor || '#d4af37'}
+                  metalness={part.metalness ?? 0.8}
+                  roughness={part.roughness ?? 0.25}
+                  transparent={part.transparent ?? false}
+                  opacity={part.opacity ?? 1.0}
+                  wireframe={wireframe}
+                />
+              ) : (
+                <meshStandardMaterial
+                  map={activeDiffuse}
+                  bumpMap={activeBump}
+                  bumpScale={activeBumpScale}
+                  roughnessMap={activeRoughness}
+                  roughness={part.isPlywood ? 0.55 : 0.65}
+                  metalness={0.02}
+                  wireframe={wireframe}
+                  color={isSelected ? '#fde047' : '#ffffff'}
+                />
+              )}
+            </mesh>
+
+            {/* Subtle chamfer edge outline for craftsman presentation */}
+            {!part.isHardware && part.edgesGeometry && (
+              <lineSegments geometry={part.edgesGeometry}>
+                <lineBasicMaterial
+                  color={isSelected ? '#ca8a04' : '#000000'}
+                  opacity={isSelected ? 0.9 : 0.22}
+                  transparent
+                />
+              </lineSegments>
+            )}
+          </group>
+        );
+
+        // Apply any pivot rotations specified in the furniture spec in sequential array order
+        // (inner rotation is applied first, subsequent rotations are applied to the result)
+        if (part.rotations && part.rotations.length > 0) {
+          for (let i = 0; i < part.rotations.length; i++) {
+            const r = part.rotations[i];
+            const rotEuler = new THREE.Euler(
+              r.axis === 'x' ? r.angleRad : 0,
+              r.axis === 'y' ? r.angleRad : 0,
+              r.axis === 'z' ? r.angleRad : 0
+            );
+
+            node = (
+              <group key={`rot-${i}`} position={r.pivot}>
+                <group rotation={rotEuler}>
+                  <group position={[-r.pivot[0], -r.pivot[1], -r.pivot[2]]}>
+                    {node}
+                  </group>
+                </group>
+              </group>
+            );
+          }
+        }
+
+        return <React.Fragment key={part.id}>{node}</React.Fragment>;
+      })}
+    </group>
+  );
+};
