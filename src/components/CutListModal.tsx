@@ -36,32 +36,32 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40 backdrop-blur-sm">
-      <div className="bg-white border border-stone-200 w-full max-w-5xl max-h-[92vh] rounded-xl shadow-2xl flex flex-col overflow-hidden text-stone-900">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-stone-900/40 backdrop-blur-sm">
+      <div className="bg-white border-0 sm:border sm:border-stone-200 w-full max-w-5xl h-[100dvh] sm:h-auto sm:max-h-[92dvh] rounded-none sm:rounded-xl shadow-2xl flex flex-col min-h-0 overflow-hidden text-stone-900">
         {/* Editorial Header */}
-        <div className="p-5 border-b border-stone-200 flex items-center justify-between bg-[#faf9f5]">
-          <div>
+        <div className="p-4 sm:p-5 border-b border-stone-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-[#faf9f5] flex-shrink-0">
+          <div className="pr-8 sm:pr-0 min-w-0">
             <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-400 block mb-0.5">
               Jared MacDonald Woodworking · Specification
             </span>
-            <h2 className="font-serif text-xl font-normal text-stone-900">
+            <h2 className="font-serif text-lg sm:text-xl font-normal text-stone-900 truncate">
               Cut List & Bill of Materials — {model.name}
             </h2>
             <p className="text-xs text-stone-500 font-sans mt-0.5">
               {report.totalPartsCount} total parts ({report.hardwoodPartsCount} Solid Hardwood, {report.plywoodPartsCount} Plywood Sheet Goods)
             </p>
           </div>
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center flex-wrap gap-2">
             <button
               onClick={handlePrint}
-              className="p-2 text-stone-400 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition"
+              className="p-2 text-stone-400 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition cursor-pointer"
               title="Print"
             >
               <Printer className="w-4 h-4" />
             </button>
             <button
               onClick={handleExportMarkdown}
-              className="flex items-center space-x-1.5 px-3 py-1.5 bg-white hover:bg-stone-50 text-stone-800 border border-stone-300 rounded-lg text-xs font-medium transition shadow-sm"
+              className="flex items-center space-x-1.5 px-3 py-1.5 bg-white hover:bg-stone-50 text-stone-800 border border-stone-300 rounded-lg text-xs font-medium transition shadow-sm cursor-pointer"
               title="Download Markdown Cut List (.md)"
             >
               <FileDown className="w-3.5 h-3.5 text-stone-500" />
@@ -69,7 +69,7 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
             </button>
             <button
               onClick={handleExportCSV}
-              className="flex items-center space-x-1.5 px-3 py-1.5 bg-stone-900 hover:bg-stone-800 text-white rounded-lg text-xs font-medium transition shadow-sm"
+              className="flex items-center space-x-1.5 px-3 py-1.5 bg-stone-900 hover:bg-stone-800 text-white rounded-lg text-xs font-medium transition shadow-sm cursor-pointer"
               title="Download CSV Cut List (.csv)"
             >
               <Download className="w-3.5 h-3.5" />
@@ -77,7 +77,8 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
             </button>
             <button
               onClick={onClose}
-              className="p-2 text-stone-400 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition ml-1"
+              aria-label="Close cut list"
+              className="absolute top-3.5 right-3.5 sm:static p-2 text-stone-400 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition sm:ml-1 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -85,10 +86,10 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
         </div>
 
         {/* Tab Navigation */}
-        <div className="px-6 py-2.5 border-b border-stone-200 bg-[#faf9f5]/60 flex items-center space-x-2 text-xs">
+        <div className="px-4 sm:px-6 py-2.5 border-b border-stone-200 bg-[#faf9f5]/60 flex items-center space-x-2 text-xs overflow-x-auto flex-shrink-0">
           <button
             onClick={() => setActiveTab('all')}
-            className={`px-3.5 py-1.5 rounded-md font-medium transition ${
+            className={`flex-shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-md font-medium transition cursor-pointer ${
               activeTab === 'all'
                 ? 'bg-stone-900 text-white'
                 : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/50'
@@ -98,7 +99,7 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
           </button>
           <button
             onClick={() => setActiveTab('hardwood')}
-            className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-md font-medium transition ${
+            className={`flex-shrink-0 whitespace-nowrap flex items-center space-x-1.5 px-3.5 py-1.5 rounded-md font-medium transition cursor-pointer ${
               activeTab === 'hardwood'
                 ? 'bg-stone-900 text-white'
                 : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/50'
@@ -109,7 +110,7 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
           </button>
           <button
             onClick={() => setActiveTab('plywood')}
-            className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-md font-medium transition ${
+            className={`flex-shrink-0 whitespace-nowrap flex items-center space-x-1.5 px-3.5 py-1.5 rounded-md font-medium transition cursor-pointer ${
               activeTab === 'plywood'
                 ? 'bg-stone-900 text-white'
                 : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/50'
@@ -120,7 +121,7 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
           </button>
           <button
             onClick={() => setActiveTab('shopping')}
-            className={`px-3.5 py-1.5 rounded-md font-medium transition ${
+            className={`flex-shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-md font-medium transition cursor-pointer ${
               activeTab === 'shopping'
                 ? 'bg-stone-900 text-white'
                 : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/50'
@@ -131,11 +132,11 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
         </div>
 
         {/* Content Area */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-6">
           {/* Hardwood Section */}
           {(activeTab === 'all' || activeTab === 'hardwood') && report.hardwoodParts.length > 0 && (
             <div>
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <div className="flex items-center space-x-2">
                   <Trees className="w-4 h-4 text-stone-600" />
                   <h3 className="text-xs font-bold text-stone-900 uppercase tracking-wider font-mono">
@@ -146,7 +147,8 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
                   {report.hardwoodPartsCount} parts · {report.totalBoardFeet} Net BF
                 </span>
               </div>
-              <table className="w-full text-left text-xs border-collapse">
+              <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+              <table className="w-full min-w-[540px] text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-stone-200 text-stone-400 font-mono text-[11px] uppercase">
                     <th className="py-2 px-3">Part Name</th>
@@ -170,13 +172,14 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
 
           {/* Plywood Section */}
           {(activeTab === 'all' || activeTab === 'plywood') && report.plywoodParts.length > 0 && (
             <div>
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <div className="flex items-center space-x-2">
                   <Layers className="w-4 h-4 text-stone-600" />
                   <h3 className="text-xs font-bold text-stone-900 uppercase tracking-wider font-mono">
@@ -190,7 +193,8 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
               <p className="text-[11px] text-stone-500 mb-2 italic">
                 *Components wider than 10" are classified as Plywood to ensure cross-grain dimensional stability, cut from standard 4' × 8' sheets.
               </p>
-              <table className="w-full text-left text-xs border-collapse">
+              <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+              <table className="w-full min-w-[540px] text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-stone-200 text-stone-400 font-mono text-[11px] uppercase">
                     <th className="py-2 px-3">Part Name</th>
@@ -214,6 +218,7 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
 
@@ -225,7 +230,8 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
                 <h3 className="text-xs font-bold text-stone-900 uppercase tracking-wider mb-2 font-mono">
                   Solid Hardwood Lumber (Milled from Rough Boards with +20% Waste)
                 </h3>
-                <table className="w-full text-left text-xs border-collapse">
+                <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+                <table className="w-full min-w-[540px] text-left text-xs border-collapse">
                   <thead>
                     <tr className="border-b border-stone-200 text-stone-400 font-mono text-[11px] uppercase">
                       <th className="py-2 px-3">Stock / Thickness</th>
@@ -247,6 +253,7 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
 
               {/* Plywood Sheet Goods */}
@@ -255,7 +262,8 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
                   <h3 className="text-xs font-bold text-stone-900 uppercase tracking-wider mb-2 font-mono">
                     Plywood Sheet Goods (Standard 4' × 8' Sheets @ 32 sq ft per sheet)
                   </h3>
-                  <table className="w-full text-left text-xs border-collapse">
+                  <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+                  <table className="w-full min-w-[540px] text-left text-xs border-collapse">
                     <thead>
                       <tr className="border-b border-stone-200 text-stone-400 font-mono text-[11px] uppercase">
                         <th className="py-2 px-3">Sheet Thickness</th>
@@ -279,6 +287,7 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               )}
             </div>
@@ -286,8 +295,8 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
         </div>
 
         {/* Editorial Footer Summary Stats */}
-        <div className="p-5 border-t border-stone-200 bg-[#faf9f5] flex flex-wrap items-center justify-between text-xs gap-4">
-          <div className="flex items-center space-x-8">
+        <div className="p-3.5 sm:p-5 border-t border-stone-200 bg-[#faf9f5] flex flex-col sm:flex-row sm:items-center sm:justify-between text-xs gap-3 sm:gap-4 flex-shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-3 sm:gap-8">
             <div>
               <span className="text-stone-400 block text-[10px] uppercase font-mono tracking-wider">Total Parts</span>
               <span className="font-mono text-base font-bold text-stone-900">{report.totalPartsCount}</span>

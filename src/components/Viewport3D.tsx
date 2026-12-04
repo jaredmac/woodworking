@@ -19,6 +19,7 @@ interface Viewport3DProps {
   hideOverlays?: boolean;
   showDimensions?: boolean;
   isCrafting?: boolean;
+  isRefining?: boolean;
   craftingPrompt?: string;
   craftingMessage?: string;
   canvasRef?: React.MutableRefObject<HTMLCanvasElement | null>;
@@ -34,6 +35,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   hideOverlays = true,
   showDimensions = false,
   isCrafting = false,
+  isRefining = false,
   craftingPrompt = '',
   craftingMessage = '',
   canvasRef,
@@ -215,6 +217,15 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
           message={craftingMessage}
           prompt={craftingPrompt}
         />
+      )}
+
+      {/* Subtle Spinner Overlay over stationary model during refinement */}
+      {!isCrafting && isRefining && (
+        <div className="absolute inset-0 z-20 pointer-events-none flex items-center justify-center">
+          <div className="bg-stone-900/75 border border-stone-700/70 backdrop-blur-sm rounded-full p-2.5 shadow-lg flex items-center justify-center">
+            <div className="w-5 h-5 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
+          </div>
+        </div>
       )}
 
       {/* Selected Part Badge (if a part is clicked and not crafting) */}

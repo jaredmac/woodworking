@@ -4,7 +4,7 @@ import { getPrimaryWoodSpecies } from './types/woodSpecies';
 import { Viewport3D } from './components/Viewport3D';
 import { downloadJsonFile, downloadCanvasPng } from './utils/export';
 import { BUILTIN_SPECS, SPEC_LIST } from './specs';
-import { Check, ChevronDown, Layers, ClipboardList, Trees, FileCode, ArrowLeft, Ruler, Camera } from 'lucide-react';
+import { ChevronDown, Layers, ClipboardList, Trees, FileCode, Home, Ruler, Camera, SlidersHorizontal, Key, X } from 'lucide-react';
 import { CutListModal } from './components/CutListModal';
 import { StartPage } from './components/StartPage';
 import { RefinementBar } from './components/RefinementBar';
@@ -32,6 +32,7 @@ export function App() {
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
   const [jsonDownloaded, setJsonDownloaded] = useState(false);
   const [photoDownloaded, setPhotoDownloaded] = useState(false);
+  const [isToolsMenuOpen, setIsToolsMenuOpen] = useState(false);
   const viewportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isCutListModalOpen, setIsCutListModalOpen] = useState(false);
   const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false);
@@ -77,6 +78,9 @@ export function App() {
         if (event.state.specId && BUILTIN_SPECS[event.state.specId]) {
           setSelectedSpecId(event.state.specId);
           setSpec(BUILTIN_SPECS[event.state.specId]);
+          setHistoryStack([]);
+          setConversationHistory([]);
+          setApiError(null);
         }
         setShowStartPage(false);
       } else {
@@ -93,6 +97,9 @@ export function App() {
     if (BUILTIN_SPECS[specId]) {
       setSpec(BUILTIN_SPECS[specId]);
       setSelectedPartId(null);
+      setHistoryStack([]);
+      setConversationHistory([]);
+      setApiError(null);
       setCraftsmanNote(`Loaded ${BUILTIN_SPECS[specId].name}. How would you like to refine it?`);
       setSuggestedFollowUps([
         'Make it 6 inches wider',
@@ -108,6 +115,9 @@ export function App() {
     if (BUILTIN_SPECS[specId]) {
       setSpec(BUILTIN_SPECS[specId]);
       setSelectedPartId(null);
+      setHistoryStack([]);
+      setConversationHistory([]);
+      setApiError(null);
       setActivePrompt(BUILTIN_SPECS[specId].name);
       setCraftsmanNote(`Loaded ${BUILTIN_SPECS[specId].name}. You can now refine every dimension and wood species below.`);
       setSuggestedFollowUps([
@@ -164,7 +174,7 @@ export function App() {
     setActivePrompt(refinementPrompt);
     setApiError(null);
     setIsProcessingPrompt(true);
-    setProcessingMessage(`Refining joinery: "${refinementPrompt}"...`);
+    setProcessingMessage(refinementPrompt);
 
     const previousSnapshot: HistoryEntry = {
       spec,
@@ -238,23 +248,23 @@ export function App() {
   return (
     <div className="relative w-screen h-screen bg-[#f5f4ef] overflow-hidden select-none">
       {/* Top Left Navigation - Return to Home Page */}
-      <div className="absolute top-5 left-6 z-20 flex items-center space-x-3">
-        {/* Back Button */}
+      <div className="absolute top-4 left-4 sm:top-5 sm:left-6 z-20 flex items-center space-x-3">
+        {/* Home Button */}
         <button
           onClick={handleReturnHome}
-          className="flex items-center space-x-1.5 px-3 py-1.5 bg-white/95 hover:bg-white text-stone-700 hover:text-stone-950 border border-stone-200/90 hover:border-stone-400 rounded-lg shadow-sm backdrop-blur-md text-xs font-medium tracking-wide transition-all duration-150 active:scale-95 group cursor-pointer"
-          title="Return to Home Page"
+          aria-label="Return to Home"
+          className="p-2.5 bg-white/95 hover:bg-white text-stone-700 hover:text-stone-950 border border-stone-200/90 hover:border-stone-400 rounded-lg shadow-sm backdrop-blur-md transition-all duration-150 active:scale-95 cursor-pointer"
+          title="Return to Home"
         >
-          <ArrowLeft className="w-3.5 h-3.5 text-stone-500 group-hover:text-stone-950 group-hover:-translate-x-0.5 transition-all" />
-          <span>Back</span>
+          <Home className="w-4 h-4" />
         </button>
 
-        <div className="h-4 w-px bg-stone-300/80" />
+        <div className="hidden sm:block h-4 w-px bg-stone-300/80" />
 
-        {/* Studio Masthead Link */}
+        {/* Studio Masthead Link (hidden on narrow mobile screens to avoid overlap) */}
         <button
           onClick={handleReturnHome}
-          className="text-left group cursor-pointer focus:outline-none transition-all duration-150"
+          className="hidden sm:block text-left group cursor-pointer focus:outline-none transition-all duration-150"
           title="Return to Home Page"
         >
           <span className="font-serif tracking-[0.22em] text-xs uppercase font-semibold text-stone-900 group-hover:text-stone-600 block transition-colors">
@@ -266,133 +276,106 @@ export function App() {
         </button>
       </div>
 
-      {/* Floating Action Controls - Vertically Stacked on the Right */}
-      <div className="absolute top-5 right-6 z-20 flex flex-col items-stretch gap-2 w-52">
-        {/* Spec Selection Dropdown */}
-        <div className="relative w-full">
-          <label htmlFor="spec-select" className="sr-only">
-            Select Piece
-          </label>
-          <div className="relative flex items-center w-full">
-            <Layers className="w-3.5 h-3.5 text-stone-500 absolute left-3 pointer-events-none" />
-            <select
-              id="spec-select"
-              value={selectedSpecId}
-              disabled={isProcessingPrompt}
-              onChange={(e) => handleSelectSpec(e.target.value)}
-              className="w-full appearance-none bg-white/95 hover:bg-white text-stone-900 border border-stone-200/90 hover:border-stone-400 rounded-lg shadow-sm backdrop-blur-md text-xs font-medium pl-8 pr-8 py-2.5 cursor-pointer focus:outline-none focus:ring-1 focus:ring-stone-900 transition-all truncate disabled:opacity-60 disabled:cursor-not-allowed"
+      {/* Collapsible Tools Menu (Mobile & Desktop) */}
+      <div className="absolute top-4 right-4 sm:top-5 sm:right-6 z-30 flex flex-col items-end">
+        <button
+          type="button"
+          onClick={() => setIsToolsMenuOpen(prev => !prev)}
+          aria-label="Toggle workshop tools menu"
+          className="flex items-center space-x-1.5 px-3 py-2 bg-white/95 hover:bg-white text-stone-800 border border-stone-200/90 hover:border-stone-400 rounded-lg shadow-sm backdrop-blur-md text-xs font-medium transition-all cursor-pointer"
+        >
+          {isToolsMenuOpen ? <X className="w-4 h-4" /> : <SlidersHorizontal className="w-4 h-4" />}
+          <span>Tools</span>
+        </button>
+
+        {isToolsMenuOpen && (
+          <div className="mt-2 w-56 bg-white/95 backdrop-blur-md border border-stone-200 rounded-xl shadow-xl p-2.5 flex flex-col gap-2">
+            {/* Model Select */}
+            <div className="relative flex items-center w-full">
+              <Layers className="w-3.5 h-3.5 text-stone-500 absolute left-3 pointer-events-none" />
+              <select
+                aria-label="Select Piece"
+                value={selectedSpecId}
+                disabled={isProcessingPrompt}
+                onChange={(e) => { handleSelectSpec(e.target.value); setIsToolsMenuOpen(false); }}
+                className="w-full appearance-none bg-stone-50 hover:bg-stone-100 text-stone-900 border border-stone-200 rounded-lg text-xs font-medium pl-8 pr-7 py-2 truncate cursor-pointer"
+              >
+                {selectedSpecId === 'custom' && (
+                  <option value="custom">Custom: {spec.name}</option>
+                )}
+                {SPEC_LIST.map((item) => (
+                  <option key={item.id} value={item.id}>{item.name}</option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-stone-400 absolute right-2.5 pointer-events-none" />
+            </div>
+
+            {/* Wood Species Select */}
+            <div className="relative flex items-center w-full">
+              <Trees className="w-3.5 h-3.5 text-stone-500 absolute left-3 pointer-events-none" />
+              <select
+                aria-label="Wood Species"
+                value={primarySpecies}
+                disabled={isProcessingPrompt}
+                onChange={(e) => { setPrimarySpecies(e.target.value as WoodSpecies); setIsToolsMenuOpen(false); }}
+                className="w-full appearance-none bg-stone-50 hover:bg-stone-100 text-stone-900 border border-stone-200 rounded-lg text-xs font-medium pl-8 pr-7 py-2 cursor-pointer"
+              >
+                {getPrimaryWoodSpecies().map(s => (
+                  <option key={s.id} value={s.id}>{s.getShortName()}</option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-stone-400 absolute right-2.5 pointer-events-none" />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => { setShowDimensions(!showDimensions); setIsToolsMenuOpen(false); }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                showDimensions ? 'bg-stone-900 text-white border-stone-900' : 'bg-stone-50 hover:bg-stone-100 text-stone-800 border-stone-200'
+              }`}
             >
-              {selectedSpecId === 'custom' && (
-                <option value="custom" className="bg-white text-stone-900 font-semibold">
-                  {isProcessingPrompt ? `Crafting: "${activePrompt || 'Custom'}"` : `Custom: ${spec.name}`}
-                </option>
-              )}
-              {SPEC_LIST.map((item) => (
-                <option key={item.id} value={item.id} className="bg-white text-stone-900">
-                  {item.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-stone-400 absolute right-3 pointer-events-none" />
-          </div>
-        </div>
+              <span className="flex items-center space-x-2"><Ruler className="w-3.5 h-3.5" /><span>Dimensions</span></span>
+              <span className="text-[10px] font-mono">{showDimensions ? 'ON' : 'OFF'}</span>
+            </button>
 
-        {/* Wood Species Dropdown */}
-        <div className="relative w-full">
-          <label htmlFor="species-select" className="sr-only">
-            Wood Species
-          </label>
-          <div className="relative flex items-center w-full">
-            <Trees className="w-3.5 h-3.5 text-stone-500 absolute left-3 pointer-events-none" />
-            <select
-              id="species-select"
-              value={primarySpecies}
-              disabled={isProcessingPrompt}
-              onChange={(e) => setPrimarySpecies(e.target.value as WoodSpecies)}
-              className="w-full appearance-none bg-white/95 hover:bg-white text-stone-900 border border-stone-200/90 hover:border-stone-400 rounded-lg shadow-sm backdrop-blur-md text-xs font-medium pl-8 pr-8 py-2.5 cursor-pointer focus:outline-none focus:ring-1 focus:ring-stone-900 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+            <button
+              type="button"
+              onClick={() => { setIsCutListModalOpen(true); setIsToolsMenuOpen(false); }}
+              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
             >
-              {getPrimaryWoodSpecies().map(s => (
-                <option key={s.id} value={s.id} className="bg-white text-stone-900">
-                  {s.getShortName()}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-stone-400 absolute right-3 pointer-events-none" />
+              <ClipboardList className="w-3.5 h-3.5 text-stone-500" />
+              <span>Cut List</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { handleTakePhoto(); setIsToolsMenuOpen(false); }}
+              disabled={isProcessingPrompt || isInitialCrafting}
+              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-60"
+            >
+              <Camera className="w-3.5 h-3.5 text-stone-500" />
+              <span>{photoDownloaded ? 'Photo Saved!' : 'Photo'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { handleSaveJson(); setIsToolsMenuOpen(false); }}
+              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+            >
+              <FileCode className="w-3.5 h-3.5 text-stone-500" />
+              <span>{jsonDownloaded ? 'Saved Model!' : 'Save JSON'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { setIsApiKeyModalOpen(true); setIsToolsMenuOpen(false); }}
+              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+            >
+              <Key className="w-3.5 h-3.5 text-amber-600" />
+              <span>API / Studio Key</span>
+            </button>
           </div>
-        </div>
-
-        {/* Toggle Overall Dimensions Button */}
-        <button
-          onClick={() => setShowDimensions(!showDimensions)}
-          disabled={isProcessingPrompt}
-          className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg shadow-sm backdrop-blur-md text-xs font-medium tracking-wide transition-all duration-150 active:scale-95 cursor-pointer text-left border disabled:opacity-60 disabled:cursor-not-allowed ${
-            showDimensions && !isProcessingPrompt
-              ? 'bg-stone-900 text-white border-stone-900'
-              : 'bg-white/95 hover:bg-white text-stone-800 hover:text-stone-950 border-stone-200/90 hover:border-stone-400'
-          }`}
-          title="Toggle overall dimensions (Width, Depth, Height)"
-        >
-          <div className="flex items-center space-x-2.5">
-            <Ruler className={`w-3.5 h-3.5 flex-shrink-0 ${showDimensions && !isProcessingPrompt ? 'text-amber-400' : 'text-stone-500'}`} />
-            <span>Dimensions</span>
-          </div>
-          <span className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded ${
-            showDimensions && !isProcessingPrompt ? 'bg-stone-800 text-amber-300' : 'bg-stone-100 text-stone-500'
-          }`}>
-            {showDimensions && !isProcessingPrompt ? 'ON' : 'OFF'}
-          </span>
-        </button>
-
-        {/* View Interactive Cut List Button */}
-        <button
-          onClick={() => setIsCutListModalOpen(true)}
-          disabled={isProcessingPrompt}
-          className="w-full flex items-center space-x-2.5 px-3.5 py-2.5 bg-white/95 hover:bg-white text-stone-800 hover:text-stone-950 border border-stone-200/90 hover:border-stone-400 rounded-lg shadow-sm backdrop-blur-md text-xs font-medium tracking-wide transition-all duration-150 active:scale-95 group text-left cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-          title="View Cut List, Sheet Breakdown & Bill of Materials"
-        >
-          <ClipboardList className="w-3.5 h-3.5 text-stone-500 group-hover:text-stone-900 transition-colors flex-shrink-0" />
-          <span>Cut List</span>
-        </button>
-
-        {/* Photo Snapshot Button */}
-        <button
-          onClick={handleTakePhoto}
-          disabled={isProcessingPrompt || isInitialCrafting}
-          className="w-full flex items-center space-x-2.5 px-3.5 py-2.5 bg-white/95 hover:bg-white text-stone-800 hover:text-stone-950 border border-stone-200/90 hover:border-stone-400 rounded-lg shadow-sm backdrop-blur-md text-xs font-medium tracking-wide transition-all duration-150 active:scale-95 group text-left cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-          title="Download a PNG photo of the current 3D view"
-        >
-          {photoDownloaded ? (
-            <>
-              <Check className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-              <span className="text-emerald-700 font-semibold">Photo Saved!</span>
-            </>
-          ) : (
-            <>
-              <Camera className="w-3.5 h-3.5 text-stone-500 group-hover:text-stone-900 transition-colors flex-shrink-0" />
-              <span>Photo</span>
-            </>
-          )}
-        </button>
-
-        {/* Save JSON Model Button */}
-        <button
-          onClick={handleSaveJson}
-          disabled={isProcessingPrompt}
-          className="w-full flex items-center space-x-2.5 px-3.5 py-2.5 bg-white/95 hover:bg-white text-stone-800 hover:text-stone-950 border border-stone-200/90 hover:border-stone-400 rounded-lg shadow-sm backdrop-blur-md text-xs font-medium tracking-wide transition-all duration-150 active:scale-95 group text-left cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-          title="Save Furniture Model to local JSON file"
-        >
-          {jsonDownloaded ? (
-            <>
-              <Check className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-              <span className="text-emerald-700 font-semibold">Saved Model!</span>
-            </>
-          ) : (
-            <>
-              <FileCode className="w-3.5 h-3.5 text-stone-500 group-hover:text-stone-900 transition-colors flex-shrink-0" />
-              <span>Save JSON</span>
-            </>
-          )}
-        </button>
+        )}
       </div>
 
       {/* 3D Viewport with reflective floor */}
@@ -405,6 +388,7 @@ export function App() {
         setSelectedPartId={setSelectedPartId}
         showDimensions={showDimensions && !isCutListModalOpen && !isInitialCrafting}
         isCrafting={isInitialCrafting}
+        isRefining={isProcessingPrompt && !isInitialCrafting}
         craftingPrompt={activePrompt}
         craftingMessage={processingMessage}
         canvasRef={viewportCanvasRef}
