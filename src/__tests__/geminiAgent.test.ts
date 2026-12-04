@@ -7,6 +7,10 @@ import {
   getApiKey,
   setApiKey,
   hasApiKey,
+  setStudioPasscode,
+  getStudioPasscode,
+  consumeStudioInviteFromUrl,
+  testStudioPasscode,
   generateFurnitureModel,
   refineFurnitureModel,
   testGeminiApiKey
@@ -148,5 +152,71 @@ test('geminiAgent: refineFurnitureModel and testGeminiApiKey handle success and 
 
     const keyCheckFail = await testGeminiApiKey('bad-key');
     assert.equal(keyCheckFail.valid, false);
+  });
+});
+
+test('geminiAgent: Studio Proxy + passcode + ?studio= invite link route requests with X-Studio-Passcode', async () => {
+  await withMockBrowserEnv(async (calls) => {
+    localStorage.setItem('studio_proxy_url', 'https://proxy.example.workers.dev/');
+    (globalThis as any).window.location = {
+      pathname: '/woodworking/',
+      search: '?studio=craft-2026',
+      hash: ''
+    };
+    (globalThis as any).window.history = {
+      state: null,
+      replaceState: (_s: any, _t: string, url: string) => {
+        (globalThis as any).window.location.search = url.includes('?') ? '?' + url.split('?')[1] : '';
+      }
+    };
+
+    assert.equal(consumeStudioInviteFromUrl(), true);
+    assert.equal(getStudioPasscode(), 'craft-2026');
+    assert.equal(hasApiKey(), true);
+    assert.equal((globalThis as any).window.location.search, '');
+
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const headers = (init?.headers || {}) as Record<string, string>;
+      calls.push({ url, body: { headers, body: init?.body ? JSON.parse(String(init.body)) : undefined } });
+
+      assert.equal(headers['X-Studio-Passcode'], 'craft-2026');
+
+      if (url === 'https://proxy.example.workers.dev/models') {
+        return new Response(JSON.stringify({
+          models: [{ name: 'models/gemini-3.8-flash', supportedGenerationMethods: ['generateContent'] }]
+        }), { status: 200 });
+      }
+      if (url === 'https://proxy.example.workers.dev/generate') {
+        return new Response(JSON.stringify({
+          candidates: [{
+            content: {
+              parts: [{
+                text: JSON.stringify({
+                  spec: {
+                    name: 'Studio Proxy Table',
+                    units: 'in',
+                    parts: [{ id: 'top', role: 'top', origin: [0, 0, 28], size: [30, 60, 1], shape: 'box' }]
+                  },
+                  species: 'white_oak',
+                  craftsmanNote: 'Generated via studio proxy.'
+                })
+              }]
+            }
+          }]
+        }), { status: 200 });
+      }
+      return new Response('Not found', { status: 404 });
+    }) as typeof fetch;
+
+    const verifyRes = await testStudioPasscode('craft-2026');
+    assert.equal(verifyRes.valid, true);
+
+    const genRes = await generateFurnitureModel('Build a table');
+    assert.equal(genRes.spec.name, 'Studio Proxy Table');
+    assert.ok(calls.some(c => c.url === 'https://proxy.example.workers.dev/generate'));
+
+    setStudioPasscode('');
+    localStorage.removeItem('studio_proxy_url');
   });
 });

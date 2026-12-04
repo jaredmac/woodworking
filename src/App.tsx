@@ -9,7 +9,7 @@ import { CutListModal } from './components/CutListModal';
 import { StartPage } from './components/StartPage';
 import { RefinementBar } from './components/RefinementBar';
 import { ApiKeyModal } from './components/ApiKeyModal';
-import { generateFurnitureModel, refineFurnitureModel } from './agent/geminiAgent';
+import { generateFurnitureModel, refineFurnitureModel, consumeStudioInviteFromUrl } from './agent/geminiAgent';
 
 interface HistoryEntry {
   spec: FurnitureSpec;
@@ -55,6 +55,13 @@ export function App() {
   ]);
   const [conversationHistory, setConversationHistory] = useState<string[]>([]);
   const [historyStack, setHistoryStack] = useState<HistoryEntry[]>([]);
+
+  // Consume ?studio=PASSCODE invite links on first mount
+  useEffect(() => {
+    if (consumeStudioInviteFromUrl()) {
+      setApiKeyVersion(v => v + 1);
+    }
+  }, []);
 
   // Synchronize with browser Back / Forward buttons (PopState API)
   useEffect(() => {

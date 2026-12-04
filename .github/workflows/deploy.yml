@@ -37,6 +37,8 @@ jobs:
         run: npm test
 
       - name: Build production bundle
+        env:
+          VITE_STUDIO_PROXY_URL: ${{ vars.VITE_STUDIO_PROXY_URL }}
         run: npm run build
 
       - name: Setup Pages

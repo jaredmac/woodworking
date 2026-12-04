@@ -14,18 +14,86 @@ import {
 export { cleanAndParseJSON, validateAndSanitizeSpec } from './specSanitizer';
 
 const STORAGE_KEY = 'gemini_api_key';
+const STUDIO_PASSCODE_KEY = 'studio_passcode';
+const STUDIO_PROXY_OVERRIDE_KEY = 'studio_proxy_url';
 
 declare const __GEMINI_API_KEY__: string | undefined;
+declare const __STUDIO_PROXY_URL__: string | undefined;
+
+type GeminiAuth =
+  | { mode: 'key'; apiKey: string; cacheId: string }
+  | { mode: 'proxy'; proxyUrl: string; passcode: string; cacheId: string };
 
 function cleanKey(k: string): string {
   return (k || '').trim().replace(/^["']|["']$/g, '').trim();
+}
+
+function cleanUrl(u: string): string {
+  return cleanKey(u).replace(/\/+$/, '');
+}
+
+/**
+ * Returns the configured Studio Proxy (Cloudflare Worker) URL, if any.
+ */
+export function getStudioProxyUrl(): string {
+  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+    const local = localStorage.getItem(STUDIO_PROXY_OVERRIDE_KEY);
+    if (local && cleanUrl(local)) return cleanUrl(local);
+  }
+  if (typeof __STUDIO_PROXY_URL__ !== 'undefined' && __STUDIO_PROXY_URL__) {
+    return cleanUrl(__STUDIO_PROXY_URL__);
+  }
+  return cleanUrl(((import.meta as any).env?.VITE_STUDIO_PROXY_URL as string) || '');
+}
+
+/**
+ * Retrieve the active Studio Passcode from localStorage.
+ */
+export function getStudioPasscode(): string {
+  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+    return cleanKey(localStorage.getItem(STUDIO_PASSCODE_KEY) || '');
+  }
+  return '';
+}
+
+/**
+ * Save or clear the Studio Passcode in localStorage.
+ */
+export function setStudioPasscode(passcode: string): void {
+  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+    const cleaned = cleanKey(passcode);
+    cachedModels = null;
+    cachedKey = null;
+    unavailableModels.clear();
+    if (cleaned) {
+      localStorage.setItem(STUDIO_PASSCODE_KEY, cleaned);
+    } else {
+      localStorage.removeItem(STUDIO_PASSCODE_KEY);
+    }
+  }
+}
+
+/**
+ * Checks URL query (`?studio=PASSCODE`) on load, saves it to localStorage, and strips it from the URL.
+ */
+export function consumeStudioInviteFromUrl(): boolean {
+  if (typeof window === 'undefined' || !window.location?.search) return false;
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get('studio');
+  if (!code || !cleanKey(code)) return false;
+  setStudioPasscode(code);
+  params.delete('studio');
+  const nextSearch = params.toString();
+  const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash || ''}`;
+  window.history?.replaceState?.(window.history.state, '', nextUrl);
+  return true;
 }
 
 /**
  * Retrieve the active Gemini API key from localStorage, build-time define, or Vite env.
  */
 export function getApiKey(): string {
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
     const local = localStorage.getItem(STORAGE_KEY);
     if (local && cleanKey(local)) return cleanKey(local);
   }
@@ -43,7 +111,7 @@ const unavailableModels = new Set<string>();
  * Save the Gemini API key in localStorage.
  */
 export function setApiKey(key: string): void {
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
     const cleaned = cleanKey(key);
     cachedModels = null;
     cachedKey = null;
@@ -57,10 +125,58 @@ export function setApiKey(key: string): void {
 }
 
 /**
- * Check whether a Gemini API key is configured.
+ * Check whether a personal Gemini API key or a Studio Proxy + passcode is configured.
  */
 export function hasApiKey(): boolean {
-  return Boolean(getApiKey());
+  return Boolean(getApiKey() || (getStudioProxyUrl() && getStudioPasscode()));
+}
+
+function resolveAuth(): GeminiAuth | null {
+  const apiKey = getApiKey();
+  if (apiKey) {
+    return { mode: 'key', apiKey, cacheId: `key:${apiKey}` };
+  }
+  const proxyUrl = getStudioProxyUrl();
+  const passcode = getStudioPasscode();
+  if (proxyUrl && passcode) {
+    return { mode: 'proxy', proxyUrl, passcode, cacheId: `proxy:${proxyUrl}:${passcode}` };
+  }
+  return null;
+}
+
+async function fetchModelsResponse(auth: GeminiAuth): Promise<Response> {
+  if (auth.mode === 'key') {
+    return fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(auth.apiKey)}`);
+  }
+  return fetch(`${auth.proxyUrl}/models`, {
+    headers: { 'X-Studio-Passcode': auth.passcode }
+  });
+}
+
+async function postGenerateContent(
+  model: string,
+  payload: Record<string, any>,
+  auth: GeminiAuth,
+  signal?: AbortSignal
+): Promise<Response> {
+  if (auth.mode === 'key') {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(auth.apiKey)}`;
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal
+    });
+  }
+  return fetch(`${auth.proxyUrl}/generate`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Studio-Passcode': auth.passcode
+    },
+    body: JSON.stringify({ model, payload }),
+    signal
+  });
 }
 
 function isLegacyOrUnavailableModel(id: string): boolean {
@@ -74,14 +190,8 @@ function isLegacyOrUnavailableModel(id: string): boolean {
   return false;
 }
 
-/**
- * Dynamically queries Google Generative Language API for the active models authorized for this key.
- */
-export async function getSupportedModels(apiKey: string): Promise<string[]> {
-  const clean = cleanKey(apiKey);
-  if (!clean) return [];
-
-  if (cachedModels && cachedKey === clean && cachedModels.length > 0) {
+async function getSupportedModelsForAuth(auth: GeminiAuth): Promise<string[]> {
+  if (cachedModels && cachedKey === auth.cacheId && cachedModels.length > 0) {
     return cachedModels.filter(m => !unavailableModels.has(m));
   }
 
@@ -93,7 +203,7 @@ export async function getSupportedModels(apiKey: string): Promise<string[]> {
   ].filter(m => !unavailableModels.has(m));
 
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(clean)}`);
+    const res = await fetchModelsResponse(auth);
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data.models)) {
@@ -131,7 +241,7 @@ export async function getSupportedModels(apiKey: string): Promise<string[]> {
         const ordered = [...prioritized, ...remaining3Flash, ...remainingFlash, ...remainingPro];
         if (ordered.length > 0) {
           cachedModels = ordered;
-          cachedKey = clean;
+          cachedKey = auth.cacheId;
           console.log('[Gemini API] Available models for this key:', ordered);
           return ordered;
         }
@@ -142,6 +252,15 @@ export async function getSupportedModels(apiKey: string): Promise<string[]> {
   }
 
   return modernFallbacks;
+}
+
+/**
+ * Dynamically queries Google Generative Language API for the active models authorized for this key.
+ */
+export async function getSupportedModels(apiKey: string): Promise<string[]> {
+  const clean = cleanKey(apiKey);
+  if (!clean) return [];
+  return getSupportedModelsForAuth({ mode: 'key', apiKey: clean, cacheId: `key:${clean}` });
 }
 
 /**
@@ -203,17 +322,9 @@ function buildGenerationConfig(model: string, includeThinkingConfig: boolean, is
   return config;
 }
 
-/**
- * Test a Gemini API key directly to verify connectivity and validity across candidate models.
- */
-export async function testGeminiApiKey(key: string): Promise<{ valid: boolean; modelName?: string; error?: string }> {
-  const clean = cleanKey(key);
-  if (!clean) {
-    return { valid: false, error: 'No API key provided.' };
-  }
-
+async function runConnectionTest(auth: GeminiAuth): Promise<{ valid: boolean; modelName?: string; error?: string }> {
   try {
-    const models = await getSupportedModels(clean);
+    const models = await getSupportedModelsForAuth(auth);
     const candidateModels = Array.from(new Set(['gemini-3.8-flash', ...models])).filter(
       m => !isLegacyOrUnavailableModel(m)
     );
@@ -222,7 +333,6 @@ export async function testGeminiApiKey(key: string): Promise<{ valid: boolean; m
 
     for (const model of candidateModels) {
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(clean)}`;
         const contents = [
           {
             role: 'user',
@@ -230,32 +340,26 @@ export async function testGeminiApiKey(key: string): Promise<{ valid: boolean; m
           }
         ];
 
-        let res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents,
-            generationConfig: buildGenerationConfig(model, true, true)
-          })
-        });
+        let res = await postGenerateContent(
+          model,
+          { contents, generationConfig: buildGenerationConfig(model, true, true) },
+          auth
+        );
 
         if (!res.ok && res.status === 400) {
           const errPeek = await res.clone().text();
           if (/thinking/i.test(errPeek)) {
-            res = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents,
-                generationConfig: buildGenerationConfig(model, false, true)
-              })
-            });
+            res = await postGenerateContent(
+              model,
+              { contents, generationConfig: buildGenerationConfig(model, false, true) },
+              auth
+            );
           }
         }
 
         if (res.ok) {
           cachedModels = [model, ...(cachedModels ? cachedModels.filter(m => m !== model) : candidateModels.filter(m => m !== model))];
-          cachedKey = clean;
+          cachedKey = auth.cacheId;
           console.log(`[Gemini API] Key test succeeded with model: ${model}`);
           return { valid: true, modelName: model };
         }
@@ -268,6 +372,9 @@ export async function testGeminiApiKey(key: string): Promise<{ valid: boolean; m
           lastError = `HTTP ${res.status}: ${errText}`;
         }
 
+        if (res.status === 401 || res.status === 403) {
+          return { valid: false, error: lastError };
+        }
         if (res.status === 404 || /no longer available/i.test(lastError)) {
           unavailableModels.add(model);
         }
@@ -281,6 +388,28 @@ export async function testGeminiApiKey(key: string): Promise<{ valid: boolean; m
   } catch (err: any) {
     return { valid: false, error: err?.message || 'Network request failed' };
   }
+}
+
+/**
+ * Test a Gemini API key directly to verify connectivity and validity across candidate models.
+ */
+export async function testGeminiApiKey(key: string): Promise<{ valid: boolean; modelName?: string; error?: string }> {
+  const clean = cleanKey(key);
+  if (!clean) {
+    return { valid: false, error: 'No API key provided.' };
+  }
+  return runConnectionTest({ mode: 'key', apiKey: clean, cacheId: `key:${clean}` });
+}
+
+/**
+ * Test a Studio Passcode against the configured Studio Proxy.
+ */
+export async function testStudioPasscode(passcode: string): Promise<{ valid: boolean; modelName?: string; error?: string }> {
+  const proxyUrl = getStudioProxyUrl();
+  if (!proxyUrl) return { valid: false, error: 'Studio Proxy URL is not configured for this build.' };
+  const clean = cleanKey(passcode);
+  if (!clean) return { valid: false, error: 'Please enter a studio passcode.' };
+  return runConnectionTest({ mode: 'proxy', proxyUrl, passcode: clean, cacheId: `proxy:${proxyUrl}:${clean}` });
 }
 
 /**
@@ -385,12 +514,12 @@ Respond with ONLY a raw JSON object (no markdown code blocks, no preamble) match
  * Call Gemini API with dynamic model discovery, LOW thinking latency configuration, and multi-part thought filtering.
  */
 async function callGemini(promptText: string): Promise<string> {
-  const apiKey = getApiKey();
-  if (!apiKey) {
-    throw new Error('No API key configured.');
+  const auth = resolveAuth();
+  if (!auth) {
+    throw new Error('No API key or studio passcode configured.');
   }
 
-  const models = await getSupportedModels(apiKey);
+  const models = await getSupportedModelsForAuth(auth);
   const candidateModels = Array.from(new Set(['gemini-3.8-flash', ...models]))
     .filter(m => !isLegacyOrUnavailableModel(m))
     .slice(0, 3);
@@ -408,7 +537,6 @@ async function callGemini(promptText: string): Promise<string> {
     }, 45000);
 
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const contents = [
         {
           role: 'user',
@@ -420,15 +548,12 @@ async function callGemini(promptText: string): Promise<string> {
         }
       ];
 
-      let res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents,
-          generationConfig: buildGenerationConfig(model, true, true)
-        }),
-        signal: controller.signal
-      });
+      let res = await postGenerateContent(
+        model,
+        { contents, generationConfig: buildGenerationConfig(model, true, true) },
+        auth,
+        controller.signal
+      );
 
       // If the endpoint returns 400 due to thinkingConfig parameters, retry immediately without thinkingConfig
       if (!res.ok && res.status === 400) {
@@ -436,15 +561,12 @@ async function callGemini(promptText: string): Promise<string> {
           const errPeek = await res.clone().text();
           if (/thinking/i.test(errPeek)) {
             console.warn(`[Gemini API] Model ${model} rejected thinkingConfig, retrying with default config...`);
-            res = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents,
-                generationConfig: buildGenerationConfig(model, false, true)
-              }),
-              signal: controller.signal
-            });
+            res = await postGenerateContent(
+              model,
+              { contents, generationConfig: buildGenerationConfig(model, false, true) },
+              auth,
+              controller.signal
+            );
           }
         } catch (_) {}
       }
@@ -459,6 +581,10 @@ async function callGemini(promptText: string): Promise<string> {
           parsedMessage = jsonErr?.error?.message || errorBody;
         } catch (_) {}
         console.warn(`[Gemini API] Model ${model} returned HTTP ${res.status}:`, parsedMessage);
+
+        if (res.status === 401) {
+          throw new Error(parsedMessage || 'Invalid studio passcode.');
+        }
 
         if (res.status === 404 || /no longer available/i.test(parsedMessage)) {
           unavailableModels.add(model);
@@ -482,7 +608,7 @@ async function callGemini(promptText: string): Promise<string> {
         model,
         ...(cachedModels ? cachedModels.filter(m => m !== model && !unavailableModels.has(m)) : candidateModels.filter(m => m !== model && !unavailableModels.has(m)))
       ];
-      cachedKey = apiKey;
+      cachedKey = auth.cacheId;
 
       return rawText;
     } catch (err: any) {
@@ -506,10 +632,8 @@ export async function generateFurnitureModel(
   prompt: string,
   initialSpecies: WoodSpecies = 'white_oak'
 ): Promise<AgentResponse> {
-  const apiKey = getApiKey();
-
-  if (!apiKey) {
-    throw new Error('Gemini API key is not configured. Please connect your API key to generate custom designs.');
+  if (!hasApiKey()) {
+    throw new Error('Gemini API key is not configured. Please connect your API key or studio passcode to generate custom designs.');
   }
 
   try {
@@ -554,10 +678,8 @@ export async function refineFurnitureModel(
   currentSpecies: WoodSpecies,
   conversationHistory: string[] = []
 ): Promise<AgentResponse> {
-  const apiKey = getApiKey();
-
-  if (!apiKey) {
-    throw new Error('Gemini API key is not configured. Please connect your API key to refine designs.');
+  if (!hasApiKey()) {
+    throw new Error('Gemini API key is not configured. Please connect your API key or studio passcode to refine designs.');
   }
 
   try {
