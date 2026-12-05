@@ -169,7 +169,7 @@ export function generateFurnitureGeometry(
 
     // Material & Hardware properties
     const matDef = part.material ? materialsMap.get(part.material) : undefined;
-    const isHardware = matDef?.kind === 'hardware';
+    const isHardware = part.kind === 'hardware' || matDef?.kind === 'hardware';
     let hardwareColor: string | undefined;
     let opacity = 1.0;
     let transparent = false;
@@ -196,7 +196,8 @@ export function generateFurnitureGeometry(
     // Woodworking classification: Pieces wider than 10" are Plywood, <= 10" are Solid Hardwood
     const sortedDims = [sx, sy, sz].sort((a, b) => a - b);
     const pieceWidth = sortedDims[1];
-    const isExplicitPlywood = (part.material && part.material.toLowerCase().includes('plywood')) || 
+    const isExplicitPlywood = part.kind === 'sheet' ||
+                              (part.material && part.material.toLowerCase().includes('plywood')) || 
                               (part.role && part.role.toLowerCase().includes('plywood'));
     const isNonWood = isHardware || part.role === 'glazing' || part.material === 'acrylic' || part.material === 'brass';
     const isPlywood = !isNonWood && (pieceWidth > 10.0 || Boolean(isExplicitPlywood));
@@ -225,14 +226,16 @@ export function generateFurnitureGeometry(
       }
     }
 
-    const cleanName = part.id
-      .replace(/_/g, ' ')
-      .replace(/\b\w/g, c => c.toUpperCase());
+    const cleanName = part.name
+      ? part.name.trim()
+      : part.id
+          .replace(/_/g, ' ')
+          .replace(/\b\w/g, c => c.toUpperCase());
 
     parts.push({
       id: part.id,
       name: cleanName,
-      role: part.role,
+      role: part.role || 'wood',
       position: [centerX, centerY, centerZ],
       dimensions: [dimWidth, dimHeight, dimDepth],
       geometry,

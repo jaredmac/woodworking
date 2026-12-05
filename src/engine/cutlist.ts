@@ -18,6 +18,11 @@ function cleanPartName(id: string, role?: string): string {
   if (role === 'seat') return 'Seat Panel';
   if (role === 'crest') return 'Crest Rail';
   if (role === 'splat') return 'Back Splat';
+  if (role === 'drawer_front' || name.includes('drawer_front')) return 'Drawer Front';
+  if (role === 'drawer_side' || name.includes('drawer_side')) return 'Drawer Side';
+  if (role === 'drawer_back' || name.includes('drawer_back')) return 'Drawer Back';
+  if (role === 'drawer_bottom' || name.includes('drawer_bottom')) return 'Drawer Bottom';
+  if (role === 'pull' || name.includes('pull')) return 'Pull';
   if (role === 'divider') return 'Divider Panel';
   if (role === 'bottom') return 'Bottom Panel';
   if (role === 'back' || role === 'back_panel') return 'Back Panel';
@@ -26,7 +31,6 @@ function cleanPartName(id: string, role?: string): string {
     if (name.includes('base')) return 'Side Base';
     return 'Side';
   }
-  if (role === 'drawer_front' || name.includes('drawer_front')) return 'Drawer Front';
   if (role === 'shelf_front') return 'Shelf Front Trim';
   if (role === 'faceframe' || name.startsWith('ff_')) {
     if (name.includes('stile')) return 'Face Frame Stile';
@@ -75,7 +79,12 @@ export function generateCutList(
 
   spec.parts.forEach(part => {
     // Exclude hardware / glazing (acrylic, brass) from wood / sheet goods
-    if (part.role === 'glazing' || part.material === 'acrylic' || part.material === 'brass') {
+    if (
+      part.kind === 'hardware' ||
+      part.role === 'glazing' ||
+      part.material === 'acrylic' ||
+      part.material === 'brass'
+    ) {
       return;
     }
 
@@ -88,14 +97,15 @@ export function generateCutList(
     // WOODWORKING RULE:
     // Pieces wider than 10" are classified as Plywood (sheet goods).
     // Pieces <= 10" wide are classified as Solid Hardwood.
-    const isExplicitPlywood = (part.material && part.material.toLowerCase().includes('plywood')) ||
+    const isExplicitPlywood = part.kind === 'sheet' ||
+                              (part.material && part.material.toLowerCase().includes('plywood')) ||
                               (part.role && part.role.toLowerCase().includes('plywood'));
     const isPlywood = width > 10.0 || Boolean(isExplicitPlywood);
 
     const bfSingle = (thickness * width * length) / 144;
     const areaSingleSqFt = (width * length) / 144;
 
-    const cleanName = cleanPartName(part.id, part.role);
+    const cleanName = part.name ? part.name.trim() : cleanPartName(part.id, part.role);
 
     let materialName = part.material;
     if (!materialName) {
@@ -115,8 +125,8 @@ export function generateCutList(
       partMap.set(key, {
         id: part.id,
         name: cleanName,
-        role: part.role,
-        subassembly: part.role,
+        role: part.role || 'wood',
+        subassembly: part.subassembly || part.role || 'General',
         quantity: 1,
         thickness,
         width,

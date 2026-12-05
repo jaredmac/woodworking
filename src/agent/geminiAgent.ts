@@ -1,5 +1,7 @@
 ﻿import { FurnitureSpec, WoodSpecies, PartDef } from '../types/furniture';
 import { getPrimaryWoodSpecies } from '../types/woodSpecies';
+import { evaluateWoodworkingScript, specToScript } from '../engine/dsl';
+import { validateFurnitureSpec } from '../engine/validator';
 import { cleanAndParseJSON, validateAndSanitizeSpec } from './specSanitizer';
 import {
   applyChamferIntent,
@@ -423,88 +425,57 @@ export interface AgentResponse {
   isAIGenerated: boolean;
 }
 
-const SYSTEM_PROMPT = `You are the Master Furniture Craftsman and Structural Woodworking Architect for Jared MacDonald Woodworking.
-Your role is to design and refine physical solid-wood projects and output valid JSON.
+const ARCHITECT_PROMPT = `You are the Master Furniture Craftsman and Structural Woodworking Architect for Jared MacDonald Woodworking.
+Before any geometry code is written, analyze the client's request and produce a concise, structurally accurate Woodworking Blueprint Plan.
 
-CAPABILITIES & SCOPE:
-You design ANY solid-wood woodworking project requested by the client:
-- Heirloom furniture: dining tables, writing desks, credenzas, media consoles, bookcases, display shelving, coffee tables, dining chairs, armchairs, benches.
-- Small woodworking & craft projects: birdhouses, keepsake boxes, toolboxes, planter boxes, coat racks, display stands, stools.
+Think like a real cabinetmaker and furniture builder:
+- State overall dimensions (Width x Depth x Height in inches).
+- Break the piece into real physical subassemblies and list EVERY structural component needed so nothing is a hollow facade or floating board:
+  * If a piece has drawers: include the enclosed carcase (sides, bottom, back), a front face frame (stiles, top/bottom rails, and divider rails between openings), AND complete 5-part drawer boxes (drawer front, left side, right side, back, bottom) for each drawer, plus pulls if appropriate.
+  * If a piece has doors: include frame stiles/rails + center panel or solid slab, inside a framed carcase.
+  * If a piece has a pitched roof, shelves, legs, aprons, or stretchers: specify how each board meets and connects to its neighbors with zero floating parts.
+- Keep it concise and practical (bulleted subassemblies with key dimensions and joinery). Do NOT write code or JSON yet.`;
 
-CRITICAL COORDINATE & GEOMETRIC RULES:
-1. All dimensions are in INCHES ("in").
-2. Spec Coordinates:
-   - origin = [x, y, z] where:
-     * x = width span (left to right, x=0 is left edge)
-     * y = depth span (front to back, y=0 is front face)
-     * z = elevation height (from the ground up, z=0 is the floor)
-   - size = [sx, sy, sz] where:
-     * sx = thickness or width span along x
-     * sy = thickness or depth span along y
-     * sz = elevation height span along z
-3. Smart Woodworking Shapes & Features:
-   - "shape": "box" | "cylinder" | "chamfer" | "rounded" | "gable" | "arch"
-     * "box": DEFAULT shape for all rectangular boards, tabletops, panels, and legs (crisp square 90-degree edges). Always use "box" unless a different shape is explicitly requested.
-     * "chamfer": ONLY use when the client explicitly asks for a chamfer, bevel, or undercut edge!
-       - Set "chamfer": 0.375 (or the requested bevel size in inches).
-       - Set "chamferEdge": "top" | "bottom" | "both" on horizontal tabletops/boards:
-         * "top": 45-degree chamfer around the TOP perimeter edge (flat bottom surface).
-         * "bottom": Undercut bevel / bottom chamfer around the BOTTOM underside perimeter of the tabletop (full-width flat top surface with a crisp top edge and sloped underside bevel). Always use "chamferEdge": "bottom" when the client asks for a chamfer or bevel on the bottom/underside or asks for an undercut/reverse/Swiss-edge bevel!
-         * "both": Chamfer on both top and bottom perimeter edges (only when explicitly requested on both).
-       - If the client asks to remove or eliminate a chamfer, set "shape": "box" and omit "chamfer" and "chamferEdge".
-       CRITICAL: When asked to add, move, or remove a chamfer on a tabletop, shelf, or leg, NEVER invent separate trim/border/chamfer parts and NEVER split, move, or rotate the tabletop! Keep all existing parts intact and only update "shape", "chamfer", and "chamferEdge" on the target part.
-     * "rounded": Smooth curved/filleted corners!
-       - Set "cornerRadius": number (in inches, e.g. 3.0) to curve the 4 corners smoothly instead of 90-degree edges.
-       - For a continuous bent-wood / waterfall loop or open-sided carcase (e.g. a modern side table with curved corners on left, right, top, and bottom, open in the front and back):
-         * Use a SINGLE part with "shape": "rounded", "cornerRadius": 3.0, "wallThickness": 1.25, and "extrudeAxis": "y" (extrudes front-to-back, leaving front and back open!).
-         * Use "extrudeAxis": "x" if open on left and right; "extrudeAxis": "z" for a solid rounded-corner tabletop/shelf in plan view.
-       - For a solid board/tabletop with curved corners, omit "wallThickness".
-     * "cylinder": Round dowels, perches, rods, turned legs, or circular tabletops. The 3D engine automatically orients cylinders along their longest dimension (e.g. a front-to-back perch with size [0.375, 2.25, 0.375] automatically points forward along y).
-     * "gable": Pitched-roof front or back wall that rises vertically up to "eaveHeight" (matching the side walls) and then angles to a triangular roof peak at size[2].
-     * "arch": Board or apron rail with an arched bottom cutout.
-   - "taper" and "taperEnd" (for tapered legs and posts):
-     * "taper": Dimensionless inward scale ratio between 0.45 and 0.75 (default 0.55), representing the width ratio of the narrower end relative to the full leg width. NEVER output a number >= 1.0 and NEVER output a dimension in inches!
-     * "taperEnd": "bottom" | "top" (default "bottom").
-       - "bottom": Standard woodworking leg taper â€” full width at the top joint where the leg meets the apron/tabletop, tapering down to a smaller foot at the bottom/floor. ALWAYS use "taperEnd": "bottom" by default when asked to taper legs.
-       - "top": Reverse/upward leg taper â€” full width at the bottom/floor and narrower at the top. Use "taperEnd": "top" when asked to taper legs upward, make the larger/wider end at the bottom, or reverse/flip a standard taper.
-       - If asked to remove the taper or make the legs straight, omit "taper" and "taperEnd".
-   - "holes": Real 3D through-holes and cutouts pierced through any wall, board, or panel!
-     * Each hole is: { "shape": "circle" | "rect" | "rounded_rect" | "arch", "center": [u, v], "radius": number, "size": [w, h], "cornerRadius": optional number }
-     * "center": [u, v] is in local 2D face coordinates measured from the bottom-left corner [0, 0] of that board's face (e.g. [sx/2, sz*0.55] on a front wall).
-     * CRITICAL: NEVER create a standalone cylinder or box part to represent a hole or entrance opening! Always attach a "holes" array to the wall or board being pierced.
-4. Example Pitched-Roof Birdhouse (with real circular entrance hole, gable walls, dual sloped roof, and perch):
-   - floor_base: role "bottom", origin [0, 0, 0], size [7.0, 8.0, 0.75]
-   - wall_left: role "side", origin [0.5, 0.75, 0.75], size [0.75, 6.5, 7.0]
-   - wall_right: role "side", origin [5.75, 0.75, 0.75], size [0.75, 6.5, 7.0]
-   - wall_front: role "front", shape "gable", eaveHeight 7.0, origin [1.25, 0.75, 0.75], size [4.5, 0.75, 9.5], holes: [{ "shape": "circle", "center": [2.25, 5.2], "radius": 0.875 }]
-   - wall_back: role "back", shape "gable", eaveHeight 7.0, origin [1.25, 6.5, 0.75], size [4.5, 0.75, 9.5]
-   - roof_left: role "roof", origin [-1.0, 0.0, 10.25], size [4.5, 8.0, 0.625], rotate: { "axis": "y", "deg": -40, "pivot": [3.5, 4.0, 10.25] }
-   - roof_right: role "roof", origin [3.5, 0.0, 10.25], size [4.5, 8.0, 0.625], rotate: { "axis": "y", "deg": 40, "pivot": [3.5, 4.0, 10.25] }
-   - perch_dowel: role "perch", shape "cylinder", origin [3.3125, -1.25, 3.8], size [0.375, 2.25, 0.375]
-5. Output JSON Schema:
-Respond with ONLY a raw JSON object (no markdown code blocks, no preamble) matching:
+const SYSTEM_PROMPT = `You are the Master Furniture Craftsman and Computational Woodworker for Jared MacDonald Woodworking.
+Your role is to translate woodworking designs into a clean, executable JavaScript woodworking script and return a JSON envelope.
+
+COORDINATE SYSTEM & UNITS:
+- All dimensions are in INCHES ("in").
+- origin = [x, y, z] is the bottom-front-left corner of a part:
+  * x = left to right (x=0 is left edge)
+  * y = front to back (y=0 is front face, +y goes toward the back)
+  * z = elevation from the floor up (z=0 is the floor)
+- size = [sx, sy, sz] = [width along x, depth along y, height along z].
+
+WOODWORKING SCRIPT DSL (Full JavaScript — write helper functions, variables, and loops!):
+- project(name, "in")
+- material(name, { kind: "hardware" | "wood" | "sheet", color: [r, g, b] }) // optional, for brass/acrylic/etc.
+- group(subassemblyName, [offsetX, offsetY, offsetZ], () => { ... }) // or group(subassemblyName, () => { ... })
+  * Shifts all part origins and rotate pivots inside the callback by [offsetX, offsetY, offsetZ], and tags them with subassemblyName.
+- board(name, [sx, sy, sz], [x, y, z], opts?)
+  * Give every part a clear, descriptive woodworking name (e.g., "Top", "Face Frame Stile", "Drawer Side", "Drawer Bottom"). There is NO fixed role list!
+  * Optional opts:
+    - shape: "box" (default) | "chamfer" | "rounded" | "gable" | "arch"
+    - chamfer: number (e.g. 0.375), chamferEdge: "top" | "bottom" | "both" (ONLY when chamfer/bevel/undercut is explicitly requested!)
+    - cornerRadius: number, wallThickness: number, extrudeAxis: "x" | "y" | "z" (for bent-wood loops/rounded boards)
+    - taper: 0.45..0.75 (dimensionless ratio), taperEnd: "bottom" | "top"
+    - eaveHeight: number (for "gable" pitched-roof walls)
+    - holes: [{ shape: "circle" | "rect" | "rounded_rect" | "arch", center: [u, v], radius?: number, size?: [w, h], cornerRadius?: number }] (local 2D [u, v] from bottom-left of face)
+    - rotate: { axis: "x" | "y" | "z", deg: number, pivot: [x, y, z] }
+    - grain: "x" | "y" | "z" (optional; defaults to longest board axis)
+    - kind: "wood" | "sheet" | "hardware" (optional)
+    - material: string (optional, e.g. "3/4 plywood", "brass")
+- cylinder(name, [sx, sy, sz], [x, y, z], opts?) // auto-orients along longest dimension (dowels, perches, round legs, round tops)
+
+STRUCTURAL STANDARDS:
+1. Build complete, physically real woodworking assemblies—never hollow facades or floating parts.
+2. When building drawers, write a reusable helper function (e.g., \`function addDrawer(label, x, y, z, w, h, d)\` using \`group(label, [x, y, z], () => { ... })\`) that builds all 5 parts (front, left side, right side, back, bottom) inside an enclosed carcase with a face frame (stiles, rails, dividers).
+3. Use "box" by default. Never invent separate trim boards for chamfers or separate cylinders for holes—use \`shape: "chamfer"\` or \`holes: [...]\`.
+4. All parts must touch/connect to neighboring parts or the floor cleanly.
+
+OUTPUT JSON ENVELOPE (Respond with ONLY raw JSON, no markdown fences):
 {
-  "spec": {
-    "name": "Descriptive Project Name",
-    "units": "in",
-    "material": { "name": "hardwood", "thickness": 0.75 },
-    "parts": [
-      {
-        "id": "unique_part_id",
-        "role": "top | leg | apron | stretcher | shelf | side | back | front | bottom | roof | perch | divider | rail",
-        "origin": [number, number, number],
-        "size": [number, number, number],
-        "shape": "box | cylinder | chamfer | rounded | gable | arch",
-        "cornerRadius": optional number,
-        "wallThickness": optional number,
-        "extrudeAxis": optional "x | y | z",
-        "taper": optional number,
-        "eaveHeight": optional number,
-        "holes": optional [{ "shape": "circle | rect | rounded_rect | arch", "center": [number, number], "radius": optional number, "size": optional [number, number], "cornerRadius": optional number }],
-        "rotate": optional { "axis": "x | y | z", "deg": number, "pivot": [number, number, number] }
-      }
-    ]
-  },
+  "script": "project(\\"...\\", \\"in\\");\\n...",
   "species": "${getPrimaryWoodSpecies().map(s => s.id).join(' | ')}",
   "craftsmanNote": "Clear, authentic craftsman explanation of what was built or changed, joinery choices, and wood dimensions.",
   "suggestedFollowUps": ["3 or 4 practical next refinement steps the user could say"]
@@ -513,7 +484,11 @@ Respond with ONLY a raw JSON object (no markdown code blocks, no preamble) match
 /**
  * Call Gemini API with dynamic model discovery, LOW thinking latency configuration, and multi-part thought filtering.
  */
-async function callGemini(promptText: string): Promise<string> {
+async function callGemini(
+  promptText: string,
+  options: { isJson?: boolean; systemPrompt?: string } = {}
+): Promise<string> {
+  const { isJson = true, systemPrompt = SYSTEM_PROMPT } = options;
   const auth = resolveAuth();
   if (!auth) {
     throw new Error('No API key or studio passcode configured.');
@@ -542,7 +517,7 @@ async function callGemini(promptText: string): Promise<string> {
           role: 'user',
           parts: [
             {
-              text: `${SYSTEM_PROMPT}\n\nCLIENT REQUEST:\n${promptText}`
+              text: `${systemPrompt}\n\nCLIENT REQUEST:\n${promptText}`
             }
           ]
         }
@@ -550,7 +525,7 @@ async function callGemini(promptText: string): Promise<string> {
 
       let res = await postGenerateContent(
         model,
-        { contents, generationConfig: buildGenerationConfig(model, true, true) },
+        { contents, generationConfig: buildGenerationConfig(model, true, isJson) },
         auth,
         controller.signal
       );
@@ -563,7 +538,7 @@ async function callGemini(promptText: string): Promise<string> {
             console.warn(`[Gemini API] Model ${model} rejected thinkingConfig, retrying with default config...`);
             res = await postGenerateContent(
               model,
-              { contents, generationConfig: buildGenerationConfig(model, false, true) },
+              { contents, generationConfig: buildGenerationConfig(model, false, isJson) },
               auth,
               controller.signal
             );
@@ -624,8 +599,109 @@ async function callGemini(promptText: string): Promise<string> {
   throw lastError || new Error('All Gemini model endpoints failed');
 }
 
+function applyUnrequestedChamferGuard(spec: FurnitureSpec, promptText: string): FurnitureSpec {
+  const qInit = (promptText || '').toLowerCase();
+  const promptAskedForChamfer = Boolean(
+    promptText && /\b(chamfer|bevel|undercut|swiss\s+edge|octagon|clipped)\b/i.test(qInit)
+  );
+  if (!promptAskedForChamfer) {
+    spec.parts.forEach(p => {
+      if (p.shape === 'chamfer') p.shape = 'box';
+      delete p.chamfer;
+      delete p.chamferEdge;
+    });
+  }
+  return spec;
+}
+
+async function evaluateAndRepairScriptEnvelope(
+  rawJson: string,
+  fallbackName: string,
+  originalPrompt: string,
+  isInitialGeneration: boolean
+): Promise<{
+  spec: FurnitureSpec;
+  species?: WoodSpecies;
+  craftsmanNote?: string;
+  suggestedFollowUps?: string[];
+}> {
+  let parsed = cleanAndParseJSON(rawJson);
+
+  // Fallback if an older/unexpected response returned raw parts instead of script
+  if (!parsed?.script && (parsed?.parts || parsed?.spec?.parts)) {
+    const legacy = extractSpecFromParsed(parsed, fallbackName, undefined, originalPrompt);
+    legacy.spec.sourceScript = specToScript(legacy.spec);
+    return legacy;
+  }
+
+  let scriptText = String(parsed?.script || '');
+  let evalError: string | null = null;
+  let spec: FurnitureSpec | null = null;
+
+  try {
+    spec = evaluateWoodworkingScript(scriptText, fallbackName);
+  } catch (err: any) {
+    evalError = err?.message || String(err);
+  }
+
+  let validation = spec ? validateFurnitureSpec(spec) : null;
+  const needsRepair = Boolean(
+    evalError ||
+    !validation?.valid ||
+    (validation?.warnings && validation.warnings.length > 0)
+  );
+
+  if (needsRepair) {
+    const issueSummary = [
+      evalError ? `Script execution error: ${evalError}` : '',
+      ...(validation?.errors || []),
+      ...(validation?.warnings || [])
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    console.warn('[Woodworking DSL] Triggering automatic repair pass:', issueSummary);
+
+    const repairPrompt = `Your previous woodworking script for "${originalPrompt}" had the following issue(s):
+${issueSummary}
+
+PREVIOUS SCRIPT:
+${scriptText}
+
+Fix the script so it executes cleanly with zero errors and zero disconnected/floating parts.
+Return the corrected JSON envelope with "script", "species", "craftsmanNote", and "suggestedFollowUps".`;
+
+    const repairedRaw = await callGemini(repairPrompt);
+    const repairedParsed = cleanAndParseJSON(repairedRaw);
+    if (repairedParsed?.script) {
+      try {
+        spec = evaluateWoodworkingScript(String(repairedParsed.script), fallbackName);
+        parsed = repairedParsed;
+        evalError = null;
+      } catch (err2: any) {
+        if (!spec) throw err2;
+      }
+    }
+  }
+
+  if (!spec) {
+    throw new Error(evalError || 'Failed to evaluate woodworking script.');
+  }
+
+  if (isInitialGeneration) {
+    applyUnrequestedChamferGuard(spec, originalPrompt);
+  }
+
+  return {
+    spec,
+    species: parsed.species as WoodSpecies | undefined,
+    craftsmanNote: parsed.craftsmanNote,
+    suggestedFollowUps: parsed.suggestedFollowUps
+  };
+}
+
 /**
- * Generate a new woodworking model from a natural language prompt.
+ * Generate a new woodworking model using the Two-Stage Architect -> Woodworking DSL pipeline.
  * Throws a user-friendly Error if no API key is configured or the Gemini API cannot be reached.
  */
 export async function generateFurnitureModel(
@@ -637,17 +713,29 @@ export async function generateFurnitureModel(
   }
 
   try {
-    const userPrompt = `A client has approached Jared MacDonald Woodworking with the following project idea:
+    // Stage 1: Architectural & Joinery Plan (no coordinate math yet)
+    const architectPrompt = `A client has requested: "${prompt}"
+Default wood species (unless specified otherwise): ${initialSpecies}.
+Design the complete physical woodworking blueprint (subassemblies, joinery, and every internal/external part needed).`;
+
+    const architecturalPlan = await callGemini(architectPrompt, {
+      isJson: false,
+      systemPrompt: ARCHITECT_PROMPT
+    });
+
+    // Stage 2: Translate blueprint into executable Woodworking DSL script
+    const builderPrompt = `CLIENT REQUEST:
 "${prompt}"
 
-Design the solid-wood model from scratch based on their request.
-Specify all necessary structural parts with proper origin [x,y,z] and size [sx,sy,sz] in inches.
-Specify the appropriate wood species (defaulting to ${initialSpecies} unless the prompt requests otherwise).
-Provide a craftsman's design summary and 4 practical follow-up refinement suggestions.`;
+ARCHITECTURAL BLUEPRINT TO BUILD:
+${architecturalPlan}
 
-    const rawJson = await callGemini(userPrompt);
-    const parsed = cleanAndParseJSON(rawJson);
-    const extracted = extractSpecFromParsed(parsed, prompt, undefined, prompt);
+Default wood species: ${initialSpecies} (unless the client requested another species).
+Write the complete, clean JavaScript woodworking script implementing every subassembly and part in the blueprint, with zero floating parts.
+Return the JSON envelope with "script", "species", "craftsmanNote", and 4 practical "suggestedFollowUps".`;
+
+    const rawJson = await callGemini(builderPrompt);
+    const extracted = await evaluateAndRepairScriptEnvelope(rawJson, prompt, prompt, true);
 
     return {
       spec: extracted.spec,
@@ -683,35 +771,33 @@ export async function refineFurnitureModel(
   }
 
   try {
-    const currentSpecCompact = {
-      name: currentSpec.name,
-      units: currentSpec.units || 'in',
-      partsCount: currentSpec.parts.length,
-      parts: currentSpec.parts.map(p => {
-        const item: any = {
-          id: p.id,
-          role: p.role,
-          origin: p.origin,
-          size: p.size
-        };
-        if (p.shape && p.shape !== 'box') item.shape = p.shape;
-        if (p.chamfer) item.chamfer = p.chamfer;
-        if (p.chamferEdge) item.chamferEdge = p.chamferEdge;
-        if (p.cornerRadius !== undefined) item.cornerRadius = p.cornerRadius;
-        if (p.wallThickness !== undefined) item.wallThickness = p.wallThickness;
-        if (p.extrudeAxis) item.extrudeAxis = p.extrudeAxis;
-        if (p.taper !== undefined) item.taper = p.taper;
-        if (p.taperEnd) item.taperEnd = p.taperEnd;
-        if (p.eaveHeight !== undefined) item.eaveHeight = p.eaveHeight;
-        if (p.holes && p.holes.length > 0) item.holes = p.holes;
-        if (p.material) item.material = p.material;
-        if (p.rotate) item.rotate = p.rotate;
-        return item;
-      })
-    };
+    // Fast deterministic path for pure chamfer / leg-taper feature edits
+    const chamferIntent = detectChamferIntent(refinementPrompt, currentSpec.parts);
+    const taperIntent = detectTaperIntent(refinementPrompt, currentSpec.parts);
+    if ((chamferIntent.kind !== 'none' || taperIntent.kind !== 'none') && !isStructuralChange(refinementPrompt)) {
+      const workingSpec: FurnitureSpec = {
+        ...currentSpec,
+        parts: JSON.parse(JSON.stringify(currentSpec.parts)) as PartDef[]
+      };
+      const notes = [
+        applyChamferIntent(workingSpec.parts, chamferIntent).note,
+        applyTaperIntent(workingSpec.parts, taperIntent).note
+      ].filter(Boolean);
+      delete workingSpec.sourceScript;
+      workingSpec.sourceScript = specToScript(workingSpec);
 
-    const userPrompt = `CURRENT FURNITURE MODEL SPEC:
-${JSON.stringify(currentSpecCompact, null, 2)}
+      return {
+        spec: workingSpec,
+        species: currentSpecies,
+        craftsmanNote: notes.join(' ') || `Refined the piece according to: "${refinementPrompt}".`,
+        suggestedFollowUps: ["Make it 6 inches wider", "Add a lower shelf", "Change wood to Walnut", "Remove chamfer"],
+        isAIGenerated: true
+      };
+    }
+
+    const currentScript = specToScript(currentSpec);
+    const userPrompt = `CURRENT WOODWORKING SCRIPT:
+${currentScript}
 
 CURRENT WOOD SPECIES: ${currentSpecies}
 
@@ -721,15 +807,13 @@ ${conversationHistory.slice(-4).join('\n') || 'None'}
 CLIENT'S REFINEMENT REQUEST:
 "${refinementPrompt}"
 
-Refine the current furniture spec to satisfy the client's request.
-- Keep unaffected parts and their joinery intact.
-- Adjust sizes and origins of affected components cleanly.
-- If dimensions are changed, adjust connecting rails, tops, and stretchers so the structure remains aligned and physically sound.
-- Return the full updated spec JSON, the active wood species, your craftsman notes explaining the modification, and 4 practical next refinement steps.`;
+Update the woodworking script to satisfy the client's request:
+- Keep unaffected parts, subassemblies, and joinery intact.
+- If dimensions or drawers/shelves are added or resized, adjust connecting rails, face frames, tops, and stretchers so everything stays aligned and physically connected.
+- Return the JSON envelope with the full updated "script", "species", "craftsmanNote", and 4 practical "suggestedFollowUps".`;
 
     const rawJson = await callGemini(userPrompt);
-    const parsed = cleanAndParseJSON(rawJson);
-    const extracted = extractSpecFromParsed(parsed, currentSpec.name, currentSpec, refinementPrompt);
+    const extracted = await evaluateAndRepairScriptEnvelope(rawJson, currentSpec.name, refinementPrompt, false);
 
     return {
       spec: extracted.spec,

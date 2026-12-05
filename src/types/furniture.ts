@@ -35,10 +35,14 @@ export interface HoleDef {
 /** Single structural or hardware component within a {@link FurnitureSpec}. */
 export interface PartDef {
   id: string;
-  role: string;
+  name?: string;
+  subassembly?: string;
+  role?: string;
   origin: [number, number, number]; // [minX, minY, minZ] in spec units (where Z is vertical elevation)
   size: [number, number, number];   // [sizeX, sizeY, sizeZ]
   shape?: 'box' | 'cylinder' | 'chamfer' | 'rounded' | 'profile' | 'gable' | 'arch';
+  grain?: 'x' | 'y' | 'z';
+  kind?: 'wood' | 'sheet' | 'hardware';
   taper?: number;
   taperEnd?: 'bottom' | 'top';
   chamfer?: number | [number, number, number, number];
@@ -63,6 +67,7 @@ export interface FurnitureSpec {
   rotation?: number;       // degrees to rotate model around vertical Y axis
   material?: MaterialDef | MaterialDef[];
   parts: PartDef[];
+  sourceScript?: string;
   // Optional metadata
   width?: number;
   height?: number;
@@ -80,7 +85,7 @@ export const DEFAULT_DESK: FurnitureSpec = tableSpec as unknown as FurnitureSpec
 export interface CutPart {
   id: string;
   name: string;
-  role: string;
+  role?: string;
   subassembly: string;
   quantity: number;
   thickness: number;

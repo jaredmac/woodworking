@@ -2,9 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { FurnitureSpec, WoodSpecies } from './types/furniture';
 import { getPrimaryWoodSpecies } from './types/woodSpecies';
 import { Viewport3D } from './components/Viewport3D';
-import { downloadCanvasPng } from './utils/export';
+import { downloadCanvasPng, downloadBlueprintFile } from './utils/export';
 import { BUILTIN_SPECS, SPEC_LIST } from './specs';
-import { ChevronDown, Layers, ClipboardList, Trees, Home, Ruler, Camera, SlidersHorizontal, Key, X } from 'lucide-react';
+import { ChevronDown, Layers, ClipboardList, Trees, FileText, Home, Ruler, Camera, SlidersHorizontal, Key, X } from 'lucide-react';
 import { CutListModal } from './components/CutListModal';
 import { StartPage } from './components/StartPage';
 import { RefinementBar } from './components/RefinementBar';
@@ -31,6 +31,7 @@ export function App() {
   const [showDimensions, setShowDimensions] = useState(false);
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
   const [photoDownloaded, setPhotoDownloaded] = useState(false);
+  const [blueprintDownloaded, setBlueprintDownloaded] = useState(false);
   const [isToolsMenuOpen, setIsToolsMenuOpen] = useState(false);
   const viewportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isCutListModalOpen, setIsCutListModalOpen] = useState(false);
@@ -238,6 +239,12 @@ export function App() {
     setTimeout(() => setPhotoDownloaded(false), 2000);
   };
 
+  const handleExportBlueprint = () => {
+    downloadBlueprintFile(spec);
+    setBlueprintDownloaded(true);
+    setTimeout(() => setBlueprintDownloaded(false), 2000);
+  };
+
   return (
     <div className="relative w-screen h-[100dvh] bg-[#f5f4ef] overflow-hidden select-none">
       {/* Top Left Navigation - Return to Home Page */}
@@ -348,6 +355,15 @@ export function App() {
             >
               <Camera className="w-3.5 h-3.5 text-stone-500" />
               <span>{photoDownloaded ? 'Photo Saved!' : 'Photo'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { handleExportBlueprint(); setIsToolsMenuOpen(false); }}
+              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+            >
+              <FileText className="w-3.5 h-3.5 text-stone-500" />
+              <span>{blueprintDownloaded ? 'Blueprint Saved!' : 'Blueprint (.txt)'}</span>
             </button>
 
             <button

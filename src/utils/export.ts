@@ -1,4 +1,5 @@
 import { FurnitureSpec } from '../types/furniture';
+import { specToScript } from '../engine/dsl';
 
 function clickDownloadLink(url: string, filename: string) {
   const a = document.createElement('a');
@@ -27,6 +28,14 @@ export function downloadCanvasPng(canvas: HTMLCanvasElement, modelName: string) 
 export function downloadJsonFile(spec: FurnitureSpec, filename?: string) {
   const name = filename || `${spec.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}-spec.json`;
   triggerDownload(JSON.stringify(spec, null, 2), name, 'application/json');
+}
+
+/** Triggers a browser download of a readable textual woodworking blueprint (.txt). */
+export function downloadBlueprintFile(spec: FurnitureSpec, filename?: string) {
+  const slug = (spec.name || 'woodworking-model').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'model';
+  const name = filename || `${slug}-blueprint.txt`;
+  const script = specToScript(spec);
+  triggerDownload(script + '\n', name, 'text/plain;charset=utf-8;');
 }
 
 /** Triggers a browser download of a CSV string. */
