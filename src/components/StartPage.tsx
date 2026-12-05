@@ -18,13 +18,6 @@ interface ExamplePrompt {
 
 const EXAMPLE_PROMPTS: ExamplePrompt[] = [
   {
-    id: 'piano-coat-rack',
-    specId: 'piano_coat_rack',
-    title: 'Piano Key Coat Rack',
-    category: 'Storage',
-    defaultSpecies: 'white_oak'
-  },
-  {
     id: 'credenza',
     specId: 'credenza',
     title: 'Mid-Century Credenza',
@@ -41,7 +34,7 @@ const EXAMPLE_PROMPTS: ExamplePrompt[] = [
   {
     id: 'bookshelf',
     specId: 'bookshelf',
-    title: 'Vertical Library Bookshelf',
+    title: 'Bookshelf',
     category: 'Shelving',
     defaultSpecies: 'white_oak'
   },
@@ -65,13 +58,6 @@ const EXAMPLE_PROMPTS: ExamplePrompt[] = [
     title: 'Dual-Wing Corner Shelf',
     category: 'Shelving',
     defaultSpecies: 'maple'
-  },
-  {
-    id: 'three-decker',
-    specId: 'three_decker',
-    title: 'Three-Decker Library Cabinet',
-    category: 'Storage',
-    defaultSpecies: 'pine'
   }
 ];
 
@@ -138,9 +124,7 @@ export const StartPage: React.FC<StartPageProps> = ({
 
     // Fallback: match best spec based on user input keywords
     let matched = EXAMPLE_PROMPTS[0];
-    if (q.includes('coat') || q.includes('hook') || q.includes('rack') || q.includes('piano') || q.includes('key')) {
-      matched = EXAMPLE_PROMPTS.find(p => p.specId === 'piano_coat_rack')!;
-    } else if (q.includes('credenza') || q.includes('media') || q.includes('console') || q.includes('sideboard') || q.includes('sliding')) {
+    if (q.includes('credenza') || q.includes('media') || q.includes('console') || q.includes('sideboard') || q.includes('sliding') || q.includes('cabinet')) {
       matched = EXAMPLE_PROMPTS.find(p => p.specId === 'credenza')!;
     } else if (q.includes('round') || q.includes('circle') || q.includes('pedestal')) {
       matched = EXAMPLE_PROMPTS.find(p => p.specId === 'round_table')!;
@@ -154,8 +138,6 @@ export const StartPage: React.FC<StartPageProps> = ({
       matched = EXAMPLE_PROMPTS.find(p => p.specId === 'chair')!;
     } else if (q.includes('corner')) {
       matched = EXAMPLE_PROMPTS.find(p => p.specId === 'corner_shelf')!;
-    } else if (q.includes('library') || q.includes('three') || q.includes('decker') || q.includes('cabinet')) {
-      matched = EXAMPLE_PROMPTS.find(p => p.specId === 'three_decker')!;
     }
 
     onSelectPrompt(matched.specId);
@@ -169,21 +151,17 @@ export const StartPage: React.FC<StartPageProps> = ({
           <span className="font-serif tracking-[0.22em] text-xs uppercase font-semibold text-stone-900 block">
             Jared MacDonald Woodworking
           </span>
-          <span className="text-[10px] tracking-[0.16em] uppercase text-stone-400 block mt-0.5">
-            Furniture Modeling Tool
-          </span>
         </div>
 
         {onOpenApiKeyModal && (
           <button
             type="button"
             onClick={onOpenApiKeyModal}
-            className="flex items-center space-x-2 px-3.5 py-2 bg-white hover:bg-stone-50 text-stone-700 hover:text-stone-900 border border-stone-200 hover:border-stone-400 rounded-lg shadow-2xs text-xs font-medium tracking-wide transition-all duration-150 cursor-pointer"
-            title="Configure Google Gemini API Key"
+            aria-label={hasApiKey() ? 'Gemini API Connected' : 'Connect Gemini API'}
+            className="relative p-2.5 bg-white hover:bg-stone-50 border border-stone-200 hover:border-stone-400 rounded-lg shadow-2xs transition-all duration-150 cursor-pointer flex-shrink-0"
+            title={hasApiKey() ? 'Gemini API Connected (click to configure)' : 'Connect Gemini API'}
           >
-            <Key className={`w-3.5 h-3.5 ${hasApiKey() ? 'text-amber-500' : 'text-stone-400'}`} />
-            <span>{hasApiKey() ? 'Gemini API Connected' : 'Connect Gemini API'}</span>
-            <span className={`w-1.5 h-1.5 rounded-full ${hasApiKey() ? 'bg-emerald-500' : 'bg-stone-300'}`} />
+            <Key className={`w-4 h-4 ${hasApiKey() ? 'text-emerald-600' : 'text-stone-400'}`} />
           </button>
         )}
       </header>
@@ -205,7 +183,7 @@ export const StartPage: React.FC<StartPageProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="60-inch walnut credenza"
-              className="w-full bg-transparent pl-4 pr-28 py-3.5 text-sm text-stone-900 placeholder-stone-400 focus:outline-none font-normal"
+              className="w-full bg-transparent pl-4 pr-28 py-3.5 text-base sm:text-sm text-stone-900 placeholder-stone-400 focus:outline-none font-normal"
             />
             <button
               type="submit"
@@ -217,10 +195,10 @@ export const StartPage: React.FC<StartPageProps> = ({
         </form>
 
         {/* Section Header */}
-        <div className="w-full flex items-center justify-between pb-3 mb-6 border-b border-stone-200">
-          <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-stone-500 font-medium">
+        <div className="w-full flex items-baseline justify-between pb-3 mb-6 border-b border-stone-300/80">
+          <h2 className="font-serif text-xl sm:text-2xl font-normal text-stone-900 tracking-tight">
             Examples
-          </span>
+          </h2>
         </div>
 
         {/* Examples Grid */}

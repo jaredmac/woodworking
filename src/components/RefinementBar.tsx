@@ -187,7 +187,7 @@ export const RefinementBar: React.FC<RefinementBarProps> = ({
             onChange={(e) => setInputValue(e.target.value)}
             disabled={isProcessing}
             placeholder="Refine your design..."
-            className="w-full bg-transparent text-sm text-stone-900 disabled:text-stone-900 placeholder-stone-400 focus:outline-none font-normal select-text"
+            className="w-full bg-transparent text-base sm:text-sm text-stone-900 disabled:text-stone-900 placeholder-stone-400 focus:outline-none font-normal select-text"
           />
 
           <button

@@ -2,9 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { FurnitureSpec, WoodSpecies } from './types/furniture';
 import { getPrimaryWoodSpecies } from './types/woodSpecies';
 import { Viewport3D } from './components/Viewport3D';
-import { downloadJsonFile, downloadCanvasPng } from './utils/export';
+import { downloadCanvasPng } from './utils/export';
 import { BUILTIN_SPECS, SPEC_LIST } from './specs';
-import { ChevronDown, Layers, ClipboardList, Trees, FileCode, Home, Ruler, Camera, SlidersHorizontal, Key, X } from 'lucide-react';
+import { ChevronDown, Layers, ClipboardList, Trees, Home, Ruler, Camera, SlidersHorizontal, Key, X } from 'lucide-react';
 import { CutListModal } from './components/CutListModal';
 import { StartPage } from './components/StartPage';
 import { RefinementBar } from './components/RefinementBar';
@@ -24,13 +24,12 @@ interface HistoryEntry {
  * Gemini AI refinement loop, undo history, and cut-list/API modals.
  */
 export function App() {
-  const [selectedSpecId, setSelectedSpecId] = useState<string>('piano_coat_rack');
-  const [spec, setSpec] = useState<FurnitureSpec>(BUILTIN_SPECS['piano_coat_rack']);
-  const [primarySpecies, setPrimarySpecies] = useState<WoodSpecies>('white_oak');
+  const [selectedSpecId, setSelectedSpecId] = useState<string>('credenza');
+  const [spec, setSpec] = useState<FurnitureSpec>(BUILTIN_SPECS['credenza']);
+  const [primarySpecies, setPrimarySpecies] = useState<WoodSpecies>('walnut');
   const [wireframe, setWireframe] = useState(false);
   const [showDimensions, setShowDimensions] = useState(false);
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
-  const [jsonDownloaded, setJsonDownloaded] = useState(false);
   const [photoDownloaded, setPhotoDownloaded] = useState(false);
   const [isToolsMenuOpen, setIsToolsMenuOpen] = useState(false);
   const viewportCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -45,7 +44,7 @@ export function App() {
   const [activePrompt, setActivePrompt] = useState<string>('');
   const [processingMessage, setProcessingMessage] = useState<string>('Crafting model with Gemini...');
   const [craftsmanNote, setCraftsmanNote] = useState<string>(
-    'Solid White Oak Piano Key Coat Rack featuring 21 articulated drop-down keys pivoting on an internal brass rod.'
+    'Mid-Century Credenza with clean casework and sliding doors.'
   );
   const [apiError, setApiError] = useState<string | null>(null);
   const [suggestedFollowUps, setSuggestedFollowUps] = useState<string[]>([
@@ -232,12 +231,6 @@ export function App() {
     }
   };
 
-  const handleSaveJson = () => {
-    downloadJsonFile(spec);
-    setJsonDownloaded(true);
-    setTimeout(() => setJsonDownloaded(false), 2000);
-  };
-
   const handleTakePhoto = () => {
     if (!viewportCanvasRef.current) return;
     downloadCanvasPng(viewportCanvasRef.current, spec.name);
@@ -246,7 +239,7 @@ export function App() {
   };
 
   return (
-    <div className="relative w-screen h-screen bg-[#f5f4ef] overflow-hidden select-none">
+    <div className="relative w-screen h-[100dvh] bg-[#f5f4ef] overflow-hidden select-none">
       {/* Top Left Navigation - Return to Home Page */}
       <div className="absolute top-4 left-4 sm:top-5 sm:left-6 z-20 flex items-center space-x-3">
         {/* Home Button */}
@@ -355,15 +348,6 @@ export function App() {
             >
               <Camera className="w-3.5 h-3.5 text-stone-500" />
               <span>{photoDownloaded ? 'Photo Saved!' : 'Photo'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => { handleSaveJson(); setIsToolsMenuOpen(false); }}
-              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
-            >
-              <FileCode className="w-3.5 h-3.5 text-stone-500" />
-              <span>{jsonDownloaded ? 'Saved Model!' : 'Save JSON'}</span>
             </button>
 
             <button

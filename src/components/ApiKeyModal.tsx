@@ -168,7 +168,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
                 setTestResult(null);
               }}
               placeholder={mode === 'studio' ? 'Enter studio passcode...' : 'AIzaSy...'}
-              className="w-full px-3.5 py-2.5 bg-stone-950 border border-stone-700 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-lg text-sm font-mono text-stone-100 placeholder-stone-600 focus:outline-none transition-all"
+              className="w-full px-3.5 py-2.5 bg-stone-950 border border-stone-700 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-lg text-base sm:text-sm font-mono text-stone-100 placeholder-stone-600 focus:outline-none transition-all"
             />
 
             {testResult && (

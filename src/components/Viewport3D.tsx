@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useMemo } from 'react';
+import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, ContactShadows, MeshReflectorMaterial } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -42,14 +43,14 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
 }) => {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const wasCraftingRef = useRef<boolean>(false);
-  const hasFramedInitialRef = useRef<boolean>(false);
+  const lastFramedSpecRef = useRef<string | null>(null);
   
   // Memoize geometry generation so it only recalculates when spec or species changes
   const { parts, bounds } = useMemo(() => {
     return generateFurnitureGeometry(spec, primarySpecies);
   }, [spec, primarySpecies]);
 
-  // Auto-frame camera on initial load or when transitioning in/out of initial crafting mode
+  // Auto-frame camera on initial load, model switch, or when finishing initial crafting
   useEffect(() => {
     if (!controlsRef.current) return;
     const controls = controlsRef.current;
@@ -65,13 +66,26 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     const targetY = bounds.height / 2;
     const justFinishedCrafting = wasCraftingRef.current;
     wasCraftingRef.current = false;
+    const isNewModel = lastFramedSpecRef.current !== spec.name;
 
-    if (!hasFramedInitialRef.current || justFinishedCrafting) {
-      hasFramedInitialRef.current = true;
+    if (isNewModel || justFinishedCrafting) {
+      lastFramedSpecRef.current = spec.name;
       controls.target.set(0, targetY, 0);
 
-      const maxDim = Math.max(bounds.width, bounds.height, bounds.depth, 16);
-      const dist = maxDim * 1.42;
+      // Fit the piece's projected bounds inside BOTH vertical and horizontal frustum (smart mobile/desktop framing)
+      const cam = controls.object as THREE.PerspectiveCamera;
+      const aspect = cam.aspect && isFinite(cam.aspect) ? cam.aspect : 1;
+      const vFovRad = ((cam.fov || 42) * Math.PI) / 180;
+      const tanHalfV = Math.tan(vFovRad / 2);
+      const tanHalfH = tanHalfV * aspect;
+
+      const projW = Math.max(12, Math.hypot(bounds.width, bounds.depth));
+      const projH = Math.max(12, bounds.height + bounds.depth * 0.35);
+
+      // Leave comfortable breathing room around the model and clear top/bottom UI bars
+      const distV = (projH / 2) / tanHalfV * 1.55;
+      const distH = (projW / 2) / tanHalfH * 1.35;
+      const dist = Math.max(distV, distH, 24);
 
       if (spec.view) {
         const [azimuthDeg, elevationDeg] = spec.view;
@@ -82,8 +96,13 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         const camZ = dist * Math.sin(phi) * Math.cos(theta);
         controls.object.position.set(camX, Math.max(12, camY), camZ);
       } else {
-        // Default isometric showcase angle facing the FRONT of the piece
-        controls.object.position.set(dist * 0.85, dist * 0.65 + targetY * 0.3, -dist * 0.95);
+        // Default isometric showcase angle facing the FRONT of the piece (unit direction * exact dist)
+        const dir = new THREE.Vector3(0.75, 0.52, -0.85).normalize();
+        controls.object.position.set(
+          dir.x * dist,
+          dir.y * dist + targetY * 0.45,
+          dir.z * dist
+        );
       }
       controls.update();
     } else {
@@ -122,7 +141,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         onPointerMissed={() => setSelectedPartId(null)}
       >
         <color attach="background" args={['#f5f4ef']} />
-        <fog attach="fog" args={['#f5f4ef', 80, 280]} />
+        <fog attach="fog" args={['#f5f4ef', 180, 480]} />
 
         <ambientLight intensity={0.88} />
         <directionalLight
@@ -182,7 +201,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
 
         {/* Studio Gallery Floor with Subtle Furniture Reflection */}
         <mesh position={[0, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[300, 300]} />
+          <planeGeometry args={[500, 500]} />
           <MeshReflectorMaterial
             blur={[20, 20]}
             resolution={256}

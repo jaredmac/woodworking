@@ -390,7 +390,7 @@ ${rows}
 
 ---
 
-## 📋 Component Cut Lists
+## Component Cut Lists
 
 ${hardwoodTable}
 
@@ -400,7 +400,7 @@ ${plywoodTable}
 
 ---
 
-## 🛒 Lumber Yard Shopping List (Buy List)
+## Lumber Yard Shopping List (Buy List)
 
 ### A. Solid Hardwood Lumber (Milled from Rough Stock)
 Calculated with a standard **20% waste allowance** for knot avoidance, grain orientation, and jointer/planer surfacing:
@@ -419,14 +419,5 @@ Calculated from standard **$4' \\times 8'$ sheets (32 sq ft per sheet)** with a 
 ${plywoodShoppingRows || '| *None* | - | - | - | - |'}
 
 **Plywood Purchase Total:** **${report.totalPlywoodSheets} Sheet${report.totalPlywoodSheets !== 1 ? 's' : ''} (4' × 8')** (${report.totalPlywoodAreaSqFt} sq ft net area).
-
----
-
-## 🛠️ Woodworking Rules & Build Notes
-
-1. **Hardwood vs. Plywood Dimension Rule:** Components wider than 10" are classified as plywood sheet goods to guarantee dimensional stability across seasons. Solid hardwood boards over 10" are susceptible to cupping, seasonal shrinkage, and splitting unless edge-glued into multi-board panels.
-2. **Grain Orientation:** Wood grain runs lengthwise along the primary dimension of each component. When breaking down 4' × 8' plywood sheets, ensure face veneer grain aligns with the length of shelves, sides, and tabletops.
-3. **Plywood Finish:** Plywood face veneer is naturally slightly lighter and smoother than solid wood. Edge-band exposed plywood edges with matching hardwood edge-banding before finishing.
-4. **Rough Lumber Milling:** Solid hardwood parts should be cross-cut 1" to 2" long from rough lumber, faced on the jointer, planed to thickness, and allowed to rest before final ripping and trimming.
 `;
 }

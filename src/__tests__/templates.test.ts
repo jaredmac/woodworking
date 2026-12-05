@@ -7,8 +7,8 @@ import { generateFurnitureGeometry, createPerimeterChamferBoxGeometry } from '..
 import { generateCutList } from '../engine/cutlist';
 import { validateAndSanitizeSpec } from '../agent/specSanitizer';
 
-test('templates: all 8 built-in specs generate valid 3D geometry and cut lists', () => {
-  assert.equal(SPEC_LIST.length, 8);
+test('templates: all 6 built-in specs generate valid 3D geometry and cut lists', () => {
+  assert.equal(SPEC_LIST.length, 6);
 
   for (const item of SPEC_LIST) {
     const spec = BUILTIN_SPECS[item.id];

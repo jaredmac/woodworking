@@ -254,14 +254,12 @@ export function getAllExampleThumbnails(): Record<string, string> {
   const result: Record<string, string> = {};
 
   const specsToRender: { id: string; species: WoodSpecies }[] = [
-    { id: 'piano_coat_rack', species: 'white_oak' },
     { id: 'credenza', species: 'walnut' },
     { id: 'table', species: 'white_oak' },
     { id: 'bookshelf', species: 'white_oak' },
     { id: 'chair', species: 'white_oak' },
     { id: 'round_table', species: 'cherry' },
     { id: 'corner_shelf', species: 'maple' },
-    { id: 'three_decker', species: 'pine' },
   ];
 
   specsToRender.forEach(({ id, species }) => {
