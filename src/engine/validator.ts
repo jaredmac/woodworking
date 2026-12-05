@@ -64,6 +64,33 @@ function getPartAABB(part: PartDef): AABB {
   return { minX, maxX, minY, maxY, minZ, maxZ };
 }
 
+function getRotatedBoxCornersXY(part: PartDef): [number, number][] {
+  const [ox, oy, oz] = part.origin;
+  const [sx, sy, sz] = part.size;
+  const corners = [
+    new THREE.Vector3(ox, oy, oz + sz / 2),
+    new THREE.Vector3(ox + sx, oy, oz + sz / 2),
+    new THREE.Vector3(ox + sx, oy + sy, oz + sz / 2),
+    new THREE.Vector3(ox, oy + sy, oz + sz / 2)
+  ];
+  if (part.rotate) {
+    const rots: RotateDef[] = Array.isArray(part.rotate) ? part.rotate : [part.rotate];
+    for (const r of rots) {
+      const rad = (r.deg * Math.PI) / 180;
+      const pivot = new THREE.Vector3(r.pivot[0], r.pivot[1], r.pivot[2]);
+      const axis = new THREE.Vector3(
+        r.axis === 'x' ? 1 : 0,
+        r.axis === 'y' ? 1 : 0,
+        r.axis === 'z' ? 1 : 0
+      );
+      for (const c of corners) {
+        c.sub(pivot).applyAxisAngle(axis, rad).add(pivot);
+      }
+    }
+  }
+  return corners.map(c => [c.x, c.y]);
+}
+
 function boxesTouch(a: AABB, b: AABB, tol: number): boolean {
   return (
     a.minX <= b.maxX + tol && a.maxX >= b.minX - tol &&
@@ -105,14 +132,24 @@ export function validateFurnitureSpec(spec: FurnitureSpec): ValidationResult {
 
   // Check connectivity using BFS over bounding boxes (0.5" tolerance bridges normal drawer/door reveals)
   if (boxes.length > 1) {
+    const neighbors: number[][] = Array.from({ length: boxes.length }, () => []);
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        if (boxesTouch(boxes[i], boxes[j], 0.5)) {
+          neighbors[i].push(j);
+          neighbors[j].push(i);
+        }
+      }
+    }
+
     const visited = new Set<number>([0]);
     const queue: number[] = [0];
     while (queue.length > 0) {
       const curr = queue.shift()!;
-      for (let j = 0; j < boxes.length; j++) {
-        if (!visited.has(j) && boxesTouch(boxes[curr], boxes[j], 0.5)) {
-          visited.add(j);
-          queue.push(j);
+      for (const nxt of neighbors[curr]) {
+        if (!visited.has(nxt)) {
+          visited.add(nxt);
+          queue.push(nxt);
         }
       }
     }
@@ -126,6 +163,93 @@ export function validateFurnitureSpec(spec: FurnitureSpec): ValidationResult {
         `Disconnected/floating part(s) detected (${boxes.length - visited.size} not touching main assembly): ${disconnected.join(', ')}.`
       );
     }
+
+    // Catch corner braces/gussets that fail to bridge at least two non-leg frame/apron/wall members
+    // with a full mitered edge (>= 2 vertices on each apron, using actual polygon or rotated corners).
+    spec.parts.forEach((p, idx) => {
+      const label = p.name || p.id || '';
+      const isBraceOrGusset = /\b(brace|corner_block|corner block|gusset|corner_brace|corner brace)\b/i.test(label);
+      if (!isBraceOrGusset) return;
+
+      const bBrace = boxes[idx];
+      const worldPts: [number, number][] =
+        p.shape === 'profile' && Array.isArray(p.profile) && p.profile.length >= 3
+          ? p.profile.map(([px, py]) => [p.origin[0] + px, p.origin[1] + py])
+          : getRotatedBoxCornersXY(p);
+
+      const touchedFrameMembers = spec.parts.filter((other, nIdx) => {
+        if (nIdx === idx) return false;
+        const nLabel = other.name || other.id || '';
+        if (/\b(top|tabletop|desktop|seat|roof|leg|post)\b/i.test(nLabel)) return false;
+        const bOther = boxes[nIdx];
+        if (bBrace.minZ > bOther.maxZ + 0.25 || bBrace.maxZ < bOther.minZ - 0.25) return false;
+
+        // Require at least 2 vertices of the brace to sit flush on/against this apron/rail
+        const touchingVerts = worldPts.filter(([vx, vy]) =>
+          vx >= bOther.minX - 0.25 &&
+          vx <= bOther.maxX + 0.25 &&
+          vy >= bOther.minY - 0.25 &&
+          vy <= bOther.maxY + 0.25
+        );
+        return touchingVerts.length >= 2;
+      });
+
+      if (touchedFrameMembers.length < 2) {
+        const names = touchedFrameMembers.map(m => m.name || m.id).join(', ') || 'none';
+        warnings.push(
+          `Brace/gusset "${label}" only has a full flush edge against ${touchedFrameMembers.length} apron/rail member(s) (${names}). Model each corner brace as a 4-point 45° trapezoid via polygon(...) with 2 vertices flush on Apron A and 2 vertices flush on Apron B.`
+        );
+      }
+    });
+
+    // Catch horizontal rails/supports/cleats hanging solely from a single board (e.g. underside of tabletop)
+    // without connecting to aprons, legs, or side panels at their ends.
+    spec.parts.forEach((p, idx) => {
+      if (p.kind === 'hardware') return;
+      const label = p.name || p.id || '';
+      if (/\b(pull|knob|handle|perch|dowel|top|seat|roof|tabletop|desktop)\b/i.test(label)) return;
+      const [sx, sy, sz] = p.size;
+      const maxPlan = Math.max(sx, sy);
+      const b = boxes[idx];
+      const isElevatedHorizontalBar = b.minZ > 0.5 && maxPlan >= 8 && sz < maxPlan * 0.6;
+      if (isElevatedHorizontalBar && neighbors[idx].length === 1) {
+        const onlyNeighbor = spec.parts[neighbors[idx][0]];
+        warnings.push(
+          `Unsupported hanging structural part "${label}" only touches "${onlyNeighbor.name || onlyNeighbor.id}". Horizontal rails, stretchers, and supports must span between and connect to supporting aprons, legs, or frames.`
+        );
+      }
+    });
+  }
+
+  // Check that interior rotated braces/blocks do not protrude outside the non-rotated frame footprint
+  const nonRotatedBoxes = boxes.filter((_, i) => !spec.parts[i].rotate);
+  if (nonRotatedBoxes.length > 0) {
+    let frameMinX = Infinity, frameMaxX = -Infinity;
+    let frameMinY = Infinity, frameMaxY = -Infinity;
+    for (const b of nonRotatedBoxes) {
+      if (b.minX < frameMinX) frameMinX = b.minX;
+      if (b.maxX > frameMaxX) frameMaxX = b.maxX;
+      if (b.minY < frameMinY) frameMinY = b.minY;
+      if (b.maxY > frameMaxY) frameMaxY = b.maxY;
+    }
+
+    spec.parts.forEach((p, idx) => {
+      if (!p.rotate) return;
+      const label = (p.name || p.id || '').toLowerCase();
+      const isInteriorBrace = /\b(brace|corner_block|corner block|gusset|cleat)\b/i.test(label);
+      if (!isInteriorBrace) return;
+      const b = boxes[idx];
+      if (
+        b.minX < frameMinX - 0.1 ||
+        b.maxX > frameMaxX + 0.1 ||
+        b.minY < frameMinY - 0.1 ||
+        b.maxY > frameMaxY + 0.1
+      ) {
+        warnings.push(
+          `Rotated interior brace "${p.name || p.id}" protrudes outside the main frame footprint ([${frameMinX.toFixed(1)}..${frameMaxX.toFixed(1)}, ${frameMinY.toFixed(1)}..${frameMaxY.toFixed(1)}]). Inset it completely inside the aprons.`
+        );
+      }
+    });
   }
 
   return {

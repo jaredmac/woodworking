@@ -11,6 +11,7 @@ export interface BoardOptions {
   wallThickness?: number;
   extrudeAxis?: 'x' | 'y' | 'z';
   eaveHeight?: number;
+  profile?: [number, number][];
   holes?: HoleDef[];
   rotate?: RotateDef | RotateDef[];
   grain?: 'x' | 'y' | 'z';
@@ -206,6 +207,7 @@ export function evaluateWoodworkingScript(
     if (opts.wallThickness !== undefined) part.wallThickness = Number(opts.wallThickness);
     if (opts.extrudeAxis) part.extrudeAxis = opts.extrudeAxis;
     if (opts.eaveHeight !== undefined) part.eaveHeight = Number(opts.eaveHeight);
+    if (opts.profile && Array.isArray(opts.profile)) part.profile = opts.profile;
     if (opts.holes && Array.isArray(opts.holes)) part.holes = opts.holes;
     if (rotate) part.rotate = rotate;
 
@@ -230,6 +232,52 @@ export function evaluateWoodworkingScript(
 
   const dowel = cylinder;
 
+  const polygon = (
+    name: string,
+    pointsInput: [number, number][],
+    zInput: number,
+    heightInput: number,
+    opts?: BoardOptions
+  ) => {
+    if (!Array.isArray(pointsInput) || pointsInput.length < 3) {
+      throw new Error(`${name || 'polygon'} requires at least 3 [x, y] points.`);
+    }
+    const z = Number(zInput);
+    const height = Number(heightInput);
+    if (!Number.isFinite(z) || !Number.isFinite(height) || height <= 0.005) {
+      throw new Error(`${name || 'polygon'} z and height must be finite numbers with height > 0.005.`);
+    }
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    const pts: [number, number][] = pointsInput.map((pt, idx) => {
+      if (!Array.isArray(pt) || pt.length < 2) {
+        throw new Error(`${name || 'polygon'} point ${idx} must be [x, y].`);
+      }
+      const x = Number(pt[0]);
+      const y = Number(pt[1]);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) {
+        throw new Error(`${name || 'polygon'} point ${idx} has non-finite coordinates.`);
+      }
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+      return [x, y];
+    });
+    const sx = maxX - minX;
+    const sy = maxY - minY;
+    if (sx <= 0.005 || sy <= 0.005) {
+      throw new Error(`${name || 'polygon'} 2D footprint must have positive width and depth.`);
+    }
+    const normalizedProfile: [number, number][] = pts.map(([x, y]) => [x - minX, y - minY]);
+    addPart(
+      'profile',
+      name,
+      [sx, sy, height],
+      [minX, minY, z],
+      { ...opts, shape: 'profile', profile: normalizedProfile }
+    );
+  };
+
   // Execute in a restricted sandbox shadowing browser globals
   const sandboxedFn = new Function(
     'project',
@@ -238,6 +286,7 @@ export function evaluateWoodworkingScript(
     'box',
     'cylinder',
     'dowel',
+    'polygon',
     'material',
     'window',
     'document',
@@ -262,6 +311,7 @@ export function evaluateWoodworkingScript(
     box,
     cylinder,
     dowel,
+    polygon,
     material,
     undefined,
     undefined,
@@ -335,9 +385,8 @@ export function specToScript(spec: FurnitureSpec): string {
     lines.push(`group(${JSON.stringify(sub)}, () => {`);
     for (const p of subParts) {
       const displayName = p.name || p.id.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-      const fn = p.shape === 'cylinder' ? 'cylinder' : 'board';
       const opts: Record<string, unknown> = {};
-      if (p.shape && p.shape !== 'box' && p.shape !== 'cylinder') opts.shape = p.shape;
+      if (p.shape && p.shape !== 'box' && p.shape !== 'cylinder' && p.shape !== 'profile') opts.shape = p.shape;
       if (p.chamfer !== undefined) opts.chamfer = p.chamfer;
       if (p.chamferEdge) opts.chamferEdge = p.chamferEdge;
       if (p.cornerRadius !== undefined) opts.cornerRadius = p.cornerRadius;
@@ -353,7 +402,16 @@ export function specToScript(spec: FurnitureSpec): string {
       if (p.material) opts.material = p.material;
 
       const optStr = Object.keys(opts).length > 0 ? `, ${JSON.stringify(opts)}` : '';
-      lines.push(`  ${fn}(${JSON.stringify(displayName)}, ${fmtVec(p.size)}, ${fmtVec(p.origin)}${optStr});`);
+      if (p.shape === 'profile' && Array.isArray(p.profile) && p.profile.length >= 3) {
+        const worldPts = p.profile.map(([px, py]) => [
+          fmtNum(px + p.origin[0]),
+          fmtNum(py + p.origin[1])
+        ]);
+        lines.push(`  polygon(${JSON.stringify(displayName)}, ${JSON.stringify(worldPts)}, ${fmtNum(p.origin[2])}, ${fmtNum(p.size[2])}${optStr});`);
+      } else {
+        const fn = p.shape === 'cylinder' ? 'cylinder' : 'board';
+        lines.push(`  ${fn}(${JSON.stringify(displayName)}, ${fmtVec(p.size)}, ${fmtVec(p.origin)}${optStr});`);
+      }
     }
     lines.push('});');
     lines.push('');

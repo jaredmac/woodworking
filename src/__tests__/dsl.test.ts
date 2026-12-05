@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { evaluateWoodworkingScript, specToScript } from '../engine/dsl';
 import { validateFurnitureSpec } from '../engine/validator';
 import { generateCutList } from '../engine/cutlist';
+import { generateFurnitureGeometry as generate3DModel } from '../engine/generator';
 
 test('evaluateWoodworkingScript executes reusable helper functions and group offsets without roles', () => {
   const script = `
@@ -86,4 +87,127 @@ test('specToScript round-trips a spec into a valid executable script', () => {
   assert.equal(reEvaluated.name, 'Simple Stool');
   assert.equal(reEvaluated.parts.length, 2);
   assert.equal(reEvaluated.parts[0].chamfer, 0.25);
+});
+
+test('validateFurnitureSpec catches protruding rotated corner braces and accepts tucked braces', () => {
+  const protruding = evaluateWoodworkingScript(`
+    project("Table with Protruding Brace");
+    board("Top", [60, 36, 1], [0, 0, 29]);
+    board("Front Apron", [54, 1, 4], [3, 2, 25]);
+    board("Left Apron", [1, 30, 4], [2, 3, 25]);
+    board("Corner Brace", [6, 1.5, 3], [-2, 0.5, 25.5], { rotate: { axis: "z", deg: 45, pivot: [1, 1.25, 27] } });
+  `);
+  const resBad = validateFurnitureSpec(protruding);
+  assert.equal(resBad.warnings.some(w => /protrudes outside/i.test(w)), true);
+
+  const tucked = evaluateWoodworkingScript(`
+    project("Table with Tucked Brace");
+    board("Top", [60, 36, 1], [0, 0, 29]);
+    board("Front Apron", [54, 1, 4], [3, 2, 25]);
+    board("Left Apron", [1, 30, 4], [2, 3, 25]);
+    board("Corner Brace", [5, 1.25, 3], [2.5, 4.375, 25.5], { rotate: { axis: "z", deg: -45, pivot: [5, 5, 27] } });
+  `);
+  const resOk = validateFurnitureSpec(tucked);
+  assert.equal(resOk.warnings.some(w => /protrudes outside/i.test(w)), false);
+});
+
+test('polygon supports trapezoidal corner braces with 3D geometry and script round-trip', () => {
+  const spec = evaluateWoodworkingScript(`
+    project("Dining Table with Trapezoid Braces");
+    board("Top", [60, 36, 1], [0, 0, 29]);
+    board("Front Apron", [54, 1, 4], [3, 2, 25]);
+    board("Left Apron", [1, 30, 4], [2, 3, 25]);
+    polygon("Corner Brace", [[3, 5.5], [5.5, 3], [7.5, 3], [3, 7.5]], 25.5, 3);
+  `);
+
+  const brace = spec.parts.find(p => p.name === 'Corner Brace');
+  assert.ok(brace);
+  assert.equal(brace.shape, 'profile');
+  assert.deepEqual(brace.origin, [3, 3, 25.5]);
+  assert.deepEqual(brace.size, [4.5, 4.5, 3]);
+  assert.equal(brace.profile?.length, 4);
+
+  const model3d = generate3DModel(spec, 'walnut');
+  assert.equal(model3d.parts.length, 4);
+  const braceMesh = model3d.parts.find(p => p.name === 'Corner Brace');
+  assert.ok(braceMesh);
+  assert.ok(braceMesh.geometry.attributes.position.count > 0);
+
+  const roundTripped = evaluateWoodworkingScript(specToScript({ ...spec, sourceScript: undefined }));
+  const brace2 = roundTripped.parts.find(p => p.name === 'Corner Brace');
+  assert.ok(brace2);
+  assert.deepEqual(brace2.origin, brace.origin);
+  assert.deepEqual(brace2.size, brace.size);
+  assert.deepEqual(brace2.profile, brace.profile);
+});
+
+test('validateFurnitureSpec catches lone horizontal support hanging solely from underside of tabletop', () => {
+  const badTable = evaluateWoodworkingScript(`
+    project("Table with Hanging Center Support");
+    board("Top", [60, 36, 1], [0, 0, 29]);
+    board("Leg FL", [2, 2, 29], [2, 2, 0]);
+    board("Leg FR", [2, 2, 29], [56, 2, 0]);
+    board("Leg RL", [2, 2, 29], [2, 32, 0]);
+    board("Leg RR", [2, 2, 29], [56, 32, 0]);
+    board("Front Apron", [52, 1, 4], [4, 2.5, 25]);
+    board("Back Apron", [52, 1, 4], [4, 32.5, 25]);
+    board("Left Apron", [1, 28, 4], [2.5, 4, 25]);
+    board("Right Apron", [1, 28, 4], [56.5, 4, 25]);
+    board("Center Support", [36, 1.5, 3], [12, 17.25, 26]);
+  `);
+  const resBad = validateFurnitureSpec(badTable);
+  assert.equal(resBad.warnings.some(w => /Unsupported hanging structural part "Center Support"/i.test(w)), true);
+
+  // Spanning all the way to Left/Right aprons passes with 0 warnings
+  const goodTable = evaluateWoodworkingScript(`
+    project("Table with Connected Center Support");
+    board("Top", [60, 36, 1], [0, 0, 29]);
+    board("Leg FL", [2, 2, 29], [2, 2, 0]);
+    board("Leg FR", [2, 2, 29], [56, 2, 0]);
+    board("Leg RL", [2, 2, 29], [2, 32, 0]);
+    board("Leg RR", [2, 2, 29], [56, 32, 0]);
+    board("Front Apron", [52, 1, 4], [4, 2.5, 25]);
+    board("Back Apron", [52, 1, 4], [4, 32.5, 25]);
+    board("Left Apron", [1, 28, 4], [2.5, 4, 25]);
+    board("Right Apron", [1, 28, 4], [56.5, 4, 25]);
+    board("Center Support", [53, 1.5, 3], [3.5, 17.25, 26]);
+  `);
+  const resGood = validateFurnitureSpec(goodTable);
+  assert.equal(resGood.warnings.length, 0);
+});
+
+test('validateFurnitureSpec catches corner braces that do not bridge two aprons/frame members', () => {
+  const shortTriangleBrace = evaluateWoodworkingScript(`
+    project("Table with Short Triangle Brace");
+    board("Top", [60, 36, 1], [0, 0, 29]);
+    board("Leg FL", [2, 2, 29], [2, 2, 0]);
+    board("Front Apron", [52, 1, 4], [4, 2.5, 25]);
+    board("Left Apron", [1, 28, 4], [2.5, 4, 25]);
+    polygon("Corner Brace", [[5, 5], [9, 5], [5, 9]], 26, 3);
+  `);
+  const resBad = validateFurnitureSpec(shortTriangleBrace);
+  assert.equal(resBad.warnings.some(w => /only has a full flush edge against 0 apron\/rail member/i.test(w)), true);
+
+  // Even if a brace touches 1 apron + 1 leg, its AABB or leg contact must NOT fool the check into skipping the 2nd apron
+  const oneApronPlusLeg = evaluateWoodworkingScript(`
+    project("Table with Skewed Brace Touching Only Front Apron and Leg");
+    board("Top", [60, 36, 1], [0, 0, 29]);
+    board("Leg FL", [2, 2, 29], [2, 2, 0]);
+    board("Front Apron", [52, 1, 4], [4, 2.5, 25]);
+    board("Left Apron", [1, 28, 4], [2.5, 4, 25]);
+    polygon("Corner Brace", [[3.8, 3.8], [5.5, 3.5], [8.5, 3.5], [5.0, 8.5]], 26, 3);
+  `);
+  const resOneApron = validateFurnitureSpec(oneApronPlusLeg);
+  assert.equal(resOneApron.warnings.some(w => /only has a full flush edge against 1 apron\/rail member/i.test(w)), true);
+
+  const flushTrapezoidBrace = evaluateWoodworkingScript(`
+    project("Table with Flush Trapezoid Brace");
+    board("Top", [60, 36, 1], [0, 0, 29]);
+    board("Leg FL", [2, 2, 29], [2, 2, 0]);
+    board("Front Apron", [52, 1, 4], [4, 2.5, 25]);
+    board("Left Apron", [1, 28, 4], [2.5, 4, 25]);
+    polygon("Corner Brace", [[3.5, 5.5], [5.5, 3.5], [8.5, 3.5], [3.5, 8.5]], 26, 3);
+  `);
+  const resOk = validateFurnitureSpec(flushTrapezoidBrace);
+  assert.equal(resOk.warnings.length, 0);
 });

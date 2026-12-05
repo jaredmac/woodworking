@@ -306,9 +306,14 @@ function extractResponseText(data: any): string {
 
 /**
  * Builds generationConfig appropriate for the target model.
- * Uses thinkingLevel: "LOW" for Gemini 3.x models so they respond in a few seconds instead of timing out.
+ * Uses LOW thinking for fast architectural planning and MEDIUM thinking for geometry/script construction.
  */
-function buildGenerationConfig(model: string, includeThinkingConfig: boolean, isJson = true): any {
+function buildGenerationConfig(
+  model: string,
+  includeThinkingConfig: boolean,
+  isJson = true,
+  thinkingLevel: 'LOW' | 'MEDIUM' = 'LOW'
+): any {
   const config: any = {
     temperature: 0.2,
     maxOutputTokens: 8192
@@ -318,7 +323,7 @@ function buildGenerationConfig(model: string, includeThinkingConfig: boolean, is
   }
   if (includeThinkingConfig && model.includes('3.')) {
     config.thinkingConfig = {
-      thinkingLevel: 'LOW'
+      thinkingLevel
     };
   }
   return config;
@@ -431,10 +436,13 @@ Before any geometry code is written, analyze the client's request and produce a 
 Think like a real cabinetmaker and furniture builder:
 - State overall dimensions (Width x Depth x Height in inches).
 - Break the piece into real physical subassemblies and list EVERY structural component needed so nothing is a hollow facade or floating board:
+  * Specify the TRUE physical shape/profile of each component—never assume everything is a rectangular box:
+    - Angled braces, corner blocks, gussets, and cleats bridging two perpendicular members are mitered 4-point trapezoids (or shaped brackets) that clear any corner leg and butt flush against both inner faces.
+    - Note tapered legs, angled backrests, arched rails/crests, rounded corners, chamfered edges, or pitched gable walls where appropriate.
   * If a piece has drawers: include the enclosed carcase (sides, bottom, back), a front face frame (stiles, top/bottom rails, and divider rails between openings), AND complete 5-part drawer boxes (drawer front, left side, right side, back, bottom) for each drawer, plus pulls if appropriate.
   * If a piece has doors: include frame stiles/rails + center panel or solid slab, inside a framed carcase.
   * If a piece has a pitched roof, shelves, legs, aprons, or stretchers: specify how each board meets and connects to its neighbors with zero floating parts.
-- Keep it concise and practical (bulleted subassemblies with key dimensions and joinery). Do NOT write code or JSON yet.`;
+- Keep it concise and practical (bulleted subassemblies with key dimensions, shapes, and joinery). Do NOT write code or JSON yet.`;
 
 const SYSTEM_PROMPT = `You are the Master Furniture Craftsman and Computational Woodworker for Jared MacDonald Woodworking.
 Your role is to translate woodworking designs into a clean, executable JavaScript woodworking script and return a JSON envelope.
@@ -461,17 +469,20 @@ WOODWORKING SCRIPT DSL (Full JavaScript — write helper functions, variables, a
     - taper: 0.45..0.75 (dimensionless ratio), taperEnd: "bottom" | "top"
     - eaveHeight: number (for "gable" pitched-roof walls)
     - holes: [{ shape: "circle" | "rect" | "rounded_rect" | "arch", center: [u, v], radius?: number, size?: [w, h], cornerRadius?: number }] (local 2D [u, v] from bottom-left of face)
-    - rotate: { axis: "x" | "y" | "z", deg: number, pivot: [x, y, z] }
+    - rotate: { axis: "x" | "y" | "z", deg: number, pivot: [x, y, z] } (around "z", +deg rotates +x toward +y in plan view)
     - grain: "x" | "y" | "z" (optional; defaults to longest board axis)
     - kind: "wood" | "sheet" | "hardware" (optional)
     - material: string (optional, e.g. "3/4 plywood", "brass")
 - cylinder(name, [sx, sy, sz], [x, y, z], opts?) // auto-orients along longest dimension (dowels, perches, round legs, round tops)
+- polygon(name, [[x1, y1], [x2, y2], ...], z, height, opts?) // custom 2D plan-view polygon extruded from z to z+height (trapezoids, triangles, octagons, mitered corner braces, notched panels)
 
 STRUCTURAL STANDARDS:
 1. Build complete, physically real woodworking assemblies—never hollow facades or floating parts.
-2. When building drawers, write a reusable helper function (e.g., \`function addDrawer(label, x, y, z, w, h, d)\` using \`group(label, [x, y, z], () => { ... })\`) that builds all 5 parts (front, left side, right side, back, bottom) inside an enclosed carcase with a face frame (stiles, rails, dividers).
-3. Use "box" by default. Never invent separate trim boards for chamfers or separate cylinders for holes—use \`shape: "chamfer"\` or \`holes: [...]\`.
-4. All parts must touch/connect to neighboring parts or the floor cleanly.
+2. Match each component's true physical shape using the right primitive: use \`polygon(name, [[x1,y1], ...], z, height)\` for trapezoids, triangles, mitered braces, notched panels, or octagons; use \`shape: "arch" | "gable" | "rounded" | "chamfer"\` or \`taper\` when the part calls for it—never approximate a shaped part with a crude rectangle or floating triangle.
+3. When building drawers, write a reusable helper function (e.g., \`function addDrawer(label, x, y, z, w, h, d)\` using \`group(label, [x, y, z], () => { ... })\`) that builds all 5 parts (front, left side, right side, back, bottom) inside an enclosed carcase with a face frame (stiles, rails, dividers).
+4. Use "box" by default for rectangular boards. Never invent separate trim boards for chamfers or separate cylinders for holes—use \`shape: "chamfer"\` or \`holes: [...]\`.
+5. All parts must touch/connect to neighboring parts or the floor cleanly. Every horizontal rail, apron, stretcher, or center support must span between and connect to supporting aprons, legs, or side panels at both ends—never leave a center support hanging solely from the underside of a tabletop.
+6. Interior corner braces/gussets bridging two perpendicular aprons or rails (clearing a corner leg) MUST be 4-point trapezoids via \`polygon(...)\` whose two mitered ends sit flush against the inner faces of BOTH perpendicular aprons/rails (not a 3-point triangle floating away from the aprons).
 
 OUTPUT JSON ENVELOPE (Respond with ONLY raw JSON, no markdown fences):
 {
@@ -486,9 +497,9 @@ OUTPUT JSON ENVELOPE (Respond with ONLY raw JSON, no markdown fences):
  */
 async function callGemini(
   promptText: string,
-  options: { isJson?: boolean; systemPrompt?: string } = {}
+  options: { isJson?: boolean; systemPrompt?: string; thinkingLevel?: 'LOW' | 'MEDIUM' } = {}
 ): Promise<string> {
-  const { isJson = true, systemPrompt = SYSTEM_PROMPT } = options;
+  const { isJson = true, systemPrompt = SYSTEM_PROMPT, thinkingLevel = 'MEDIUM' } = options;
   const auth = resolveAuth();
   if (!auth) {
     throw new Error('No API key or studio passcode configured.');
@@ -509,7 +520,7 @@ async function callGemini(
       } catch (_) {
         controller.abort();
       }
-    }, 45000);
+    }, 60000);
 
     try {
       const contents = [
@@ -525,7 +536,7 @@ async function callGemini(
 
       let res = await postGenerateContent(
         model,
-        { contents, generationConfig: buildGenerationConfig(model, true, isJson) },
+        { contents, generationConfig: buildGenerationConfig(model, true, isJson, thinkingLevel) },
         auth,
         controller.signal
       );
@@ -538,7 +549,7 @@ async function callGemini(
             console.warn(`[Gemini API] Model ${model} rejected thinkingConfig, retrying with default config...`);
             res = await postGenerateContent(
               model,
-              { contents, generationConfig: buildGenerationConfig(model, false, isJson) },
+              { contents, generationConfig: buildGenerationConfig(model, false, isJson, thinkingLevel) },
               auth,
               controller.signal
             );
@@ -645,13 +656,14 @@ async function evaluateAndRepairScriptEnvelope(
   }
 
   let validation = spec ? validateFurnitureSpec(spec) : null;
-  const needsRepair = Boolean(
-    evalError ||
-    !validation?.valid ||
-    (validation?.warnings && validation.warnings.length > 0)
-  );
+  for (let repairAttempt = 0; repairAttempt < 2; repairAttempt++) {
+    const needsRepair = Boolean(
+      evalError ||
+      !validation?.valid ||
+      (validation?.warnings && validation.warnings.length > 0)
+    );
+    if (!needsRepair) break;
 
-  if (needsRepair) {
     const issueSummary = [
       evalError ? `Script execution error: ${evalError}` : '',
       ...(validation?.errors || []),
@@ -660,7 +672,7 @@ async function evaluateAndRepairScriptEnvelope(
       .filter(Boolean)
       .join('\n');
 
-    console.warn('[Woodworking DSL] Triggering automatic repair pass:', issueSummary);
+    console.warn(`[Woodworking DSL] Triggering automatic repair pass #${repairAttempt + 1}:`, issueSummary);
 
     const repairPrompt = `Your previous woodworking script for "${originalPrompt}" had the following issue(s):
 ${issueSummary}
@@ -671,16 +683,19 @@ ${scriptText}
 Fix the script so it executes cleanly with zero errors and zero disconnected/floating parts.
 Return the corrected JSON envelope with "script", "species", "craftsmanNote", and "suggestedFollowUps".`;
 
-    const repairedRaw = await callGemini(repairPrompt);
+    const repairedRaw = await callGemini(repairPrompt, { thinkingLevel: 'MEDIUM' });
     const repairedParsed = cleanAndParseJSON(repairedRaw);
-    if (repairedParsed?.script) {
-      try {
-        spec = evaluateWoodworkingScript(String(repairedParsed.script), fallbackName);
-        parsed = repairedParsed;
-        evalError = null;
-      } catch (err2: any) {
-        if (!spec) throw err2;
-      }
+    if (!repairedParsed?.script) break;
+
+    scriptText = String(repairedParsed.script);
+    try {
+      spec = evaluateWoodworkingScript(scriptText, fallbackName);
+      parsed = repairedParsed;
+      evalError = null;
+      validation = validateFurnitureSpec(spec);
+    } catch (err2: any) {
+      evalError = err2?.message || String(err2);
+      validation = null;
     }
   }
 
@@ -720,10 +735,11 @@ Design the complete physical woodworking blueprint (subassemblies, joinery, and 
 
     const architecturalPlan = await callGemini(architectPrompt, {
       isJson: false,
-      systemPrompt: ARCHITECT_PROMPT
+      systemPrompt: ARCHITECT_PROMPT,
+      thinkingLevel: 'LOW'
     });
 
-    // Stage 2: Translate blueprint into executable Woodworking DSL script
+    // Stage 2: Translate blueprint into executable Woodworking DSL script (MEDIUM thinking for exact 3D math)
     const builderPrompt = `CLIENT REQUEST:
 "${prompt}"
 
@@ -734,7 +750,7 @@ Default wood species: ${initialSpecies} (unless the client requested another spe
 Write the complete, clean JavaScript woodworking script implementing every subassembly and part in the blueprint, with zero floating parts.
 Return the JSON envelope with "script", "species", "craftsmanNote", and 4 practical "suggestedFollowUps".`;
 
-    const rawJson = await callGemini(builderPrompt);
+    const rawJson = await callGemini(builderPrompt, { thinkingLevel: 'MEDIUM' });
     const extracted = await evaluateAndRepairScriptEnvelope(rawJson, prompt, prompt, true);
 
     return {
