@@ -593,7 +593,7 @@ export function App() {
               onClick={() => handlePhotorealRender(false)}
               disabled={isProcessingPrompt || isInitialCrafting || isRenderingPhoto}
               className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50/90 hover:bg-stone-100 text-stone-800 border border-stone-200/90 rounded-lg text-xs font-medium transition-all cursor-pointer disabled:opacity-60"
-              title="Generate photorealistic interior photo with Nano Banana"
+              title="Generate photorealistic photo"
             >
               <Sparkles className="w-3.5 h-3.5 text-amber-600" />
               <span>Photo</span>

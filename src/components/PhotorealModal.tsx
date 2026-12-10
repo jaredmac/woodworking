@@ -22,7 +22,6 @@ export const PhotorealModal: React.FC<PhotorealModalProps> = ({
   onClose,
   modelName,
   imageUrl,
-  modelUsed,
   isLoading,
   error,
   onRegenerate,
@@ -47,9 +46,6 @@ export const PhotorealModal: React.FC<PhotorealModalProps> = ({
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-stone-200 flex items-center justify-between gap-3 bg-[#faf9f5] flex-shrink-0">
           <div className="min-w-0">
-            <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-400 block mb-0.5">
-              Nano Banana Studio Render{modelUsed ? ` · ${modelUsed}` : ''}
-            </span>
             <h2 className="font-serif text-lg sm:text-xl font-normal text-stone-900 truncate">
               Photorealistic Room — {modelName}
             </h2>
@@ -94,11 +90,8 @@ export const PhotorealModal: React.FC<PhotorealModalProps> = ({
               <div className="w-10 h-10 rounded-full border-2 border-stone-300 border-t-stone-900 animate-spin mb-4" />
               <div className="flex items-center space-x-1.5 text-sm font-serif text-stone-900">
                 <Sparkles className="w-4 h-4 text-amber-600" />
-                <span>Rendering photorealistic room with Nano Banana...</span>
+                <span>Rendering photorealistic photo...</span>
               </div>
-              <p className="text-xs text-stone-500 mt-1.5 max-w-sm">
-                Placing your exact piece on a matte white-oak floor with white walls, baseboards, and natural window light.
-              </p>
             </div>
           ) : error ? (
             <div className="max-w-md text-center bg-white border border-stone-200 rounded-xl p-6 shadow-sm">
