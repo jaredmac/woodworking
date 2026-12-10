@@ -1,12 +1,14 @@
-import React, { useRef, useEffect, useMemo } from 'react';
+import React, { useRef, useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, ContactShadows, MeshReflectorMaterial } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { FurnitureSpec, WoodSpecies } from '../types/furniture';
+import { getPrimaryWoodSpecies, getPrimaryPaintFinishes, getWoodSpecies } from '../types/woodSpecies';
 import { generateFurnitureGeometry } from '../engine/generator';
 import { FurnitureMesh } from './FurnitureMesh';
 import { DimensionOverlay } from './DimensionOverlay';
+import { RoomEnvironment } from './RoomEnvironment';
 import { MorphingWoodAnimation, CraftingStatusOverlay } from './MorphingWoodAnimation';
 import { Box } from 'lucide-react';
 
@@ -17,8 +19,12 @@ interface Viewport3DProps {
   setWireframe: (wf: boolean) => void;
   selectedPartId: string | null;
   setSelectedPartId: (id: string | null) => void;
+  selectedPartIds?: string[];
+  setSelectedPartIds?: (ids: string[]) => void;
+  onApplyPartFinish?: (partIds: string[], finish: WoodSpecies | 'default') => void;
   hideOverlays?: boolean;
   showDimensions?: boolean;
+  showRoom?: boolean;
   isCrafting?: boolean;
   isRefining?: boolean;
   craftingPrompt?: string;
@@ -33,8 +39,12 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   wireframe,
   selectedPartId,
   setSelectedPartId,
+  selectedPartIds,
+  setSelectedPartIds,
+  onApplyPartFinish,
   hideOverlays = true,
   showDimensions = false,
+  showRoom = false,
   isCrafting = false,
   isRefining = false,
   craftingPrompt = '',
@@ -43,6 +53,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
 }) => {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const wasCraftingRef = useRef<boolean>(false);
+  const [isMultiSelect, setIsMultiSelect] = useState(false);
   const lastFramedSpecRef = useRef<string | null>(null);
   
   // Memoize geometry generation so it only recalculates when spec or species changes
@@ -112,7 +123,43 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     }
   }, [isCrafting, spec.name, bounds.width, bounds.height, bounds.depth]);
 
-  const selectedPart = parts.find(p => p.id === selectedPartId);
+  const activeIds = useMemo(() => {
+    if (selectedPartIds !== undefined) return selectedPartIds;
+    return selectedPartId ? [selectedPartId] : [];
+  }, [selectedPartIds, selectedPartId]);
+
+  const selectedParts = useMemo(
+    () => parts.filter(p => activeIds.includes(p.id)),
+    [parts, activeIds]
+  );
+
+  const handleSelectPart = (id: string | null, shiftKey?: boolean) => {
+    if (!id) {
+      if (setSelectedPartIds) setSelectedPartIds([]);
+      else setSelectedPartId(null);
+      return;
+    }
+    if (setSelectedPartIds) {
+      if (shiftKey || isMultiSelect) {
+        const next = activeIds.includes(id)
+          ? activeIds.filter(x => x !== id)
+          : [...activeIds, id];
+        setSelectedPartIds(next);
+      } else {
+        setSelectedPartIds(activeIds.length === 1 && activeIds[0] === id ? [] : [id]);
+      }
+    } else {
+      setSelectedPartId(selectedPartId === id ? null : id);
+    }
+  };
+
+  // Current shared finish value for the selected parts dropdown
+  const sharedFinishValue = useMemo(() => {
+    if (selectedParts.length === 0) return 'default';
+    const first = selectedParts[0].hasCustomSpecies ? selectedParts[0].species : 'default';
+    const allSame = selectedParts.every(p => (p.hasCustomSpecies ? p.species : 'default') === first);
+    return allSame ? first : '';
+  }, [selectedParts]);
 
   return (
     <div 
@@ -121,14 +168,16 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     >
       {/* 3D Canvas */}
       <Canvas
-        shadows
+        shadows="soft"
         dpr={[1, 1.75]}
         gl={{
           powerPreference: 'high-performance',
           antialias: true,
           stencil: false,
           depth: true,
-          preserveDrawingBuffer: true
+          preserveDrawingBuffer: true,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: showRoom ? 1.02 : 1.0
         }}
         camera={{ position: [40, 32, -45], fov: 42 }}
         className="w-full h-full cursor-grab active:cursor-grabbing"
@@ -138,16 +187,19 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
             canvasRef.current = gl.domElement;
           }
         }}
-        onPointerMissed={() => setSelectedPartId(null)}
+        onPointerMissed={() => {
+          if (setSelectedPartIds) setSelectedPartIds([]);
+          else setSelectedPartId(null);
+        }}
       >
-        <color attach="background" args={['#f5f4ef']} />
-        <fog attach="fog" args={['#f5f4ef', 180, 480]} />
+        <color attach="background" args={[showRoom ? '#e8e5de' : '#f5f4ef']} />
+        {!showRoom && <fog attach="fog" args={['#f5f4ef', 180, 480]} />}
 
-        <ambientLight intensity={0.88} />
+        <ambientLight intensity={showRoom ? 0.48 : 0.88} />
         <directionalLight
           position={[45, 70, -50]}
-          intensity={1.3}
-          castShadow
+          intensity={showRoom ? 0.65 : 1.3}
+          castShadow={!showRoom}
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}
           shadow-camera-far={250}
@@ -157,8 +209,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
           shadow-camera-bottom={-60}
           shadow-bias={-0.0001}
         />
-        <directionalLight position={[-30, 40, 40]} intensity={0.45} />
-        <pointLight position={[0, -5, 0]} intensity={0.15} />
+        {!showRoom && <directionalLight position={[-30, 40, 40]} intensity={0.45} />}
+        {!showRoom && <pointLight position={[0, -5, 0]} intensity={0.15} />}
 
         {/* If Crafting: Show Morphing Wood Joinery Animation; Otherwise Show Furniture Model */}
         {isCrafting ? (
@@ -171,7 +223,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
               explodeFactor={0}
               wireframe={wireframe}
               selectedPartId={selectedPartId}
-              onSelectPart={setSelectedPartId}
+              selectedPartIds={activeIds}
+              onSelectPart={handleSelectPart}
               primarySpecies={primarySpecies}
               rotation={spec.rotation}
             />
@@ -199,23 +252,27 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
           </>
         )}
 
-        {/* Studio Gallery Floor with Subtle Furniture Reflection */}
-        <mesh position={[0, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[500, 500]} />
-          <MeshReflectorMaterial
-            blur={[20, 20]}
-            resolution={256}
-            mixBlur={0.4}
-            mixStrength={0.5}
-            roughness={0.70}
-            depthScale={1.0}
-            minDepthThreshold={0.4}
-            maxDepthThreshold={1.4}
-            color="#ecebe6"
-            metalness={0.04}
-            mirror={0.20}
-          />
-        </mesh>
+        {/* Room Environment OR Studio Gallery Floor */}
+        {showRoom ? (
+          <RoomEnvironment bounds={bounds} />
+        ) : (
+          <mesh position={[0, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <planeGeometry args={[500, 500]} />
+            <MeshReflectorMaterial
+              blur={[20, 20]}
+              resolution={256}
+              mixBlur={0.4}
+              mixStrength={0.5}
+              roughness={0.70}
+              depthScale={1.0}
+              minDepthThreshold={0.4}
+              maxDepthThreshold={1.4}
+              color="#ecebe6"
+              metalness={0.04}
+              mirror={0.20}
+            />
+          </mesh>
+        )}
 
         <OrbitControls
           ref={controlsRef}
@@ -247,22 +304,94 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         </div>
       )}
 
-      {/* Selected Part Badge (if a part is clicked and not crafting) */}
-      {!isCrafting && selectedPart && (
-        <div className="absolute top-20 left-6 bg-white/95 backdrop-blur-md border border-stone-200/90 px-4 py-2.5 rounded-lg shadow-sm flex items-center space-x-3 text-xs z-10 animate-in fade-in slide-in-from-top-1 duration-150">
-          <div>
-            <div className="text-stone-900 font-serif font-semibold text-sm leading-tight">{selectedPart.name}</div>
-            <div className="text-stone-500 font-mono text-[11px] mt-0.5">
-              {selectedPart.dimensions[0].toFixed(2)}" × {selectedPart.dimensions[1].toFixed(2)}" × {selectedPart.dimensions[2].toFixed(2)}"
+      {/* Selected Part(s) Badge & Per-Part Finish Picker */}
+      {!isCrafting && selectedParts.length > 0 && (
+        <div className="absolute top-20 left-4 sm:left-6 bg-white/95 backdrop-blur-md border border-stone-200/90 px-3.5 py-2.5 rounded-xl shadow-md flex flex-col gap-2 text-xs z-20 max-w-xs animate-in fade-in slide-in-from-top-1 duration-150">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              {selectedParts.length === 1 ? (
+                <>
+                  <div className="text-stone-900 font-serif font-semibold text-sm leading-tight truncate">
+                    {selectedParts[0].name}
+                  </div>
+                  <div className="text-stone-500 font-mono text-[11px] mt-0.5">
+                    {selectedParts[0].dimensions[0].toFixed(2)}" × {selectedParts[0].dimensions[1].toFixed(2)}" × {selectedParts[0].dimensions[2].toFixed(2)}"
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="text-stone-900 font-serif font-semibold text-sm leading-tight">
+                    {selectedParts.length} Parts Selected
+                  </div>
+                  <div className="text-stone-500 text-[11px] mt-0.5 truncate">
+                    {selectedParts.slice(0, 3).map(p => p.name).join(', ')}
+                    {selectedParts.length > 3 ? ` +${selectedParts.length - 3}` : ''}
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1 flex-shrink-0">
+              {setSelectedPartIds && (
+                <button
+                  type="button"
+                  onClick={() => setIsMultiSelect(v => !v)}
+                  title="Toggle multi-select (or hold Shift + Click)"
+                  className={`px-2 py-1 rounded text-[10px] font-mono uppercase tracking-wider border transition-colors cursor-pointer ${
+                    isMultiSelect
+                      ? 'bg-stone-900 text-white border-stone-900'
+                      : 'bg-stone-100 hover:bg-stone-200 text-stone-600 border-stone-200'
+                  }`}
+                >
+                  + Multi
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (setSelectedPartIds) setSelectedPartIds([]);
+                  else setSelectedPartId(null);
+                  setIsMultiSelect(false);
+                }}
+                className="text-stone-400 hover:text-stone-800 text-lg font-light px-1 leading-none transition-colors cursor-pointer"
+                title="Deselect"
+              >
+                ×
+              </button>
             </div>
           </div>
-          <button
-            onClick={() => setSelectedPartId(null)}
-            className="text-stone-400 hover:text-stone-800 text-lg font-light ml-2 p-0.5 leading-none transition-colors cursor-pointer"
-            title="Deselect Part"
-          >
-            ×
-          </button>
+
+          {onApplyPartFinish && (
+            <div className="flex items-center gap-2 pt-1 border-t border-stone-200/70">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-stone-400 flex-shrink-0">
+                Finish
+              </span>
+              <select
+                aria-label="Selected Part Finish"
+                value={sharedFinishValue}
+                onChange={(e) => {
+                  const val = e.target.value as WoodSpecies | 'default' | '';
+                  if (val !== '') {
+                    onApplyPartFinish(activeIds, val);
+                  }
+                }}
+                className="flex-1 bg-stone-50 hover:bg-stone-100 text-stone-900 border border-stone-200 rounded-md text-xs font-medium px-2 py-1 cursor-pointer"
+              >
+                {sharedFinishValue === '' && <option value="" disabled>Mixed Finishes</option>}
+                <option value="default">Match Piece ({getWoodSpecies(primarySpecies).getShortName()})</option>
+                <optgroup label="Wood">
+                  {getPrimaryWoodSpecies().map(s => (
+                    <option key={s.id} value={s.id}>{s.getShortName()}</option>
+                  ))}
+                </optgroup>
+                <optgroup label="Paint">
+                  {getPrimaryPaintFinishes().map(p => (
+                    <option key={p.id} value={p.id}>{p.getShortName()}</option>
+                  ))}
+                </optgroup>
+              </select>
+            </div>
+          )}
         </div>
       )}
 

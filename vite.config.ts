@@ -1,5 +1,166 @@
-import { defineConfig, loadEnv } from 'vite';
+import fs from 'node:fs';
+import path from 'node:path';
+import { defineConfig, loadEnv, Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+
+function toSafeSpecId(title: string): string {
+  return (
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'custom_piece'
+  );
+}
+
+function regenerateSpecsIndex(specsDir: string, examples: Array<{ specId: string }>) {
+  const uniqueIds = Array.from(new Set(examples.map((e) => e.specId)));
+  const imports = uniqueIds
+    .map((id, i) => `import spec_${i} from './${id}.json';`)
+    .join('\n');
+  const mapEntries = uniqueIds
+    .map((id, i) => `  '${id}': spec_${i} as unknown as FurnitureSpec,`)
+    .join('\n');
+
+  const content = `${imports}
+import examplesList from './examples.json';
+import { FurnitureSpec } from '../types/furniture';
+
+/** Map of built-in starter furniture specifications keyed by template id. */
+export const BUILTIN_SPECS: Record<string, FurnitureSpec> = {
+${mapEntries}
+};
+
+/** Ordered list of built-in starter templates shown in the UI. */
+export const SPEC_LIST = examplesList.map((item) => ({
+  id: item.specId,
+  name: item.title,
+}));
+`;
+  fs.writeFileSync(path.join(specsDir, 'index.ts'), content, 'utf-8');
+}
+
+function readJsonBody(req: any): Promise<any> {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', (chunk: any) => {
+      body += chunk;
+    });
+    req.on('end', () => {
+      try {
+        resolve(JSON.parse(body));
+      } catch (err) {
+        reject(err);
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+/**
+ * Dev-only Vite plugin allowing the author on localhost to update existing Examples
+ * or promote a saved custom piece into src/specs/ as a permanent Example.
+ */
+function saveExamplePlugin(): Plugin {
+  return {
+    name: 'save-example-spec',
+    configureServer(server) {
+      server.middlewares.use('/__dev/save-example', async (req, res, next) => {
+        if (req.method !== 'POST') {
+          next();
+          return;
+        }
+        try {
+          const { specId, spec } = await readJsonBody(req);
+          if (typeof specId !== 'string' || !/^[a-z0-9_]+$/.test(specId)) {
+            res.statusCode = 400;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: `Invalid example id: ${specId}` }));
+            return;
+          }
+          const specsDir = path.resolve(process.cwd(), 'src', 'specs');
+          const targetPath = path.join(specsDir, `${specId}.json`);
+          if (!fs.existsSync(targetPath)) {
+            res.statusCode = 404;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: `Example file not found: ${specId}.json` }));
+            return;
+          }
+          if (!spec || !Array.isArray(spec.parts) || spec.parts.length === 0) {
+            res.statusCode = 400;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: 'Invalid spec payload.' }));
+            return;
+          }
+          const { sourceScript: _drop, ...cleanSpec } = spec;
+          fs.writeFileSync(targetPath, JSON.stringify(cleanSpec, null, 2) + '\n', 'utf-8');
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ ok: true, path: `src/specs/${specId}.json` }));
+        } catch (err: any) {
+          res.statusCode = 500;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ error: err?.message || 'Failed to save example spec' }));
+        }
+      });
+
+      server.middlewares.use('/__dev/promote-example', async (req, res, next) => {
+        if (req.method !== 'POST') {
+          next();
+          return;
+        }
+        try {
+          const { title, category, defaultSpecies, spec } = await readJsonBody(req);
+          if (!spec || !Array.isArray(spec.parts) || spec.parts.length === 0) {
+            res.statusCode = 400;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: 'Invalid spec payload.' }));
+            return;
+          }
+
+          const specsDir = path.resolve(process.cwd(), 'src', 'specs');
+          const examplesPath = path.join(specsDir, 'examples.json');
+          const examples = JSON.parse(fs.readFileSync(examplesPath, 'utf-8')) as Array<{
+            id: string;
+            specId: string;
+            title: string;
+            category: string;
+            defaultSpecies: string;
+          }>;
+
+          const cleanTitle = (typeof title === 'string' && title.trim()) || spec.name || 'Custom Piece';
+          const baseId = toSafeSpecId(cleanTitle);
+          let specId = baseId;
+          let n = 2;
+          while (fs.existsSync(path.join(specsDir, `${specId}.json`)) || examples.some(e => e.specId === specId)) {
+            specId = `${baseId}_${n++}`;
+          }
+
+          const { sourceScript: _drop, ...cleanSpec } = spec;
+          cleanSpec.name = cleanTitle;
+          fs.writeFileSync(path.join(specsDir, `${specId}.json`), JSON.stringify(cleanSpec, null, 2) + '\n', 'utf-8');
+
+          examples.push({
+            id: specId.replace(/_/g, '-'),
+            specId,
+            title: cleanTitle,
+            category: (typeof category === 'string' && category.trim()) || 'Custom',
+            defaultSpecies: (typeof defaultSpecies === 'string' && defaultSpecies.trim()) || 'white_oak'
+          });
+          fs.writeFileSync(examplesPath, JSON.stringify(examples, null, 2) + '\n', 'utf-8');
+          regenerateSpecsIndex(specsDir, examples);
+
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ ok: true, specId }));
+        } catch (err: any) {
+          res.statusCode = 500;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ error: err?.message || 'Failed to promote example' }));
+        }
+      });
+    }
+  };
+}
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -9,7 +170,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: mode === 'production' ? '/woodworking/' : '/',
-    plugins: [react()],
+    plugins: [react(), saveExamplePlugin()],
     define: {
       '__GEMINI_API_KEY__': JSON.stringify(geminiKey),
       '__STUDIO_PROXY_URL__': JSON.stringify(studioProxyUrl),

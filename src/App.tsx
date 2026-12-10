@@ -1,15 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { FurnitureSpec, WoodSpecies } from './types/furniture';
-import { getPrimaryWoodSpecies } from './types/woodSpecies';
+import { getPrimaryWoodSpecies, getPrimaryPaintFinishes, getWoodSpecies } from './types/woodSpecies';
 import { Viewport3D } from './components/Viewport3D';
-import { downloadCanvasPng, downloadBlueprintFile } from './utils/export';
-import { BUILTIN_SPECS, SPEC_LIST } from './specs';
-import { ChevronDown, Layers, ClipboardList, Trees, FileText, Home, Ruler, Camera, SlidersHorizontal, Key, X } from 'lucide-react';
+import { downloadCanvasPng, downloadBlueprintFile, parseBlueprintFile } from './utils/export';
+import { specToScript } from './engine/dsl';
+import { listSavedModels, saveModelToLibrary, deleteSavedModel, SavedModelEntry } from './utils/savedModels';
+import { BUILTIN_SPECS } from './specs';
+import { ChevronDown, ClipboardList, Trees, Paintbrush, FileText, Home, Ruler, Camera, SlidersHorizontal, X, Sparkles, Bookmark, Save } from 'lucide-react';
 import { CutListModal } from './components/CutListModal';
+import { PhotorealModal } from './components/PhotorealModal';
 import { StartPage } from './components/StartPage';
 import { RefinementBar } from './components/RefinementBar';
 import { ApiKeyModal } from './components/ApiKeyModal';
-import { generateFurnitureModel, refineFurnitureModel, consumeStudioInviteFromUrl, prewarmGeminiModels } from './agent/geminiAgent';
+import { generateFurnitureModel, refineFurnitureModel, consumeStudioInviteFromUrl, prewarmGeminiModels, generatePhotorealisticRoomRender } from './agent/geminiAgent';
 
 interface HistoryEntry {
   spec: FurnitureSpec;
@@ -25,16 +28,27 @@ interface HistoryEntry {
  */
 export function App() {
   const [selectedSpecId, setSelectedSpecId] = useState<string>('credenza');
+  const [sourceExampleId, setSourceExampleId] = useState<string | null>('credenza');
   const [spec, setSpec] = useState<FurnitureSpec>(BUILTIN_SPECS['credenza']);
   const [primarySpecies, setPrimarySpecies] = useState<WoodSpecies>('walnut');
   const [wireframe, setWireframe] = useState(false);
   const [showDimensions, setShowDimensions] = useState(false);
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
+  const [selectedPartIds, setSelectedPartIds] = useState<string[]>([]);
   const [photoDownloaded, setPhotoDownloaded] = useState(false);
   const [blueprintDownloaded, setBlueprintDownloaded] = useState(false);
   const [isToolsMenuOpen, setIsToolsMenuOpen] = useState(false);
   const viewportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isCutListModalOpen, setIsCutListModalOpen] = useState(false);
+  const [savedModels, setSavedModels] = useState<SavedModelEntry[]>(() => listSavedModels());
+  const [activeSavedModelId, setActiveSavedModelId] = useState<string | null>(null);
+  const [modelSavedFlash, setModelSavedFlash] = useState(false);
+  const [exampleSavedFlash, setExampleSavedFlash] = useState(false);
+  const [isRenderModalOpen, setIsRenderModalOpen] = useState(false);
+  const [renderedImageUrl, setRenderedImageUrl] = useState<string | null>(null);
+  const [renderedModelUsed, setRenderedModelUsed] = useState<string | null>(null);
+  const [isRenderingPhoto, setIsRenderingPhoto] = useState(false);
+  const [renderError, setRenderError] = useState<string | null>(null);
   const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false);
   const [apiKeyVersion, setApiKeyVersion] = useState(0);
   const [showStartPage, setShowStartPage] = useState(true);
@@ -102,6 +116,7 @@ export function App() {
     if (BUILTIN_SPECS[specId]) {
       setSpec(BUILTIN_SPECS[specId]);
       setSelectedPartId(null);
+      setSelectedPartIds([]);
       setHistoryStack([]);
       setConversationHistory([]);
       setApiError(null);
@@ -117,9 +132,12 @@ export function App() {
 
   const handleSelectPrompt = (specId: string, species?: WoodSpecies) => {
     setSelectedSpecId(specId);
+    setSourceExampleId(BUILTIN_SPECS[specId] ? specId : null);
+    setActiveSavedModelId(null);
     if (BUILTIN_SPECS[specId]) {
       setSpec(BUILTIN_SPECS[specId]);
       setSelectedPartId(null);
+      setSelectedPartIds([]);
       setHistoryStack([]);
       setConversationHistory([]);
       setApiError(null);
@@ -151,6 +169,8 @@ export function App() {
     window.history.pushState({ page: 'model', specId: 'custom' }, '');
     setShowStartPage(false);
     setSelectedSpecId('custom');
+    setSourceExampleId(null);
+    setActiveSavedModelId(null);
     // Initialize fresh history stack for the new custom piece
     setHistoryStack([]);
 
@@ -250,6 +270,207 @@ export function App() {
     setTimeout(() => setBlueprintDownloaded(false), 2000);
   };
 
+  const handleApplyPartFinish = (partIds: string[], finish: WoodSpecies | 'default') => {
+    if (partIds.length === 0) return;
+    const idSet = new Set(partIds);
+    const previousSnapshot: HistoryEntry = {
+      spec,
+      species: primarySpecies,
+      craftsmanNote,
+      suggestedFollowUps,
+      activePrompt
+    };
+    const nextParts = spec.parts.map(p => {
+      if (!idSet.has(p.id)) return p;
+      if (finish === 'default') {
+        const { species: _drop, ...rest } = p;
+        return rest;
+      }
+      return { ...p, species: finish };
+    });
+    const nextSpec: FurnitureSpec = {
+      ...spec,
+      parts: nextParts
+    };
+    delete nextSpec.sourceScript;
+    nextSpec.sourceScript = specToScript(nextSpec);
+
+    setHistoryStack(prev => [...prev, previousSnapshot]);
+    setSpec(nextSpec);
+    const label = finish === 'default'
+      ? `piece default (${getWoodSpecies(primarySpecies).getShortName()})`
+      : getWoodSpecies(finish).getShortName();
+    setCraftsmanNote(`Updated ${partIds.length} selected part${partIds.length > 1 ? 's' : ''} to ${label}.`);
+  };
+
+  const handleSaveCustomModel = () => {
+    let thumb: string | undefined;
+    try {
+      if (viewportCanvasRef.current) {
+        thumb = viewportCanvasRef.current.toDataURL('image/jpeg', 0.72);
+      }
+    } catch (_) {}
+
+    const saved = saveModelToLibrary({
+      id: activeSavedModelId,
+      name: spec.name,
+      spec,
+      species: primarySpecies,
+      craftsmanNote,
+      thumbnailDataUrl: thumb
+    });
+    setActiveSavedModelId(saved.id);
+    setSavedModels(listSavedModels());
+    setModelSavedFlash(true);
+    setTimeout(() => setModelSavedFlash(false), 2000);
+  };
+
+  const handleSelectSavedModel = (entry: SavedModelEntry) => {
+    setSelectedSpecId('custom');
+    setSourceExampleId(null);
+    setActiveSavedModelId(entry.id);
+    setSpec(entry.spec);
+    setPrimarySpecies(entry.species);
+    setCraftsmanNote(entry.craftsmanNote || `Loaded saved piece: ${entry.name}`);
+    setHistoryStack([]);
+    setConversationHistory([]);
+    setApiError(null);
+    setShowStartPage(false);
+    window.history.pushState({ page: 'model', specId: 'custom' }, '');
+  };
+
+  const handleDeleteSavedModel = (id: string) => {
+    const next = deleteSavedModel(id);
+    setSavedModels(next);
+    if (activeSavedModelId === id) {
+      setActiveSavedModelId(null);
+    }
+  };
+
+  const handlePromoteSavedModel = async (entry: SavedModelEntry) => {
+    if (!import.meta.env.DEV) return;
+    try {
+      const res = await fetch('/__dev/promote-example', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: entry.name,
+          category: 'Custom',
+          defaultSpecies: entry.species,
+          spec: entry.spec
+        })
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      const { specId } = await res.json();
+
+      // Update thumbnail cache for the newly promoted example
+      try {
+        const cacheKey = 'jm_woodworking_thumbnails_v3';
+        if (entry.thumbnailDataUrl) {
+          const raw = sessionStorage.getItem(cacheKey);
+          const cached = raw ? JSON.parse(raw) : {};
+          cached[specId] = entry.thumbnailDataUrl;
+          sessionStorage.setItem(cacheKey, JSON.stringify(cached));
+        } else {
+          sessionStorage.removeItem(cacheKey);
+        }
+      } catch (_) {}
+
+      const next = deleteSavedModel(entry.id);
+      setSavedModels(next);
+      if (activeSavedModelId === entry.id) {
+        setActiveSavedModelId(null);
+      }
+      setSelectedSpecId(specId);
+      setSourceExampleId(specId);
+    } catch (err: any) {
+      setApiError(err?.message || 'Failed to promote saved piece to example.');
+    }
+  };
+
+  const handleImportBlueprint = async (file: File) => {
+    try {
+      const importedSpec = await parseBlueprintFile(file);
+      setSelectedSpecId('custom');
+      setSourceExampleId(null);
+      setActiveSavedModelId(null);
+      setSpec(importedSpec);
+      setCraftsmanNote(`Imported blueprint: ${importedSpec.name} (${importedSpec.parts.length} parts).`);
+      setHistoryStack([]);
+      setConversationHistory([]);
+      setApiError(null);
+      setShowStartPage(false);
+      window.history.pushState({ page: 'model', specId: 'custom' }, '');
+    } catch (err: any) {
+      setApiError(err?.message || 'Failed to import blueprint file.');
+    }
+  };
+
+  const handleSaveExampleToRepo = async () => {
+    if (!import.meta.env.DEV || !sourceExampleId || !BUILTIN_SPECS[sourceExampleId]) return;
+    try {
+      const res = await fetch('/__dev/save-example', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ specId: sourceExampleId, spec })
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+
+      // Refresh the cached Home thumbnail for this example (using the live Room viewport)
+      try {
+        const cacheKey = 'jm_woodworking_thumbnails_v3';
+        if (viewportCanvasRef.current) {
+          const snapshot = viewportCanvasRef.current.toDataURL('image/jpeg', 0.85);
+          const raw = sessionStorage.getItem(cacheKey);
+          const cached = raw ? JSON.parse(raw) : {};
+          cached[sourceExampleId] = snapshot;
+          sessionStorage.setItem(cacheKey, JSON.stringify(cached));
+        } else {
+          sessionStorage.removeItem(cacheKey);
+        }
+      } catch (_) {}
+
+      setExampleSavedFlash(true);
+      setTimeout(() => setExampleSavedFlash(false), 2000);
+    } catch (err: any) {
+      setApiError(err?.message || 'Failed to save example file.');
+    }
+  };
+
+  // Clear cached photoreal render whenever the piece or finish changes
+  useEffect(() => {
+    setRenderedImageUrl(null);
+    setRenderError(null);
+  }, [spec, primarySpecies]);
+
+  const handlePhotorealRender = async (forceRegenerate = false) => {
+    if (!forceRegenerate && renderedImageUrl) {
+      setIsRenderModalOpen(true);
+      return;
+    }
+    if (!viewportCanvasRef.current) return;
+    setIsRenderModalOpen(true);
+    setIsRenderingPhoto(true);
+    setRenderError(null);
+    setRenderedImageUrl(null);
+    try {
+      const snapshot = viewportCanvasRef.current.toDataURL('image/png');
+      const result = await generatePhotorealisticRoomRender(snapshot, spec.name, primarySpecies);
+      setRenderedImageUrl(result.imageUrl);
+      setRenderedModelUsed(result.modelUsed);
+    } catch (err: any) {
+      setRenderError(err?.message || 'Failed to generate photorealistic render.');
+    } finally {
+      setIsRenderingPhoto(false);
+    }
+  };
+
   return (
     <div className="relative w-screen h-[100dvh] bg-[#f5f4ef] overflow-hidden select-none">
       {/* Top Left Navigation - Return to Home Page */}
@@ -281,53 +502,164 @@ export function App() {
         </button>
       </div>
 
-      {/* Collapsible Tools Menu (Mobile & Desktop) */}
+      {/* Top Right Toolbar: Expanded on Desktop, Collapsible Tools Menu on Mobile */}
       <div className="absolute top-4 right-4 sm:top-5 sm:right-6 z-30 flex flex-col items-end">
+        {/* Expanded Desktop Toolbar (Vertically Aligned & Grouped on Right) */}
+        <div className="hidden lg:flex flex-col items-stretch w-44 gap-2.5">
+          {/* Interactive Workshop Controls */}
+          <div className="bg-white/85 backdrop-blur-md border border-stone-200/80 rounded-xl shadow-sm p-1.5 flex flex-col gap-1.5">
+            <span className="px-1.5 pt-0.5 text-[9px] font-mono uppercase tracking-[0.16em] text-stone-400">
+              Workshop
+            </span>
+            {/* Wood Species / Paint Finish Select */}
+            <div className="relative flex items-center w-full">
+              {getWoodSpecies(primarySpecies).isPainted ? (
+                <Paintbrush className="w-3.5 h-3.5 text-stone-500 absolute left-3 pointer-events-none" />
+              ) : (
+                <Trees className="w-3.5 h-3.5 text-stone-500 absolute left-3 pointer-events-none" />
+              )}
+              <select
+                aria-label="Wood or Paint Finish"
+                value={primarySpecies}
+                disabled={isProcessingPrompt}
+                onChange={(e) => setPrimarySpecies(e.target.value as WoodSpecies)}
+                className="w-full appearance-none bg-stone-50/90 hover:bg-stone-100 text-stone-900 border border-stone-200/90 rounded-lg text-xs font-medium pl-8 pr-7 py-2 cursor-pointer transition-all"
+              >
+                <optgroup label="Wood">
+                  {getPrimaryWoodSpecies().map(s => (
+                    <option key={s.id} value={s.id}>{s.getShortName()}</option>
+                  ))}
+                </optgroup>
+                <optgroup label="Paint">
+                  {getPrimaryPaintFinishes().map(p => (
+                    <option key={p.id} value={p.id}>{p.getShortName()}</option>
+                  ))}
+                </optgroup>
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-stone-400 absolute right-2.5 pointer-events-none" />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowDimensions(!showDimensions)}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                showDimensions
+                  ? 'bg-stone-900 text-white border-stone-900'
+                  : 'bg-stone-50/90 hover:bg-stone-100 text-stone-800 border-stone-200/90'
+              }`}
+            >
+              <span className="flex items-center space-x-2"><Ruler className="w-3.5 h-3.5" /><span>Dimensions</span></span>
+              <span className="text-[10px] font-mono">{showDimensions ? 'ON' : 'OFF'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSaveCustomModel}
+              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50/90 hover:bg-stone-100 text-stone-800 border border-stone-200/90 rounded-lg text-xs font-medium transition-all cursor-pointer"
+            >
+              <Bookmark className="w-3.5 h-3.5 text-stone-500" />
+              <span>{modelSavedFlash ? 'Saved!' : 'Save Piece'}</span>
+            </button>
+
+            {import.meta.env.DEV && sourceExampleId && BUILTIN_SPECS[sourceExampleId] && (
+              <button
+                type="button"
+                onClick={handleSaveExampleToRepo}
+                className="w-full flex items-center space-x-2 px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300/90 rounded-lg text-xs font-medium transition-all cursor-pointer"
+                title={`Overwrite src/specs/${sourceExampleId}.json (localhost dev only)`}
+              >
+                <Save className="w-3.5 h-3.5 text-amber-700" />
+                <span>{exampleSavedFlash ? 'Example Updated!' : 'Update Example'}</span>
+              </button>
+            )}
+          </div>
+
+          {/* End-of-Workflow Outputs */}
+          <div className="bg-white/85 backdrop-blur-md border border-stone-200/80 rounded-xl shadow-sm p-1.5 flex flex-col gap-1.5">
+            <span className="px-1.5 pt-0.5 text-[9px] font-mono uppercase tracking-[0.16em] text-stone-400">
+              Export
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsCutListModalOpen(true)}
+              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50/90 hover:bg-stone-100 text-stone-800 border border-stone-200/90 rounded-lg text-xs font-medium transition-all cursor-pointer"
+            >
+              <ClipboardList className="w-3.5 h-3.5 text-stone-500" />
+              <span>Cut List</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handlePhotorealRender(false)}
+              disabled={isProcessingPrompt || isInitialCrafting || isRenderingPhoto}
+              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50/90 hover:bg-stone-100 text-stone-800 border border-stone-200/90 rounded-lg text-xs font-medium transition-all cursor-pointer disabled:opacity-60"
+              title="Generate photorealistic interior photo with Nano Banana"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+              <span>Photo</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleTakePhoto}
+              disabled={isProcessingPrompt || isInitialCrafting}
+              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50/90 hover:bg-stone-100 text-stone-800 border border-stone-200/90 rounded-lg text-xs font-medium transition-all cursor-pointer disabled:opacity-60"
+            >
+              <Camera className="w-3.5 h-3.5 text-stone-500" />
+              <span>{photoDownloaded ? 'Image Saved!' : 'Save Image'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportBlueprint}
+              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50/90 hover:bg-stone-100 text-stone-800 border border-stone-200/90 rounded-lg text-xs font-medium transition-all cursor-pointer"
+            >
+              <FileText className="w-3.5 h-3.5 text-stone-500" />
+              <span>{blueprintDownloaded ? 'Blueprint Saved!' : 'Blueprint (.txt)'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Collapsible Tools Button */}
         <button
           type="button"
           onClick={() => setIsToolsMenuOpen(prev => !prev)}
           aria-label="Toggle workshop tools menu"
-          className="flex items-center space-x-1.5 px-3 py-2 bg-white/95 hover:bg-white text-stone-800 border border-stone-200/90 hover:border-stone-400 rounded-lg shadow-sm backdrop-blur-md text-xs font-medium transition-all cursor-pointer"
+          className="lg:hidden flex items-center space-x-1.5 px-3 py-2 bg-white/95 hover:bg-white text-stone-800 border border-stone-200/90 hover:border-stone-400 rounded-lg shadow-sm backdrop-blur-md text-xs font-medium transition-all cursor-pointer"
         >
           {isToolsMenuOpen ? <X className="w-4 h-4" /> : <SlidersHorizontal className="w-4 h-4" />}
           <span>Tools</span>
         </button>
 
         {isToolsMenuOpen && (
-          <div className="mt-2 w-56 bg-white/95 backdrop-blur-md border border-stone-200 rounded-xl shadow-xl p-2.5 flex flex-col gap-2">
-            {/* Model Select */}
+          <div className="lg:hidden mt-2 w-56 bg-white/95 backdrop-blur-md border border-stone-200 rounded-xl shadow-xl p-2.5 flex flex-col gap-1.5">
+            <span className="px-1 pt-0.5 text-[9px] font-mono uppercase tracking-[0.16em] text-stone-400">
+              Workshop
+            </span>
+            {/* Wood Species / Paint Finish Select */}
             <div className="relative flex items-center w-full">
-              <Layers className="w-3.5 h-3.5 text-stone-500 absolute left-3 pointer-events-none" />
+              {getWoodSpecies(primarySpecies).isPainted ? (
+                <Paintbrush className="w-3.5 h-3.5 text-stone-500 absolute left-3 pointer-events-none" />
+              ) : (
+                <Trees className="w-3.5 h-3.5 text-stone-500 absolute left-3 pointer-events-none" />
+              )}
               <select
-                aria-label="Select Piece"
-                value={selectedSpecId}
-                disabled={isProcessingPrompt}
-                onChange={(e) => { handleSelectSpec(e.target.value); setIsToolsMenuOpen(false); }}
-                className="w-full appearance-none bg-stone-50 hover:bg-stone-100 text-stone-900 border border-stone-200 rounded-lg text-xs font-medium pl-8 pr-7 py-2 truncate cursor-pointer"
-              >
-                {selectedSpecId === 'custom' && (
-                  <option value="custom">Custom: {spec.name}</option>
-                )}
-                {SPEC_LIST.map((item) => (
-                  <option key={item.id} value={item.id}>{item.name}</option>
-                ))}
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-stone-400 absolute right-2.5 pointer-events-none" />
-            </div>
-
-            {/* Wood Species Select */}
-            <div className="relative flex items-center w-full">
-              <Trees className="w-3.5 h-3.5 text-stone-500 absolute left-3 pointer-events-none" />
-              <select
-                aria-label="Wood Species"
+                aria-label="Wood or Paint Finish"
                 value={primarySpecies}
                 disabled={isProcessingPrompt}
                 onChange={(e) => { setPrimarySpecies(e.target.value as WoodSpecies); setIsToolsMenuOpen(false); }}
                 className="w-full appearance-none bg-stone-50 hover:bg-stone-100 text-stone-900 border border-stone-200 rounded-lg text-xs font-medium pl-8 pr-7 py-2 cursor-pointer"
               >
-                {getPrimaryWoodSpecies().map(s => (
-                  <option key={s.id} value={s.id}>{s.getShortName()}</option>
-                ))}
+                <optgroup label="Wood">
+                  {getPrimaryWoodSpecies().map(s => (
+                    <option key={s.id} value={s.id}>{s.getShortName()}</option>
+                  ))}
+                </optgroup>
+                <optgroup label="Paint">
+                  {getPrimaryPaintFinishes().map(p => (
+                    <option key={p.id} value={p.id}>{p.getShortName()}</option>
+                  ))}
+                </optgroup>
               </select>
               <ChevronDown className="w-3.5 h-3.5 text-stone-400 absolute right-2.5 pointer-events-none" />
             </div>
@@ -345,6 +677,31 @@ export function App() {
 
             <button
               type="button"
+              onClick={() => { handleSaveCustomModel(); setIsToolsMenuOpen(false); }}
+              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+            >
+              <Bookmark className="w-3.5 h-3.5 text-stone-500" />
+              <span>{modelSavedFlash ? 'Saved!' : 'Save Piece'}</span>
+            </button>
+
+            {import.meta.env.DEV && sourceExampleId && BUILTIN_SPECS[sourceExampleId] && (
+              <button
+                type="button"
+                onClick={() => { handleSaveExampleToRepo(); setIsToolsMenuOpen(false); }}
+                className="w-full flex items-center space-x-2 px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+              >
+                <Save className="w-3.5 h-3.5 text-amber-700" />
+                <span>{exampleSavedFlash ? 'Example Updated!' : 'Update Example'}</span>
+              </button>
+            )}
+
+            <div className="my-1 border-t border-stone-200/80" />
+            <span className="px-1 text-[9px] font-mono uppercase tracking-[0.16em] text-stone-400">
+              Export
+            </span>
+
+            <button
+              type="button"
               onClick={() => { setIsCutListModalOpen(true); setIsToolsMenuOpen(false); }}
               className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
             >
@@ -354,12 +711,22 @@ export function App() {
 
             <button
               type="button"
+              onClick={() => { handlePhotorealRender(false); setIsToolsMenuOpen(false); }}
+              disabled={isProcessingPrompt || isInitialCrafting || isRenderingPhoto}
+              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-60"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+              <span>Photo</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => { handleTakePhoto(); setIsToolsMenuOpen(false); }}
               disabled={isProcessingPrompt || isInitialCrafting}
               className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-60"
             >
               <Camera className="w-3.5 h-3.5 text-stone-500" />
-              <span>{photoDownloaded ? 'Photo Saved!' : 'Photo'}</span>
+              <span>{photoDownloaded ? 'Image Saved!' : 'Save Image'}</span>
             </button>
 
             <button
@@ -369,15 +736,6 @@ export function App() {
             >
               <FileText className="w-3.5 h-3.5 text-stone-500" />
               <span>{blueprintDownloaded ? 'Blueprint Saved!' : 'Blueprint (.txt)'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => { setIsApiKeyModalOpen(true); setIsToolsMenuOpen(false); }}
-              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
-            >
-              <Key className="w-3.5 h-3.5 text-amber-600" />
-              <span>API / Studio Key</span>
             </button>
           </div>
         )}
@@ -391,7 +749,11 @@ export function App() {
         setWireframe={setWireframe}
         selectedPartId={selectedPartId}
         setSelectedPartId={setSelectedPartId}
+        selectedPartIds={selectedPartIds}
+        setSelectedPartIds={setSelectedPartIds}
+        onApplyPartFinish={handleApplyPartFinish}
         showDimensions={showDimensions && !isCutListModalOpen && !isInitialCrafting}
+        showRoom={!isInitialCrafting}
         isCrafting={isInitialCrafting}
         isRefining={isProcessingPrompt && !isInitialCrafting}
         craftingPrompt={activePrompt}
@@ -424,6 +786,19 @@ export function App() {
         onClose={() => setIsCutListModalOpen(false)}
       />
 
+      {/* Nano Banana Photorealistic Render Modal */}
+      <PhotorealModal
+        isOpen={isRenderModalOpen}
+        onClose={() => setIsRenderModalOpen(false)}
+        modelName={spec.name}
+        imageUrl={renderedImageUrl}
+        modelUsed={renderedModelUsed}
+        isLoading={isRenderingPhoto}
+        error={renderError}
+        onRegenerate={() => handlePhotorealRender(true)}
+        onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
+      />
+
       {/* "What do you want to build?" Start Page Overlay */}
       {showStartPage && (
         <StartPage
@@ -434,6 +809,11 @@ export function App() {
           onClose={() => setShowStartPage(false)}
           hasActiveModel={true}
           activeSpecName={spec.name}
+          savedModels={savedModels}
+          onSelectSavedModel={handleSelectSavedModel}
+          onDeleteSavedModel={handleDeleteSavedModel}
+          onPromoteSavedModel={import.meta.env.DEV ? handlePromoteSavedModel : undefined}
+          onImportBlueprint={handleImportBlueprint}
         />
       )}
 

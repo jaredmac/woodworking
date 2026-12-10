@@ -1,4 +1,4 @@
-import { FurnitureSpec, HoleDef, MaterialDef, PartDef, RotateDef, UnitType } from '../types/furniture';
+import { FurnitureSpec, HoleDef, MaterialDef, PartDef, RotateDef, UnitType, WoodSpecies } from '../types/furniture';
 
 export interface BoardOptions {
   subassembly?: string;
@@ -12,10 +12,12 @@ export interface BoardOptions {
   extrudeAxis?: 'x' | 'y' | 'z';
   eaveHeight?: number;
   profile?: [number, number][];
+  cutouts?: [number, number][][];
   holes?: HoleDef[];
   rotate?: RotateDef | RotateDef[];
   grain?: 'x' | 'y' | 'z';
   kind?: 'wood' | 'sheet' | 'hardware';
+  species?: WoodSpecies;
   material?: string;
   color?: [number, number, number];
   role?: string;
@@ -195,6 +197,7 @@ export function evaluateWoodworkingScript(
       shape: opts.shape || defaultShape,
       grain: opts.grain,
       kind: opts.kind,
+      species: opts.species,
       material: opts.material,
       color: opts.color
     };
@@ -235,46 +238,85 @@ export function evaluateWoodworkingScript(
   const polygon = (
     name: string,
     pointsInput: [number, number][],
-    zInput: number,
-    heightInput: number,
-    opts?: BoardOptions
+    depthStartInput: number,
+    thicknessInput: number,
+    opts: BoardOptions = {}
   ) => {
     if (!Array.isArray(pointsInput) || pointsInput.length < 3) {
-      throw new Error(`${name || 'polygon'} requires at least 3 [x, y] points.`);
+      throw new Error(`${name || 'polygon'} requires at least 3 2D points.`);
     }
-    const z = Number(zInput);
-    const height = Number(heightInput);
-    if (!Number.isFinite(z) || !Number.isFinite(height) || height <= 0.005) {
-      throw new Error(`${name || 'polygon'} z and height must be finite numbers with height > 0.005.`);
+    const axis = opts.extrudeAxis || 'z';
+    const depthStart = Number(depthStartInput);
+    const thickness = Number(thicknessInput);
+    if (!Number.isFinite(depthStart) || !Number.isFinite(thickness) || thickness <= 0.005) {
+      throw new Error(`${name || 'polygon'} start and thickness must be finite numbers with thickness > 0.005.`);
     }
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
     const pts: [number, number][] = pointsInput.map((pt, idx) => {
       if (!Array.isArray(pt) || pt.length < 2) {
-        throw new Error(`${name || 'polygon'} point ${idx} must be [x, y].`);
+        throw new Error(`${name || 'polygon'} point ${idx} must be [u, v].`);
       }
-      const x = Number(pt[0]);
-      const y = Number(pt[1]);
-      if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      const u = Number(pt[0]);
+      const v = Number(pt[1]);
+      if (!Number.isFinite(u) || !Number.isFinite(v)) {
         throw new Error(`${name || 'polygon'} point ${idx} has non-finite coordinates.`);
       }
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-      return [x, y];
+      if (u < minU) minU = u;
+      if (u > maxU) maxU = u;
+      if (v < minV) minV = v;
+      if (v > maxV) maxV = v;
+      return [u, v];
     });
-    const sx = maxX - minX;
-    const sy = maxY - minY;
-    if (sx <= 0.005 || sy <= 0.005) {
-      throw new Error(`${name || 'polygon'} 2D footprint must have positive width and depth.`);
+    const su = maxU - minU;
+    const sv = maxV - minV;
+    if (su <= 0.005 || sv <= 0.005) {
+      throw new Error(`${name || 'polygon'} 2D footprint must have positive span in both axes.`);
     }
-    const normalizedProfile: [number, number][] = pts.map(([x, y]) => [x - minX, y - minY]);
+    const normalizedProfile: [number, number][] = pts.map(([u, v]) => [u - minU, v - minV]);
+
+    // Optional inner polygon cutouts (e.g. open triangles, A-frames)
+    const polygonHoles: HoleDef[] = [];
+    if (Array.isArray(opts.cutouts)) {
+      for (const cutout of opts.cutouts) {
+        if (Array.isArray(cutout) && cutout.length >= 3) {
+          polygonHoles.push({
+            shape: 'polygon',
+            center: [0, 0],
+            points: cutout.map(([cu, cv]) => [Number(cu) - minU, Number(cv) - minV])
+          });
+        }
+      }
+    }
+    const mergedHoles = [
+      ...(Array.isArray(opts.holes) ? opts.holes : []),
+      ...polygonHoles
+    ];
+
+    let size: [number, number, number];
+    let origin: [number, number, number];
+    if (axis === 'y') {
+      size = [su, thickness, sv];
+      origin = [minU, depthStart, minV];
+    } else if (axis === 'x') {
+      size = [thickness, su, sv];
+      origin = [depthStart, minU, minV];
+    } else {
+      size = [su, sv, thickness];
+      origin = [minU, minV, depthStart];
+    }
+
+    const { cutouts: _dropCutouts, ...restOpts } = opts;
     addPart(
       'profile',
       name,
-      [sx, sy, height],
-      [minX, minY, z],
-      { ...opts, shape: 'profile', profile: normalizedProfile }
+      size,
+      origin,
+      {
+        ...restOpts,
+        shape: 'profile',
+        profile: normalizedProfile,
+        holes: mergedHoles.length > 0 ? mergedHoles : undefined
+      }
     );
   };
 
@@ -399,15 +441,30 @@ export function specToScript(spec: FurnitureSpec): string {
       if (p.rotate) opts.rotate = p.rotate;
       if (p.grain) opts.grain = p.grain;
       if (p.kind) opts.kind = p.kind;
+      if (p.species) opts.species = p.species;
       if (p.material) opts.material = p.material;
 
       const optStr = Object.keys(opts).length > 0 ? `, ${JSON.stringify(opts)}` : '';
       if (p.shape === 'profile' && Array.isArray(p.profile) && p.profile.length >= 3) {
-        const worldPts = p.profile.map(([px, py]) => [
-          fmtNum(px + p.origin[0]),
-          fmtNum(py + p.origin[1])
-        ]);
-        lines.push(`  polygon(${JSON.stringify(displayName)}, ${JSON.stringify(worldPts)}, ${fmtNum(p.origin[2])}, ${fmtNum(p.size[2])}${optStr});`);
+        const axis = p.extrudeAxis || 'z';
+        const uOff = axis === 'x' ? p.origin[1] : p.origin[0];
+        const vOff = axis === 'z' ? p.origin[1] : p.origin[2];
+        const depthStart = axis === 'x' ? p.origin[0] : axis === 'y' ? p.origin[1] : p.origin[2];
+        const thickness = axis === 'x' ? p.size[0] : axis === 'y' ? p.size[1] : p.size[2];
+        const worldPts = p.profile.map(([pu, pv]) => [fmtNum(pu + uOff), fmtNum(pv + vOff)]);
+
+        const polyHoles = (p.holes || []).filter(h => h.shape === 'polygon' && Array.isArray(h.points));
+        const otherHoles = (p.holes || []).filter(h => h.shape !== 'polygon');
+        const polyOpts: Record<string, unknown> = { ...opts };
+        if (polyHoles.length > 0) {
+          polyOpts.cutouts = polyHoles.map(h =>
+            h.points!.map(([hu, hv]) => [fmtNum(hu + uOff), fmtNum(hv + vOff)])
+          );
+          if (otherHoles.length > 0) polyOpts.holes = otherHoles;
+          else delete polyOpts.holes;
+        }
+        const polyOptStr = Object.keys(polyOpts).length > 0 ? `, ${JSON.stringify(polyOpts)}` : '';
+        lines.push(`  polygon(${JSON.stringify(displayName)}, ${JSON.stringify(worldPts)}, ${fmtNum(depthStart)}, ${fmtNum(thickness)}${polyOptStr});`);
       } else {
         const fn = p.shape === 'cylinder' ? 'cylinder' : 'board';
         lines.push(`  ${fn}(${JSON.stringify(displayName)}, ${fmtVec(p.size)}, ${fmtVec(p.origin)}${optStr});`);

@@ -7,6 +7,7 @@ import {
   WoodSpecies 
 } from '../types/furniture';
 import { getSpeciesDisplayName } from './materials';
+import { getWoodSpecies } from '../types/woodSpecies';
 
 function cleanPartName(id: string, role?: string): string {
   const name = id.toLowerCase();
@@ -109,9 +110,18 @@ export function generateCutList(
 
     let materialName = part.material;
     if (!materialName) {
-      materialName = isPlywood 
-        ? `${defaultSpeciesName} Veneer Plywood` 
-        : `Solid ${defaultSpeciesName}`;
+      const partSpecies = part.species || species;
+      const speciesDef = getWoodSpecies(partSpecies);
+      const partSpeciesLabel = speciesDef.getShortName();
+      if (speciesDef.isPainted) {
+        materialName = isPlywood
+          ? `Painted Plywood (${partSpeciesLabel})`
+          : `Painted Hardwood (${partSpeciesLabel})`;
+      } else {
+        materialName = isPlywood 
+          ? `${partSpeciesLabel} Veneer Plywood` 
+          : `Solid ${partSpeciesLabel}`;
+      }
     }
 
     const key = `${cleanName}_${thickness}_${width}_${length}_${materialName}_${isPlywood ? 'ply' : 'hard'}`;

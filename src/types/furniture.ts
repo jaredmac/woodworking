@@ -21,7 +21,7 @@ export interface RotateDef {
 
 /** 2D or 3D through-hole or cutout pierced through a board or wall. */
 export interface HoleDef {
-  shape?: 'circle' | 'rect' | 'arch' | 'rounded_rect';
+  shape?: 'circle' | 'rect' | 'arch' | 'rounded_rect' | 'polygon';
   /**
    * Either [u, v] in the board's local 2D face coordinates (measured from bottom-left of the face),
    * or [x, y, z] in global spec coordinates.
@@ -30,6 +30,7 @@ export interface HoleDef {
   radius?: number;         // For circular holes (inches)
   size?: [number, number]; // [width, height] for rectangular, rounded_rect, or arched cutouts (inches)
   cornerRadius?: number;   // Corner radius for rounded_rect cutouts (inches)
+  points?: [number, number][]; // Local 2D polygon vertices for polygon cutouts
 }
 
 /** Single structural or hardware component within a {@link FurnitureSpec}. */
@@ -43,6 +44,7 @@ export interface PartDef {
   shape?: 'box' | 'cylinder' | 'chamfer' | 'rounded' | 'profile' | 'gable' | 'arch';
   grain?: 'x' | 'y' | 'z';
   kind?: 'wood' | 'sheet' | 'hardware';
+  species?: WoodSpecies;
   taper?: number;
   taperEnd?: 'bottom' | 'top';
   chamfer?: number | [number, number, number, number];

@@ -27,11 +27,12 @@ export interface WoodSpeciesConfig<ID extends string = string> {
   loaderHex: string;
   isPrimaryOption?: boolean;
   isClientFinish?: boolean;
+  isPainted?: boolean;
   textureProfile: SpeciesTextureProfile;
 }
 
 /**
- * Encapsulates all domain data and behavior for a single wood species.
+ * Encapsulates all domain data and behavior for a single wood species or paint finish.
  */
 export class WoodSpeciesDef<ID extends string = string> {
   readonly id: ID;
@@ -40,6 +41,7 @@ export class WoodSpeciesDef<ID extends string = string> {
   readonly loaderHex: string;
   readonly isPrimaryOption: boolean;
   readonly isClientFinish: boolean;
+  readonly isPainted: boolean;
   readonly textureProfile: SpeciesTextureProfile;
 
   constructor(config: WoodSpeciesConfig<ID>) {
@@ -49,6 +51,7 @@ export class WoodSpeciesDef<ID extends string = string> {
     this.loaderHex = config.loaderHex;
     this.isPrimaryOption = config.isPrimaryOption ?? false;
     this.isClientFinish = config.isClientFinish ?? false;
+    this.isPainted = config.isPainted ?? false;
     this.textureProfile = config.textureProfile;
   }
 
@@ -253,6 +256,132 @@ const SPECIES_ENTRIES = [
       hasMedullaryRays: false,
       baseRoughness: 0.48
     }
+  }),
+  new WoodSpeciesDef({
+    id: 'paint_white',
+    shortName: 'White',
+    swatchHex: '#F3F1EC',
+    loaderHex: '#f3f1ec',
+    isPrimaryOption: false,
+    isClientFinish: true,
+    isPainted: true,
+    textureProfile: {
+      earlyWood: [243, 241, 236],
+      midTone: [241, 239, 234],
+      lateWood: [238, 236, 231],
+      highlight: [247, 245, 240],
+      ringDensity: 0.02,
+      ringSharpness: 1.0,
+      turbStrength: 2.0,
+      fiberScale: 0.1,
+      hasMedullaryRays: false,
+      baseRoughness: 0.42
+    }
+  }),
+  new WoodSpeciesDef({
+    id: 'paint_cream',
+    shortName: 'Warm Cream',
+    swatchHex: '#E8DFCC',
+    loaderHex: '#e8dfcc',
+    isPrimaryOption: false,
+    isClientFinish: true,
+    isPainted: true,
+    textureProfile: {
+      earlyWood: [232, 223, 204],
+      midTone: [230, 221, 202],
+      lateWood: [226, 217, 198],
+      highlight: [237, 228, 210],
+      ringDensity: 0.02,
+      ringSharpness: 1.0,
+      turbStrength: 2.0,
+      fiberScale: 0.1,
+      hasMedullaryRays: false,
+      baseRoughness: 0.42
+    }
+  }),
+  new WoodSpeciesDef({
+    id: 'paint_sage',
+    shortName: 'Sage Green',
+    swatchHex: '#7D8E7A',
+    loaderHex: '#7d8e7a',
+    isPrimaryOption: false,
+    isClientFinish: true,
+    isPainted: true,
+    textureProfile: {
+      earlyWood: [125, 142, 122],
+      midTone: [122, 139, 119],
+      lateWood: [118, 135, 115],
+      highlight: [130, 147, 127],
+      ringDensity: 0.02,
+      ringSharpness: 1.0,
+      turbStrength: 2.0,
+      fiberScale: 0.1,
+      hasMedullaryRays: false,
+      baseRoughness: 0.44
+    }
+  }),
+  new WoodSpeciesDef({
+    id: 'paint_navy',
+    shortName: 'Navy Blue',
+    swatchHex: '#2B3B4E',
+    loaderHex: '#2b3b4e',
+    isPrimaryOption: false,
+    isClientFinish: true,
+    isPainted: true,
+    textureProfile: {
+      earlyWood: [43, 59, 78],
+      midTone: [41, 57, 76],
+      lateWood: [38, 53, 71],
+      highlight: [47, 64, 84],
+      ringDensity: 0.02,
+      ringSharpness: 1.0,
+      turbStrength: 2.0,
+      fiberScale: 0.1,
+      hasMedullaryRays: false,
+      baseRoughness: 0.44
+    }
+  }),
+  new WoodSpeciesDef({
+    id: 'paint_charcoal',
+    shortName: 'Charcoal',
+    swatchHex: '#3B3D40',
+    loaderHex: '#3b3d40',
+    isPrimaryOption: false,
+    isClientFinish: true,
+    isPainted: true,
+    textureProfile: {
+      earlyWood: [59, 61, 64],
+      midTone: [57, 59, 62],
+      lateWood: [53, 55, 58],
+      highlight: [63, 65, 68],
+      ringDensity: 0.02,
+      ringSharpness: 1.0,
+      turbStrength: 2.0,
+      fiberScale: 0.1,
+      hasMedullaryRays: false,
+      baseRoughness: 0.45
+    }
+  }),
+  new WoodSpeciesDef({
+    id: 'paint_black',
+    shortName: 'Matte Black',
+    swatchHex: '#1F2022',
+    loaderHex: '#1f2022',
+    isPrimaryOption: false,
+    isClientFinish: true,
+    isPainted: true,
+    textureProfile: {
+      earlyWood: [31, 32, 34],
+      midTone: [29, 30, 32],
+      lateWood: [26, 27, 29],
+      highlight: [35, 36, 38],
+      ringDensity: 0.02,
+      ringSharpness: 1.0,
+      turbStrength: 2.0,
+      fiberScale: 0.1,
+      hasMedullaryRays: false,
+      baseRoughness: 0.52
+    }
   })
 ] as const;
 
@@ -280,6 +409,11 @@ export function getAllWoodSpecies(): WoodSpeciesDef<WoodSpecies>[] {
 /** Returns primary wood species options for the main selector and AI prompt schema. */
 export function getPrimaryWoodSpecies(): WoodSpeciesDef<WoodSpecies>[] {
   return SPECIES_ENTRIES.filter(s => s.isPrimaryOption);
+}
+
+/** Returns common paint finish options for the finish selector and AI prompt schema. */
+export function getPrimaryPaintFinishes(): WoodSpeciesDef<WoodSpecies>[] {
+  return SPECIES_ENTRIES.filter(s => s.isPainted);
 }
 
 /** Returns wood species options exposed in the client presentation view. */

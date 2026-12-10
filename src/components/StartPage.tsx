@@ -1,12 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { WoodSpecies } from '../types/furniture';
 import { 
   ArrowUpRight,
+  ArrowUpCircle,
   Box,
-  Key
+  Key,
+  Trash2,
+  Upload
 } from 'lucide-react';
 import { getAllExampleThumbnails } from '../utils/thumbnailGenerator';
 import { hasApiKey } from '../agent/geminiAgent';
+import { SavedModelEntry } from '../utils/savedModels';
+import examplesManifest from '../specs/examples.json';
 
 interface ExamplePrompt {
   id: string;
@@ -16,50 +21,7 @@ interface ExamplePrompt {
   defaultSpecies: WoodSpecies;
 }
 
-const EXAMPLE_PROMPTS: ExamplePrompt[] = [
-  {
-    id: 'credenza',
-    specId: 'credenza',
-    title: 'Mid-Century Credenza',
-    category: 'Storage',
-    defaultSpecies: 'walnut'
-  },
-  {
-    id: 'table',
-    specId: 'table',
-    title: 'Trestle Table',
-    category: 'Tables',
-    defaultSpecies: 'white_oak'
-  },
-  {
-    id: 'bookshelf',
-    specId: 'bookshelf',
-    title: 'Bookshelf',
-    category: 'Shelving',
-    defaultSpecies: 'white_oak'
-  },
-  {
-    id: 'chair',
-    specId: 'chair',
-    title: 'Dining Chair',
-    category: 'Seating',
-    defaultSpecies: 'white_oak'
-  },
-  {
-    id: 'round-table',
-    specId: 'round_table',
-    title: 'Pedestal Breakfast Table',
-    category: 'Tables',
-    defaultSpecies: 'cherry'
-  },
-  {
-    id: 'corner-shelf',
-    specId: 'corner_shelf',
-    title: 'Dual-Wing Corner Shelf',
-    category: 'Shelving',
-    defaultSpecies: 'maple'
-  }
-];
+const EXAMPLE_PROMPTS: ExamplePrompt[] = examplesManifest as ExamplePrompt[];
 
 interface StartPageProps {
   onSelectPrompt: (specId: string, species?: WoodSpecies) => void;
@@ -68,9 +30,14 @@ interface StartPageProps {
   onClose?: () => void;
   hasActiveModel?: boolean;
   activeSpecName?: string;
+  savedModels?: SavedModelEntry[];
+  onSelectSavedModel?: (entry: SavedModelEntry) => void;
+  onDeleteSavedModel?: (id: string) => void;
+  onPromoteSavedModel?: (entry: SavedModelEntry) => void;
+  onImportBlueprint?: (file: File) => void;
 }
 
-/** Landing page with custom prompt input, example project cards, and Gemini API key status. */
+/** Landing page with custom prompt input, saved pieces, example project cards, and Gemini API key status. */
 export const StartPage: React.FC<StartPageProps> = ({
   onSelectPrompt,
   onStartCustomPrompt,
@@ -78,9 +45,15 @@ export const StartPage: React.FC<StartPageProps> = ({
   onClose,
   hasActiveModel = false,
   activeSpecName,
+  savedModels = [],
+  onSelectSavedModel,
+  onDeleteSavedModel,
+  onPromoteSavedModel,
+  onImportBlueprint,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [thumbnails, setThumbnails] = useState<Record<string, string>>({});
+  const importInputRef = useRef<HTMLInputElement | null>(null);
 
   // Generate or load 3D model thumbnails for each example card
   useEffect(() => {
@@ -175,7 +148,7 @@ export const StartPage: React.FC<StartPageProps> = ({
         {/* Prompt Bar */}
         <form 
           onSubmit={handleCustomPromptSubmit}
-          className="w-full max-w-2xl mb-12"
+          className="w-full max-w-2xl mb-4"
         >
           <div className="relative flex items-center bg-white border border-stone-300 hover:border-stone-400 focus-within:border-stone-900 focus-within:ring-2 focus-within:ring-stone-900/15 rounded-lg shadow-sm transition-all duration-150">
             <input
@@ -193,6 +166,114 @@ export const StartPage: React.FC<StartPageProps> = ({
             </button>
           </div>
         </form>
+
+        {/* Import Blueprint Action */}
+        {onImportBlueprint && (
+          <div className="mb-10 flex items-center justify-center">
+            <input
+              ref={importInputRef}
+              type="file"
+              accept=".txt,.js,.wood,.json"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                  onImportBlueprint(file);
+                  e.target.value = '';
+                }
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => importInputRef.current?.click()}
+              className="inline-flex items-center space-x-1.5 px-3 py-1.5 text-xs text-stone-600 hover:text-stone-900 bg-white/80 hover:bg-white border border-stone-200 hover:border-stone-400 rounded-md transition-all cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5 text-stone-500" />
+              <span>Import Blueprint (.txt)</span>
+            </button>
+          </div>
+        )}
+
+        {/* Saved Pieces Grid (when user has saved custom models) */}
+        {savedModels.length > 0 && onSelectSavedModel && (
+          <div className="w-full mb-12">
+            <div className="w-full flex items-baseline justify-between pb-3 mb-6 border-b border-stone-300/80">
+              <h2 className="font-serif text-xl sm:text-2xl font-normal text-stone-900 tracking-tight">
+                Saved Pieces
+              </h2>
+              <span className="text-[11px] font-mono text-stone-400 uppercase tracking-wider">
+                {savedModels.length} Saved
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full text-left">
+              {savedModels.map((entry) => (
+                <div
+                  key={entry.id}
+                  onClick={() => onSelectSavedModel(entry)}
+                  className="group bg-white border border-stone-200 hover:border-stone-900 p-6 rounded-lg transition-all duration-200 cursor-pointer flex flex-col justify-between hover:shadow-md active:scale-[0.99] relative"
+                >
+                  <div>
+                    <div className="w-full h-52 bg-[#f5f4ef] rounded-md overflow-hidden mb-5 border border-stone-200/70 flex items-center justify-center relative group-hover:border-stone-400 transition-colors">
+                      {entry.thumbnailDataUrl ? (
+                        <img
+                          src={entry.thumbnailDataUrl}
+                          alt={entry.name}
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center justify-center text-stone-400 space-y-1.5">
+                          <Box className="w-6 h-6 opacity-50 text-stone-500" />
+                          <span className="text-[10px] font-mono uppercase tracking-widest text-stone-400">
+                            {entry.spec.parts.length} Parts
+                          </span>
+                        </div>
+                      )}
+                      {import.meta.env.DEV && onPromoteSavedModel && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onPromoteSavedModel(entry);
+                          }}
+                          title="Promote to Example (localhost dev only)"
+                          aria-label={`Promote ${entry.name} to Example`}
+                          className="absolute top-2.5 left-2.5 flex items-center space-x-1 px-2 py-1 bg-amber-50/95 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-md text-[10px] font-medium opacity-0 group-hover:opacity-100 transition-all cursor-pointer shadow-xs"
+                        >
+                          <ArrowUpCircle className="w-3.5 h-3.5 text-amber-700" />
+                          <span>Promote to Example</span>
+                        </button>
+                      )}
+                      {onDeleteSavedModel && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteSavedModel(entry.id);
+                          }}
+                          title="Delete saved piece"
+                          aria-label={`Delete ${entry.name}`}
+                          className="absolute top-2.5 right-2.5 p-1.5 bg-white/90 hover:bg-red-50 text-stone-400 hover:text-red-600 border border-stone-200 hover:border-red-200 rounded-md opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="mb-2 text-[10px] font-mono tracking-widest uppercase text-stone-500 font-medium">
+                      Saved · {new Date(entry.updatedAt).toLocaleDateString()}
+                    </div>
+
+                    <h3 className="font-serif text-2xl text-stone-900 group-hover:text-amber-950 transition-colors flex items-center justify-between">
+                      <span className="truncate pr-2">{entry.name}</span>
+                      <ArrowUpRight className="w-4 h-4 flex-shrink-0 text-stone-400 group-hover:text-stone-900 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                    </h3>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Section Header */}
         <div className="w-full flex items-baseline justify-between pb-3 mb-6 border-b border-stone-300/80">

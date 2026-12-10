@@ -1,0 +1,326 @@
+{
+  "name": "Modern Open-Tunnel Side Table",
+  "units": "in",
+  "material": [
+    {
+      "name": "hardwood",
+      "thickness": 0.75
+    }
+  ],
+  "parts": [
+    {
+      "id": "base_stand_front_left_leg",
+      "name": "Front Left Leg",
+      "subassembly": "Base Stand",
+      "origin": [
+        1,
+        1,
+        0
+      ],
+      "size": [
+        1.75,
+        1.75,
+        4.5
+      ],
+      "shape": "box",
+      "grain": "z",
+      "species": "maple",
+      "taper": 0.65,
+      "taperEnd": "bottom"
+    },
+    {
+      "id": "base_stand_front_right_leg",
+      "name": "Front Right Leg",
+      "subassembly": "Base Stand",
+      "origin": [
+        13.25,
+        1,
+        0
+      ],
+      "size": [
+        1.75,
+        1.75,
+        4.5
+      ],
+      "shape": "box",
+      "grain": "z",
+      "species": "maple",
+      "taper": 0.65,
+      "taperEnd": "bottom"
+    },
+    {
+      "id": "base_stand_rear_left_leg",
+      "name": "Rear Left Leg",
+      "subassembly": "Base Stand",
+      "origin": [
+        1,
+        15.25,
+        0
+      ],
+      "size": [
+        1.75,
+        1.75,
+        4.5
+      ],
+      "shape": "box",
+      "grain": "z",
+      "species": "maple",
+      "taper": 0.65,
+      "taperEnd": "bottom"
+    },
+    {
+      "id": "base_stand_rear_right_leg",
+      "name": "Rear Right Leg",
+      "subassembly": "Base Stand",
+      "origin": [
+        13.25,
+        15.25,
+        0
+      ],
+      "size": [
+        1.75,
+        1.75,
+        4.5
+      ],
+      "shape": "box",
+      "grain": "z",
+      "species": "maple",
+      "taper": 0.65,
+      "taperEnd": "bottom"
+    },
+    {
+      "id": "base_plate_inset_maple_base_plate",
+      "name": "Inset Maple Base Plate",
+      "subassembly": "Base Plate",
+      "origin": [
+        1,
+        1,
+        4.5
+      ],
+      "size": [
+        14,
+        16,
+        0.75
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "carcase_left_side_panel",
+      "name": "Left Side Panel",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        0,
+        5.25
+      ],
+      "size": [
+        0.75,
+        18,
+        18
+      ],
+      "shape": "box",
+      "species": "paint_white"
+    },
+    {
+      "id": "carcase_right_side_panel",
+      "name": "Right Side Panel",
+      "subassembly": "Carcase",
+      "origin": [
+        15.25,
+        0,
+        5.25
+      ],
+      "size": [
+        0.75,
+        18,
+        18
+      ],
+      "shape": "box",
+      "species": "paint_white"
+    },
+    {
+      "id": "carcase_carcase_bottom",
+      "name": "Carcase Bottom",
+      "subassembly": "Carcase",
+      "origin": [
+        0.75,
+        0,
+        5.25
+      ],
+      "size": [
+        14.5,
+        18,
+        0.75
+      ],
+      "shape": "box",
+      "species": "paint_white"
+    },
+    {
+      "id": "carcase_fixed_shelf",
+      "name": "Fixed Shelf",
+      "subassembly": "Carcase",
+      "origin": [
+        0.75,
+        0,
+        11.25
+      ],
+      "size": [
+        14.5,
+        18,
+        0.75
+      ],
+      "shape": "box",
+      "species": "paint_white"
+    },
+    {
+      "id": "carcase_top_panel",
+      "name": "Top Panel",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        0,
+        23.25
+      ],
+      "size": [
+        16,
+        18,
+        0.75
+      ],
+      "shape": "box",
+      "species": "paint_white"
+    },
+    {
+      "id": "carcase_drawer_enclosure_back",
+      "name": "Drawer Enclosure Back",
+      "subassembly": "Carcase",
+      "origin": [
+        0.75,
+        17.25,
+        6
+      ],
+      "size": [
+        14.5,
+        0.75,
+        5.25
+      ],
+      "shape": "box",
+      "species": "paint_white"
+    },
+    {
+      "id": "drawer_solid_drawer_front",
+      "name": "Solid Drawer Front",
+      "subassembly": "Drawer",
+      "origin": [
+        0.8125,
+        0,
+        6.0625
+      ],
+      "size": [
+        14.375,
+        0.75,
+        5.125
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "drawer_drawer_left_side",
+      "name": "Drawer Left Side",
+      "subassembly": "Drawer",
+      "origin": [
+        1.3125,
+        0.75,
+        6.25
+      ],
+      "size": [
+        0.5,
+        16.5,
+        4.25
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "drawer_drawer_right_side",
+      "name": "Drawer Right Side",
+      "subassembly": "Drawer",
+      "origin": [
+        14.1875,
+        0.75,
+        6.25
+      ],
+      "size": [
+        0.5,
+        16.5,
+        4.25
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "drawer_drawer_sub_front",
+      "name": "Drawer Sub Front",
+      "subassembly": "Drawer",
+      "origin": [
+        1.8125,
+        0.75,
+        6.25
+      ],
+      "size": [
+        12.375,
+        0.5,
+        4.25
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "drawer_drawer_back",
+      "name": "Drawer Back",
+      "subassembly": "Drawer",
+      "origin": [
+        1.8125,
+        16.75,
+        6.25
+      ],
+      "size": [
+        12.375,
+        0.5,
+        4.25
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "drawer_drawer_bottom",
+      "name": "Drawer Bottom",
+      "subassembly": "Drawer",
+      "origin": [
+        1.8125,
+        1.25,
+        6.625
+      ],
+      "size": [
+        12.375,
+        15.5,
+        0.25
+      ],
+      "shape": "box",
+      "kind": "sheet"
+    },
+    {
+      "id": "drawer_maple_drawer_pull",
+      "name": "Maple Drawer Pull",
+      "subassembly": "Drawer",
+      "origin": [
+        5.75,
+        -0.625,
+        8.3125
+      ],
+      "size": [
+        4.5,
+        0.625,
+        0.625
+      ],
+      "shape": "box",
+      "species": "maple"
+    }
+  ]
+}

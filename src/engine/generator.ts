@@ -108,19 +108,43 @@ export function generateFurnitureGeometry(
       // 3. Standard vertical cylinder (round tabletop, turned leg, vertical post)
       else {
         const radius = Math.min(sx, sy) / 2;
-        const isVerticalLeg = sz > sx * 1.5;
-        const taperCfg = resolveTaperConfig(part.taper, Math.min(sx, sy), part.taperEnd);
-        const radiusTop = isVerticalLeg
-          ? (taperCfg.hasTaper && taperCfg.end === 'top' ? radius * taperCfg.ratio : radius)
-          : radius * taper;
-        const radiusBottom = isVerticalLeg
-          ? (taperCfg.hasTaper && taperCfg.end === 'bottom' ? radius * taperCfg.ratio : radius)
-          : radius;
-        geometry = new THREE.CylinderGeometry(radiusTop, radiusBottom, dimHeight, 36);
+        const rawChamfer = typeof part.chamfer === 'number' ? part.chamfer : Array.isArray(part.chamfer) ? part.chamfer[0] : 0;
+        if (rawChamfer > 0.001 && !part.taper) {
+          const edge = part.chamferEdge || 'top';
+          const maxVert = edge === 'both' ? dimHeight * 0.45 : dimHeight * 0.85;
+          const c = Math.max(0.02, Math.min(rawChamfer, radius * 0.45, maxVert));
+          const halfH = dimHeight / 2;
+          const pts: THREE.Vector2[] = [new THREE.Vector2(0, -halfH)];
+          if (edge === 'bottom' || edge === 'both') {
+            pts.push(new THREE.Vector2(radius - c, -halfH));
+            pts.push(new THREE.Vector2(radius, -halfH + c));
+          } else {
+            pts.push(new THREE.Vector2(radius, -halfH));
+          }
+          if (edge === 'top' || edge === 'both') {
+            pts.push(new THREE.Vector2(radius, halfH - c));
+            pts.push(new THREE.Vector2(radius - c, halfH));
+          } else {
+            pts.push(new THREE.Vector2(radius, halfH));
+          }
+          pts.push(new THREE.Vector2(0, halfH));
+          geometry = new THREE.LatheGeometry(pts, 48);
+        } else {
+          const isVerticalLeg = sz > sx * 1.5;
+          const taperCfg = resolveTaperConfig(part.taper, Math.min(sx, sy), part.taperEnd);
+          const radiusTop = isVerticalLeg
+            ? (taperCfg.hasTaper && taperCfg.end === 'top' ? radius * taperCfg.ratio : radius)
+            : radius * taper;
+          const radiusBottom = isVerticalLeg
+            ? (taperCfg.hasTaper && taperCfg.end === 'bottom' ? radius * taperCfg.ratio : radius)
+            : radius;
+          geometry = new THREE.CylinderGeometry(radiusTop, radiusBottom, dimHeight, 36);
+        }
       }
       applyWoodUVs(geometry);
     } else if (part.shape === 'profile' || part.segments) {
-      geometry = createProfileOrSegmentsGeometry(part, sz);
+      const extrudeDepth = part.extrudeAxis === 'x' ? sx : part.extrudeAxis === 'y' ? sy : sz;
+      geometry = createProfileOrSegmentsGeometry(part, extrudeDepth);
     } else if (
       part._customPolygon ||
       part.shape === 'rounded' ||
@@ -205,7 +229,7 @@ export function generateFurnitureGeometry(
     // Precompute / cache edge outline geometry
     let edgesGeometry: THREE.BufferGeometry | undefined;
     if (!isHardware) {
-      const isChamfered = part.shape === 'chamfer';
+      const isChamfered = part.shape === 'chamfer' || (part.shape === 'cylinder' && Boolean(part.chamfer));
       const hasCustomFeatures =
         Boolean(part._customPolygon) ||
         isChamfered ||
@@ -247,7 +271,8 @@ export function generateFurnitureGeometry(
       transparent,
       metalness,
       roughness,
-      species: primarySpecies,
+      species: part.species || primarySpecies,
+      hasCustomSpecies: Boolean(part.species),
       isPlywood
     });
   });

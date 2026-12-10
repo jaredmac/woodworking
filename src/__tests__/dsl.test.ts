@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluateWoodworkingScript, specToScript } from '../engine/dsl';
 import { parseScriptEnvelope } from '../agent/geminiAgent';
+import { listSavedModels, saveModelToLibrary, deleteSavedModel } from '../utils/savedModels';
 import { validateFurnitureSpec } from '../engine/validator';
 import { generateCutList } from '../engine/cutlist';
 import { generateFurnitureGeometry as generate3DModel } from '../engine/generator';
@@ -232,4 +233,134 @@ board("Leg 1", [1.5, 1.5, 23], [1, 1, 0]);
   const spec = evaluateWoodworkingScript(parsed.script);
   assert.equal(spec.name, 'Side Table');
   assert.equal(spec.parts.length, 2);
+});
+
+test('savedModels saves, updates, lists, and deletes custom models in localStorage', () => {
+  const store = new Map<string, string>();
+  (globalThis as any).window = {
+    localStorage: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => store.set(k, v),
+      removeItem: (k: string) => store.delete(k)
+    }
+  };
+
+  try {
+    const spec = evaluateWoodworkingScript(`
+      project("Custom Bench", "in");
+      board("Seat", [48, 14, 1.5], [0, 0, 16.5]);
+      board("Leg L", [1.5, 14, 16.5], [2, 0, 0]);
+      board("Leg R", [1.5, 14, 16.5], [44.5, 0, 0]);
+    `);
+
+    const saved = saveModelToLibrary({
+      name: 'Custom Bench',
+      spec,
+      species: 'walnut',
+      craftsmanNote: 'Walnut entryway bench'
+    });
+
+    assert.equal(listSavedModels().length, 1);
+    assert.equal(listSavedModels()[0].id, saved.id);
+    assert.ok(listSavedModels()[0].spec.sourceScript?.includes('Custom Bench'));
+
+    const updated = saveModelToLibrary({
+      id: saved.id,
+      name: 'Renamed Bench',
+      spec,
+      species: 'white_oak',
+      craftsmanNote: 'Updated to white oak'
+    });
+    assert.equal(updated.id, saved.id);
+    assert.equal(listSavedModels().length, 1);
+    assert.equal(listSavedModels()[0].name, 'Renamed Bench');
+
+    deleteSavedModel(saved.id);
+    assert.equal(listSavedModels().length, 0);
+  } finally {
+    delete (globalThis as any).window;
+  }
+});
+
+test('chamfered cylinder tabletop stays round with top, bottom, and both bevels', () => {
+  const spec = evaluateWoodworkingScript(`
+    project("Round Table with Chamfered Top");
+    cylinder("Round Top", [42, 42, 1.25], [0, 0, 28.75], { chamfer: 0.375, chamferEdge: "bottom" });
+    cylinder("Pedestal", [6, 6, 28.75], [18, 18, 0]);
+  `);
+
+  const topPart = spec.parts[0];
+  assert.equal(topPart.shape, 'cylinder');
+  assert.equal(topPart.chamfer, 0.375);
+  assert.equal(topPart.chamferEdge, 'bottom');
+
+  const model3d = generate3DModel(spec, 'cherry');
+  const topMesh = model3d.parts[0];
+  assert.ok(topMesh.geometry.attributes.position.count > 100);
+  // Check bounding box remains circular (~42" x 42" in X/Z)
+  topMesh.geometry.computeBoundingBox();
+  const bb = topMesh.geometry.boundingBox!;
+  assert.ok(Math.abs((bb.max.x - bb.min.x) - 42) < 0.25);
+  assert.ok(Math.abs((bb.max.z - bb.min.z) - 42) < 0.25);
+});
+
+test('polygon supports vertical open triangles via extrudeAxis x/y and cutouts', () => {
+  const spec = evaluateWoodworkingScript(`
+    project("Breakfast Table with Intersecting Open Triangles");
+    cylinder("Round Top", [42, 42, 1.25], [0, 0, 28.75]);
+    polygon("Open Triangle X-Z", [[7, 0], [35, 0], [21, 28.75]], 20.25, 1.5, {
+      extrudeAxis: "y",
+      cutouts: [[[10.5, 2], [31.5, 2], [21, 24]]]
+    });
+    polygon("Open Triangle Y-Z", [[7, 0], [35, 0], [21, 28.75]], 20.25, 1.5, {
+      extrudeAxis: "x",
+      cutouts: [[[10.5, 2], [31.5, 2], [21, 24]]]
+    });
+  `);
+
+  assert.equal(spec.parts.length, 3);
+  const triY = spec.parts[1];
+  const triX = spec.parts[2];
+  assert.deepEqual(triY.size, [28, 1.5, 28.75]);
+  assert.deepEqual(triX.size, [1.5, 28, 28.75]);
+  assert.equal(triY.holes?.[0]?.shape, 'polygon');
+
+  const model3d = generate3DModel(spec, 'cherry');
+  assert.equal(model3d.parts.length, 3);
+  assert.ok(model3d.parts[1].geometry.attributes.position.count > 20);
+  assert.ok(model3d.parts[2].geometry.attributes.position.count > 20);
+
+  const rt = evaluateWoodworkingScript(specToScript({ ...spec, sourceScript: undefined }));
+  assert.deepEqual(rt.parts[1].size, triY.size);
+  assert.deepEqual(rt.parts[2].size, triX.size);
+  assert.equal(rt.parts[1].holes?.[0]?.shape, 'polygon');
+});
+
+test('per-part species overrides work in DSL, cut list, 3D geometry, and script round-trip', () => {
+  const spec = evaluateWoodworkingScript(`
+    project("Two-Tone Nightstand");
+    board("Carcase Side", [1, 16, 24], [0, 0, 4]);
+    board("Drawer Front", [18, 0.75, 7], [1, 0, 18], { species: "maple" });
+    board("Leg FL", [1.5, 1.5, 4], [0, 0, 0], { species: "maple" });
+  `);
+
+  assert.equal(spec.parts[0].species, undefined);
+  assert.equal(spec.parts[1].species, 'maple');
+  assert.equal(spec.parts[2].species, 'maple');
+
+  const cutlist = generateCutList(spec, 'paint_white');
+  const carcaseRow = cutlist.plywoodParts.find(p => p.name === 'Carcase Side');
+  const drawerRow = cutlist.hardwoodParts.find(p => p.name === 'Drawer Front');
+  assert.ok(carcaseRow);
+  assert.ok(drawerRow);
+  assert.equal(carcaseRow.material, 'Painted Plywood (White)');
+  assert.equal(drawerRow.material, 'Solid Maple');
+
+  const model3d = generate3DModel(spec, 'paint_white');
+  assert.equal(model3d.parts[0].species, 'paint_white');
+  assert.equal(model3d.parts[1].species, 'maple');
+  assert.equal(model3d.parts[1].hasCustomSpecies, true);
+
+  const rt = evaluateWoodworkingScript(specToScript({ ...spec, sourceScript: undefined }));
+  assert.equal(rt.parts[1].species, 'maple');
 });

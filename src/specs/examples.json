@@ -1,0 +1,51 @@
+[
+  {
+    "id": "credenza",
+    "specId": "credenza",
+    "title": "Mid-Century Credenza",
+    "category": "Storage",
+    "defaultSpecies": "walnut"
+  },
+  {
+    "id": "table",
+    "specId": "table",
+    "title": "Trestle Table",
+    "category": "Tables",
+    "defaultSpecies": "white_oak"
+  },
+  {
+    "id": "bookshelf",
+    "specId": "bookshelf",
+    "title": "Bookshelf",
+    "category": "Shelving",
+    "defaultSpecies": "white_oak"
+  },
+  {
+    "id": "chair",
+    "specId": "chair",
+    "title": "Dining Chair",
+    "category": "Seating",
+    "defaultSpecies": "white_oak"
+  },
+  {
+    "id": "round-table",
+    "specId": "round_table",
+    "title": "Pedestal Breakfast Table",
+    "category": "Tables",
+    "defaultSpecies": "cherry"
+  },
+  {
+    "id": "corner-shelf",
+    "specId": "corner_shelf",
+    "title": "Dual-Wing Corner Shelf",
+    "category": "Shelving",
+    "defaultSpecies": "maple"
+  },
+  {
+    "id": "modern-open-tunnel-side-table",
+    "specId": "modern_open_tunnel_side_table",
+    "title": "Modern Open-Tunnel Side Table",
+    "category": "Custom",
+    "defaultSpecies": "white_oak"
+  }
+]

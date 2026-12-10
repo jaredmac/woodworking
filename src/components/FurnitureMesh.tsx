@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import { PartMeshDef } from '../engine/generator';
 import { WoodSpecies } from '../types/furniture';
+import { getWoodSpecies } from '../types/woodSpecies';
 import { createWoodTexture } from '../engine/materials';
 
 interface FurnitureMeshProps {
@@ -9,7 +10,8 @@ interface FurnitureMeshProps {
   explodeFactor: number;
   wireframe: boolean;
   selectedPartId: string | null;
-  onSelectPart: (id: string | null) => void;
+  selectedPartIds?: string[];
+  onSelectPart: (id: string | null, additive?: boolean) => void;
   primarySpecies: WoodSpecies;
   rotation?: number;
 }
@@ -19,25 +21,42 @@ export const FurnitureMesh: React.FC<FurnitureMeshProps> = ({
   parts,
   wireframe,
   selectedPartId,
+  selectedPartIds,
   onSelectPart,
   primarySpecies,
   rotation = 0,
 }) => {
-  // Wood texture maps
-  const textureData = useMemo(() => {
-    return createWoodTexture(primarySpecies);
-  }, [primarySpecies]);
+  // Memoize wood & paint texture maps for primarySpecies + any per-part species overrides
+  const textureMap = useMemo(() => {
+    const map = new Map<WoodSpecies, ReturnType<typeof createWoodTexture>>();
+    const allSpecies = new Set<WoodSpecies>([primarySpecies]);
+    for (const p of parts) {
+      if (p.species) allSpecies.add(p.species);
+    }
+    for (const sp of allSpecies) {
+      map.set(sp, createWoodTexture(sp));
+    }
+    return map;
+  }, [primarySpecies, parts]);
+
+  const activeSelectedSet = useMemo(() => {
+    if (selectedPartIds && selectedPartIds.length > 0) return new Set(selectedPartIds);
+    return selectedPartId ? new Set([selectedPartId]) : new Set<string>();
+  }, [selectedPartId, selectedPartIds]);
 
   const rotRad = (rotation * Math.PI) / 180;
 
   return (
     <group rotation={[0, rotRad, 0]}>
       {parts.map((part) => {
-        const isSelected = selectedPartId === part.id;
+        const isSelected = activeSelectedSet.has(part.id);
+        const effectiveSpecies = part.species || primarySpecies;
+        const speciesDef = getWoodSpecies(effectiveSpecies);
+        const textureData = textureMap.get(effectiveSpecies) || textureMap.get(primarySpecies)!;
         const activeDiffuse = part.isPlywood ? textureData.plywoodDiffuse : textureData.diffuse;
         const activeBump = part.isPlywood ? textureData.plywoodBump : textureData.bump;
         const activeRoughness = part.isPlywood ? textureData.plywoodRoughness : textureData.roughness;
-        const activeBumpScale = part.isPlywood ? 0.0012 : 0.0028;
+        const activeBumpScale = speciesDef.isPainted ? 0.0003 : (part.isPlywood ? 0.0012 : 0.0028);
 
         // The base mesh node
         let node = (
@@ -48,7 +67,7 @@ export const FurnitureMesh: React.FC<FurnitureMeshProps> = ({
               receiveShadow
               onClick={(e) => {
                 e.stopPropagation();
-                onSelectPart(isSelected ? null : part.id);
+                onSelectPart(part.id, e.shiftKey);
               }}
             >
               {part.isHardware ? (
@@ -66,7 +85,7 @@ export const FurnitureMesh: React.FC<FurnitureMeshProps> = ({
                   bumpMap={activeBump}
                   bumpScale={activeBumpScale}
                   roughnessMap={activeRoughness}
-                  roughness={part.isPlywood ? 0.55 : 0.65}
+                  roughness={speciesDef.isPainted ? speciesDef.textureProfile.baseRoughness : (part.isPlywood ? 0.55 : 0.65)}
                   metalness={0.02}
                   wireframe={wireframe}
                   color={isSelected ? '#fde047' : '#ffffff'}

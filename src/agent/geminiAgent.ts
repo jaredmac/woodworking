@@ -1,5 +1,5 @@
 ﻿import { FurnitureSpec, WoodSpecies, PartDef } from '../types/furniture';
-import { getPrimaryWoodSpecies } from '../types/woodSpecies';
+import { getPrimaryWoodSpecies, getPrimaryPaintFinishes, getWoodSpecies } from '../types/woodSpecies';
 import { cleanWoodworkingScript, evaluateWoodworkingScript, specToScript } from '../engine/dsl';
 import { validateFurnitureSpec } from '../engine/validator';
 import { cleanAndParseJSON, validateAndSanitizeSpec } from './specSanitizer';
@@ -475,9 +475,10 @@ WOODWORKING SCRIPT DSL (Full JavaScript — write helper functions, variables, a
     - rotate: { axis: "x" | "y" | "z", deg: number, pivot: [x, y, z] } (around "z", +deg rotates +x toward +y in plan view)
     - grain: "x" | "y" | "z" (optional; defaults to longest board axis)
     - kind: "wood" | "sheet" | "hardware" (optional)
+    - species: "${[...getPrimaryWoodSpecies(), ...getPrimaryPaintFinishes()].map(s => s.id).join(' | ')}" (optional per-part wood or paint finish override when only specific parts differ from the piece's main species!)
     - material: string (optional, e.g. "3/4 plywood", "brass")
-- cylinder(name, [sx, sy, sz], [x, y, z], opts?) // auto-orients along longest dimension (dowels, perches, round legs, round tops)
-- polygon(name, [[x1, y1], [x2, y2], ...], z, height, opts?) // custom 2D plan-view polygon extruded from z to z+height (trapezoids, triangles, octagons, mitered corner braces, notched panels)
+- cylinder(name, [sx, sy, sz], [x, y, z], opts?) // auto-orients along longest dimension (dowels, perches, round legs, round tops; supports chamfer + chamferEdge too — keep shape "cylinder" when chamfering a round top!)
+- polygon(name, [[u1, v1], [u2, v2], ...], start, thickness, opts?) // custom 2D polygon extruded along "z" (default, [x,y] from z), "y" (front elevation [x,z] from y), or "x" (side elevation [y,z] from x). Supports \`extrudeAxis: "x"|"y"|"z"\` AND \`cutouts: [[[cu1, cv1], ...]]\` for open triangles, A-frames, hollow brackets, trapezoids, and octagons!
 
 STRUCTURAL STANDARDS:
 1. Build complete, physically real woodworking assemblies—never hollow facades or floating parts.
@@ -494,7 +495,7 @@ OUTPUT FORMAT (Use these exact section markers — write raw, unescaped JavaScri
 project("...", "in");
 ...
 ===META===
-{"species": "${getPrimaryWoodSpecies().map(s => s.id).join(' | ')}", "craftsmanNote": "Clear, authentic craftsman explanation of what was built or changed, joinery choices, and wood dimensions.", "suggestedFollowUps": ["3 or 4 practical next refinement steps the user could say"]}`;
+{"species": "${[...getPrimaryWoodSpecies(), ...getPrimaryPaintFinishes()].map(s => s.id).join(' | ')}", "craftsmanNote": "Clear, authentic craftsman explanation of what was built or changed, joinery choices, and wood dimensions.", "suggestedFollowUps": ["3 or 4 practical next refinement steps the user could say"]}`;
 
 /**
  * Parses either the delimited ===BLUEPRINT=== / ===SCRIPT=== / ===META=== format
@@ -809,30 +810,6 @@ export async function refineFurnitureModel(
   }
 
   try {
-    // Fast deterministic path for pure chamfer / leg-taper feature edits
-    const chamferIntent = detectChamferIntent(refinementPrompt, currentSpec.parts);
-    const taperIntent = detectTaperIntent(refinementPrompt, currentSpec.parts);
-    if ((chamferIntent.kind !== 'none' || taperIntent.kind !== 'none') && !isStructuralChange(refinementPrompt)) {
-      const workingSpec: FurnitureSpec = {
-        ...currentSpec,
-        parts: JSON.parse(JSON.stringify(currentSpec.parts)) as PartDef[]
-      };
-      const notes = [
-        applyChamferIntent(workingSpec.parts, chamferIntent).note,
-        applyTaperIntent(workingSpec.parts, taperIntent).note
-      ].filter(Boolean);
-      delete workingSpec.sourceScript;
-      workingSpec.sourceScript = specToScript(workingSpec);
-
-      return {
-        spec: workingSpec,
-        species: currentSpecies,
-        craftsmanNote: notes.join(' ') || `Refined the piece according to: "${refinementPrompt}".`,
-        suggestedFollowUps: ["Make it 6 inches wider", "Add a lower shelf", "Change wood to Walnut", "Remove chamfer"],
-        isAIGenerated: true
-      };
-    }
-
     const currentScript = specToScript(currentSpec);
     const userPrompt = `CURRENT WOODWORKING SCRIPT:
 ${currentScript}
@@ -1024,4 +1001,160 @@ export function extractSpecFromParsed(
       ? parsed.suggestedFollowUps
       : (Array.isArray(parsed.suggestions) ? parsed.suggestions : undefined)
   };
+}
+
+/**
+ * Discovers Gemini image-generation models ("Nano Banana") authorized for the current credentials.
+ */
+async function getImageGenerationModels(auth: GeminiAuth): Promise<string[]> {
+  const priorityImageModels = [
+    'gemini-nano-banana-3',
+    'gemini-3.1-flash-image',
+    'gemini-3.1-flash-image-preview',
+    'gemini-3-pro-image-preview',
+    'gemini-2.5-flash-image'
+  ];
+
+  const discovered: string[] = [];
+  try {
+    const res = await fetchModelsResponse(auth);
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.models)) {
+        for (const m of data.models) {
+          const id = String(m?.name || '').replace(/^models\//, '');
+          const methods = Array.isArray(m?.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+          if (
+            id &&
+            methods.includes('generateContent') &&
+            (id.toLowerCase().includes('image') || id.toLowerCase().includes('nano-banana')) &&
+            !unavailableModels.has(id)
+          ) {
+            discovered.push(id);
+          }
+        }
+      }
+    }
+  } catch (_) {}
+
+  if (discovered.length > 0) {
+    console.log('[Nano Banana] Discovered image models:', discovered);
+    const prioritized = [
+      ...priorityImageModels.filter(m => discovered.includes(m)),
+      ...discovered.filter(m => !priorityImageModels.includes(m))
+    ];
+    return Array.from(new Set(prioritized)).slice(0, 5);
+  }
+
+  return priorityImageModels.filter(m => !unavailableModels.has(m));
+}
+
+/**
+ * Uses Gemini native image generation ("Nano Banana") to render the current 3D furniture snapshot
+ * into a photorealistic interior photograph with white walls, matte oak floor, baseboards, and a window.
+ */
+export async function generatePhotorealisticRoomRender(
+  canvasDataUrl: string,
+  modelName: string,
+  species: WoodSpecies
+): Promise<{ imageUrl: string; modelUsed: string }> {
+  const auth = resolveAuth();
+  if (!auth) {
+    throw new Error('Gemini API key is not configured. Please connect your API key or studio passcode to generate a photorealistic render.');
+  }
+
+  const base64Png = canvasDataUrl.replace(/^data:image\/\w+;base64,/, '');
+  if (!base64Png) {
+    throw new Error('Could not capture 3D viewport image.');
+  }
+
+  const speciesInfo = getWoodSpecies(species);
+  const speciesLabel = speciesInfo
+    ? (speciesInfo.isPainted ? `painted in a smooth ${speciesInfo.getShortName()} satin finish` : `crafted from ${speciesInfo.getShortName()}`)
+    : `crafted from ${species}`;
+
+  const prompt = `Create a photorealistic architectural interior photograph featuring the EXACT wooden furniture piece shown in the attached 3D studio screenshot ("${modelName}", ${speciesLabel}).
+Preserve the exact furniture design, proportions, joinery, wood color, and camera angle—do not add, remove, or alter any structural part of the piece.
+Place the piece naturally on a matte wide-plank white oak hardwood floor inside a bright, refined room with crisp matte white painted plaster walls, clean white architectural baseboards, and a sunlit window on the side wall casting soft natural daylight and realistic shadows across the furniture and oak floor.
+Shot on a 35mm full-frame DSLR camera, natural interior daylight, authentic wood grain texture, zero text or dimension overlays.`;
+
+  const candidates = await getImageGenerationModels(auth);
+  const attemptErrors: string[] = [];
+
+  for (const model of candidates) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => {
+      try {
+        controller.abort(new Error(`Timeout waiting for ${model}`));
+      } catch (_) {
+        controller.abort();
+      }
+    }, 60000);
+
+    try {
+      const payload = {
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              { inlineData: { mimeType: 'image/png', data: base64Png } },
+              { text: prompt }
+            ]
+          }
+        ],
+        generationConfig: {
+          responseModalities: ['IMAGE', 'TEXT']
+        }
+      };
+
+      const res = await postGenerateContent(model, payload, auth, controller.signal);
+      clearTimeout(timeoutId);
+
+      if (!res.ok) {
+        const errBody = await res.text();
+        let msg = errBody;
+        try {
+          msg = JSON.parse(errBody)?.error?.message || errBody;
+        } catch (_) {}
+        if (res.status === 401) {
+          throw new Error(msg || 'Invalid studio passcode.');
+        }
+        if (res.status === 404 || /not found|no longer available/i.test(msg)) {
+          unavailableModels.add(model);
+        }
+        attemptErrors.push(`${model} (${res.status}): ${msg}`);
+        continue;
+      }
+
+      const data = await res.json();
+      const parts: any[] = data?.candidates?.[0]?.content?.parts || [];
+      const imagePart = parts.find(
+        (p: any) => p?.inlineData?.data && String(p.inlineData.mimeType || '').startsWith('image/')
+      );
+
+      if (!imagePart) {
+        attemptErrors.push(`${model}: no image returned`);
+        continue;
+      }
+
+      const mimeType = imagePart.inlineData.mimeType || 'image/png';
+      return {
+        imageUrl: `data:${mimeType};base64,${imagePart.inlineData.data}`,
+        modelUsed: model
+      };
+    } catch (err: any) {
+      clearTimeout(timeoutId);
+      if (err?.name === 'AbortError' || controller.signal.aborted) {
+        attemptErrors.push(`${model}: timed out`);
+        continue;
+      }
+      attemptErrors.push(`${model}: ${err?.message || String(err)}`);
+    }
+  }
+
+  throw new Error(
+    attemptErrors.length > 0
+      ? attemptErrors.join(' | ')
+      : 'No Nano Banana image generation models are available for this API key or Studio Proxy.'
+  );
 }

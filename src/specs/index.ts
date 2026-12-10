@@ -1,27 +1,26 @@
-import tableSpec from './table.json';
-import bookshelfSpec from './bookshelf.json';
-import chairSpec from './chair.json';
-import roundTableSpec from './round_table.json';
-import credenzaSpec from './credenza.json';
-import cornerShelfSpec from './corner_shelf.json';
+import spec_0 from './credenza.json';
+import spec_1 from './table.json';
+import spec_2 from './bookshelf.json';
+import spec_3 from './chair.json';
+import spec_4 from './round_table.json';
+import spec_5 from './corner_shelf.json';
+import spec_6 from './modern_open_tunnel_side_table.json';
+import examplesList from './examples.json';
 import { FurnitureSpec } from '../types/furniture';
 
 /** Map of built-in starter furniture specifications keyed by template id. */
 export const BUILTIN_SPECS: Record<string, FurnitureSpec> = {
-  'credenza': credenzaSpec as unknown as FurnitureSpec,
-  'table': tableSpec as unknown as FurnitureSpec,
-  'bookshelf': bookshelfSpec as unknown as FurnitureSpec,
-  'chair': chairSpec as unknown as FurnitureSpec,
-  'round_table': roundTableSpec as unknown as FurnitureSpec,
-  'corner_shelf': cornerShelfSpec as unknown as FurnitureSpec,
+  'credenza': spec_0 as unknown as FurnitureSpec,
+  'table': spec_1 as unknown as FurnitureSpec,
+  'bookshelf': spec_2 as unknown as FurnitureSpec,
+  'chair': spec_3 as unknown as FurnitureSpec,
+  'round_table': spec_4 as unknown as FurnitureSpec,
+  'corner_shelf': spec_5 as unknown as FurnitureSpec,
+  'modern_open_tunnel_side_table': spec_6 as unknown as FurnitureSpec,
 };
 
 /** Ordered list of built-in starter templates shown in the UI. */
-export const SPEC_LIST = [
-  { id: 'credenza', name: 'Credenza' },
-  { id: 'table', name: 'Dining Table' },
-  { id: 'bookshelf', name: 'Bookshelf' },
-  { id: 'chair', name: 'Dining Chair' },
-  { id: 'round_table', name: 'Round Table' },
-  { id: 'corner_shelf', name: 'Corner Shelf' },
-];
+export const SPEC_LIST = examplesList.map((item) => ({
+  id: item.specId,
+  name: item.title,
+}));

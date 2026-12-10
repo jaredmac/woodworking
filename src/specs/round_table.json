@@ -1,24 +1,152 @@
 {
-  "name": "Round Kitchen Table",
+  "name": "Round Table with Intersecting Triangle Base",
   "units": "in",
-  "material": { "name": "hardwood", "thickness": 1.0, "color": [0.70, 0.52, 0.34] },
+  "material": [
+    {
+      "name": "hardwood",
+      "thickness": 0.75
+    }
+  ],
   "parts": [
-    { "id": "top", "role": "top", "shape": "cylinder",
-      "origin": [0.0, 0.0, 29.0], "size": [42.0, 42.0, 1.0] },
-
-    { "id": "cleat_a", "role": "cleat", "origin": [11.0, 17.25, 27.5], "size": [20.0, 2.5, 1.5] },
-    { "id": "cleat_b", "role": "cleat", "origin": [11.0, 22.25, 27.5], "size": [20.0, 2.5, 1.5] },
-
-    { "id": "column", "role": "post", "shape": "cylinder", "taper": 0.75, "taperEnd": "top",
-      "origin": [15.0, 15.0, 2.5], "size": [12.0, 12.0, 26.5] },
-
-    { "id": "foot_px", "role": "foot", "origin": [21.0, 19.75, 0.0], "size": [15.0, 2.5, 2.5],
-      "rotate": { "axis": "y", "deg": 10, "pivot": [36.0, 19.75, 0.0] } },
-    { "id": "foot_nx", "role": "foot", "origin": [6.0, 19.75, 0.0], "size": [15.0, 2.5, 2.5],
-      "rotate": { "axis": "y", "deg": -10, "pivot": [6.0, 19.75, 0.0] } },
-    { "id": "foot_py", "role": "foot", "origin": [19.75, 21.0, 0.0], "size": [2.5, 15.0, 2.5],
-      "rotate": { "axis": "x", "deg": -10, "pivot": [19.75, 36.0, 0.0] } },
-    { "id": "foot_ny", "role": "foot", "origin": [19.75, 6.0, 0.0], "size": [2.5, 15.0, 2.5],
-      "rotate": { "axis": "x", "deg": 10, "pivot": [19.75, 6.0, 0.0] } }
+    {
+      "id": "top_tabletop",
+      "name": "Tabletop",
+      "subassembly": "top",
+      "origin": [
+        0,
+        0,
+        29
+      ],
+      "size": [
+        42,
+        42,
+        1
+      ],
+      "shape": "cylinder"
+    },
+    {
+      "id": "triangle_base_x_triangle_truss_x",
+      "name": "Triangle Truss X",
+      "subassembly": "triangle_base_x",
+      "origin": [
+        7,
+        19.75,
+        0
+      ],
+      "size": [
+        28,
+        2.5,
+        29
+      ],
+      "shape": "profile",
+      "extrudeAxis": "y",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          28,
+          0
+        ],
+        [
+          23,
+          29
+        ],
+        [
+          5,
+          29
+        ]
+      ],
+      "holes": [
+        {
+          "shape": "polygon",
+          "center": [
+            0,
+            0
+          ],
+          "points": [
+            [
+              2.5,
+              2.5
+            ],
+            [
+              25.5,
+              2.5
+            ],
+            [
+              21,
+              26.5
+            ],
+            [
+              7,
+              26.5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "triangle_base_y_triangle_truss_y",
+      "name": "Triangle Truss Y",
+      "subassembly": "triangle_base_y",
+      "origin": [
+        19.75,
+        7,
+        0
+      ],
+      "size": [
+        2.5,
+        28,
+        29
+      ],
+      "shape": "profile",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          28,
+          0
+        ],
+        [
+          23,
+          29
+        ],
+        [
+          5,
+          29
+        ]
+      ],
+      "holes": [
+        {
+          "shape": "polygon",
+          "center": [
+            0,
+            0
+          ],
+          "points": [
+            [
+              2.5,
+              2.5
+            ],
+            [
+              25.5,
+              2.5
+            ],
+            [
+              21,
+              26.5
+            ],
+            [
+              7,
+              26.5
+            ]
+          ]
+        }
+      ]
+    }
   ]
 }

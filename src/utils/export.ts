@@ -1,5 +1,5 @@
 import { FurnitureSpec } from '../types/furniture';
-import { specToScript } from '../engine/dsl';
+import { evaluateWoodworkingScript, specToScript } from '../engine/dsl';
 
 function clickDownloadLink(url: string, filename: string) {
   const a = document.createElement('a');
@@ -36,6 +36,41 @@ export function downloadBlueprintFile(spec: FurnitureSpec, filename?: string) {
   const name = filename || `${slug}-blueprint.txt`;
   const script = specToScript(spec);
   triggerDownload(script + '\n', name, 'text/plain;charset=utf-8;');
+}
+
+/**
+ * Reads an uploaded textual blueprint (.txt / .js) or legacy .json spec file
+ * and returns a validated {@link FurnitureSpec}.
+ */
+export function parseBlueprintFile(file: File): Promise<FurnitureSpec> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const text = String(e.target?.result || '').trim();
+        if (!text) {
+          throw new Error('Uploaded blueprint file is empty.');
+        }
+        // Support legacy JSON spec files as well as textual DSL blueprints
+        if (text.startsWith('{')) {
+          const parsed = JSON.parse(text) as FurnitureSpec;
+          if (!parsed.name || !Array.isArray(parsed.parts)) {
+            throw new Error('Invalid JSON specification: missing "name" or "parts".');
+          }
+          parsed.sourceScript = specToScript(parsed);
+          resolve(parsed);
+          return;
+        }
+        const fallbackName = file.name.replace(/(-blueprint)?\.(txt|js|wood)$/i, '').replace(/[-_]+/g, ' ').trim() || 'Imported Blueprint';
+        const spec = evaluateWoodworkingScript(text, fallbackName);
+        resolve(spec);
+      } catch (err) {
+        reject(err);
+      }
+    };
+    reader.onerror = () => reject(new Error('Failed to read blueprint file'));
+    reader.readAsText(file);
+  });
 }
 
 /** Triggers a browser download of a CSV string. */

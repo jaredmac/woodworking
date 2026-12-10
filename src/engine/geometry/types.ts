@@ -32,6 +32,7 @@ export interface PartMeshDef {
   opacity?: number;
   transparent?: boolean;
   species: WoodSpecies;
+  hasCustomSpecies?: boolean;
   isPlywood: boolean;
 }
 
