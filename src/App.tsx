@@ -368,7 +368,7 @@ export function App() {
 
       // Update thumbnail cache for the newly promoted example
       try {
-        const cacheKey = 'jm_woodworking_thumbnails_v3';
+        const cacheKey = 'jm_woodworking_thumbnails_v4';
         if (entry.thumbnailDataUrl) {
           const raw = sessionStorage.getItem(cacheKey);
           const cached = raw ? JSON.parse(raw) : {};
@@ -424,7 +424,7 @@ export function App() {
 
       // Refresh the cached Home thumbnail for this example (using the live Room viewport)
       try {
-        const cacheKey = 'jm_woodworking_thumbnails_v3';
+        const cacheKey = 'jm_woodworking_thumbnails_v4';
         if (viewportCanvasRef.current) {
           const snapshot = viewportCanvasRef.current.toDataURL('image/jpeg', 0.85);
           const raw = sessionStorage.getItem(cacheKey);

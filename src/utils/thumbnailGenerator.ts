@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { FurnitureSpec, WoodSpecies } from '../types/furniture';
+import { getWoodSpecies } from '../types/woodSpecies';
 import { generateFurnitureGeometry } from '../engine/generator';
 import { createWoodTexture } from '../engine/materials';
+import { createOakFloorTextures, createPlasterWallTexture } from '../components/RoomEnvironment';
 import { BUILTIN_SPECS } from '../specs';
+import examplesManifest from '../specs/examples.json';
 
 const thumbnailMemoryCache: Record<string, string> = {};
 
@@ -67,7 +70,7 @@ export function renderSpecThumbnail(
   width = 540,
   height = 300
 ): string {
-  const cacheKey = `v3_${spec.name}_${species}_${spec.rotation || 0}_${width}x${height}`;
+  const cacheKey = `v4_${spec.name}_${species}_${spec.rotation || 0}_${width}x${height}`;
   if (thumbnailMemoryCache[cacheKey]) {
     return thumbnailMemoryCache[cacheKey];
   }
@@ -78,6 +81,10 @@ export function renderSpecThumbnail(
   canvas.height = height;
 
   let renderer: THREE.WebGLRenderer | null = null;
+  const disposableTextures: THREE.Texture[] = [];
+  const disposableGeometries: THREE.BufferGeometry[] = [];
+  const disposableMaterials: THREE.Material[] = [];
+
   try {
     renderer = new THREE.WebGLRenderer({
       canvas,
@@ -95,41 +102,49 @@ export function renderSpecThumbnail(
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#f5f4ef');
+    scene.background = new THREE.Color('#f3f1ec');
 
-    // Studio Gallery Lighting (Warm, balanced, and high-fidelity)
-    const ambientLight = new THREE.AmbientLight(0xfff8f0, 0.65);
-    scene.add(ambientLight);
+    // Warm architectural daylight + soft studio fill
+    const hemiLight = new THREE.HemisphereLight(0xfffdf8, 0xcfb898, 0.78);
+    scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
-    dirLight.position.set(45, 70, -50);
+    const dirLight = new THREE.DirectionalLight(0xfff6e8, 1.45);
+    dirLight.position.set(-55, 85, -60);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.width = 1024;
     dirLight.shadow.mapSize.height = 1024;
-    dirLight.shadow.camera.far = 300;
-    dirLight.shadow.camera.left = -60;
-    dirLight.shadow.camera.right = 60;
-    dirLight.shadow.camera.top = 60;
-    dirLight.shadow.camera.bottom = -60;
-    dirLight.shadow.bias = -0.0001;
+    dirLight.shadow.camera.far = 320;
+    dirLight.shadow.camera.left = -90;
+    dirLight.shadow.camera.right = 90;
+    dirLight.shadow.camera.top = 90;
+    dirLight.shadow.camera.bottom = -90;
+    dirLight.shadow.bias = -0.0003;
+    dirLight.shadow.normalBias = 0.02;
     scene.add(dirLight);
 
-    const fillLight = new THREE.DirectionalLight(0xfff3e6, 0.35);
-    fillLight.position.set(-30, 40, 40);
+    const fillLight = new THREE.DirectionalLight(0xf6f3ed, 0.45);
+    fillLight.position.set(55, 50, -35);
     scene.add(fillLight);
 
-    // Ground plane for soft contact shadow
-    const groundGeo = new THREE.PlaneGeometry(300, 300);
-    const groundMat = new THREE.ShadowMaterial({ opacity: 0.24 });
-    const ground = new THREE.Mesh(groundGeo, groundMat);
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.01;
-    ground.receiveShadow = true;
-    scene.add(ground);
-
-    // Generate Geometry & Textures
+    // Generate Geometry & per-part Textures (supporting painted & wood overrides)
     const { parts } = generateFurnitureGeometry(spec, species);
-    const textureData = createWoodTexture(species);
+    const textureCache = new Map<WoodSpecies, ReturnType<typeof createWoodTexture>>();
+    const getSpeciesTextures = (sp: WoodSpecies) => {
+      let tex = textureCache.get(sp);
+      if (!tex) {
+        tex = createWoodTexture(sp);
+        textureCache.set(sp, tex);
+        disposableTextures.push(
+          tex.diffuse,
+          tex.bump,
+          tex.roughness,
+          tex.plywoodDiffuse,
+          tex.plywoodBump,
+          tex.plywoodRoughness
+        );
+      }
+      return tex;
+    };
 
     const modelGroup = new THREE.Group();
     if (spec.rotation) {
@@ -147,6 +162,9 @@ export function renderSpecThumbnail(
           opacity: part.opacity ?? 1.0,
         });
       } else {
+        const partSpecies = (part.species || species) as WoodSpecies;
+        const speciesDef = getWoodSpecies(partSpecies);
+        const textureData = getSpeciesTextures(partSpecies);
         const activeDiffuse = part.isPlywood ? textureData.plywoodDiffuse : textureData.diffuse;
         const activeBump = part.isPlywood ? textureData.plywoodBump : textureData.bump;
         const activeRoughness = part.isPlywood ? textureData.plywoodRoughness : textureData.roughness;
@@ -154,12 +172,16 @@ export function renderSpecThumbnail(
         mat = new THREE.MeshStandardMaterial({
           map: activeDiffuse,
           bumpMap: activeBump,
-          bumpScale: part.isPlywood ? 0.0012 : 0.0028,
+          bumpScale: speciesDef.isPainted ? 0.0005 : (part.isPlywood ? 0.0012 : 0.0028),
           roughnessMap: activeRoughness,
-          roughness: part.isPlywood ? 0.55 : 0.65,
+          roughness: speciesDef.isPainted
+            ? speciesDef.textureProfile.baseRoughness
+            : (part.isPlywood ? 0.55 : 0.65),
           metalness: 0.02,
         });
       }
+      disposableMaterials.push(mat);
+      disposableGeometries.push(part.geometry);
 
       const mesh = new THREE.Mesh(part.geometry, mat);
       mesh.position.set(part.position[0], part.position[1], part.position[2]);
@@ -203,9 +225,109 @@ export function renderSpecThumbnail(
 
     scene.add(modelGroup);
 
-    // Compute exact bounding box in world space after all rotations
+    // Compute exact bounding box in world space after all rotations (before adding room)
     modelGroup.updateMatrixWorld(true);
     const bbox = new THREE.Box3().setFromObject(modelGroup);
+    const size = new THREE.Vector3();
+    bbox.getSize(size);
+
+    // Architectural Room Backdrop (matte oak plank floor, plaster white walls, crisp baseboards)
+    const oakFloor = createOakFloorTextures();
+    const wallMap = createPlasterWallTexture();
+    disposableTextures.push(oakFloor.colorMap, oakFloor.roughnessMap, oakFloor.bumpMap, wallMap);
+
+    const roomW = Math.max(size.x * 3.5, 220);
+    const roomD = Math.max(size.z * 3.5, 220);
+    const wallH = Math.max(size.y * 2.8, 120);
+    const halfW = roomW / 2;
+    const floorY = bbox.min.y - 0.01;
+    const backZ = bbox.max.z + Math.max(16, size.z * 0.45);
+    const frontZ = backZ - roomD;
+    const centerZ = (backZ + frontZ) / 2;
+
+    const repX = roomW / 44;
+    const repY = roomD / 44;
+    oakFloor.colorMap.repeat.set(repX, repY);
+    oakFloor.roughnessMap.repeat.set(repX, repY);
+    oakFloor.bumpMap.repeat.set(repX, repY);
+
+    const floorGeo = new THREE.PlaneGeometry(roomW, roomD);
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: oakFloor.colorMap,
+      roughnessMap: oakFloor.roughnessMap,
+      bumpMap: oakFloor.bumpMap,
+      bumpScale: 0.22,
+      roughness: 1.0,
+      metalness: 0.02,
+    });
+    disposableGeometries.push(floorGeo);
+    disposableMaterials.push(floorMat);
+
+    const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.position.set(0, floorY, centerZ);
+    floorMesh.receiveShadow = true;
+    scene.add(floorMesh);
+
+    const wallMat = new THREE.MeshStandardMaterial({
+      map: wallMap,
+      roughness: 0.92,
+      metalness: 0.0,
+    });
+    disposableMaterials.push(wallMat);
+
+    const backWallGeo = new THREE.PlaneGeometry(roomW, wallH);
+    const sideWallGeo = new THREE.PlaneGeometry(roomD, wallH);
+    disposableGeometries.push(backWallGeo, sideWallGeo);
+
+    const backWall = new THREE.Mesh(backWallGeo, wallMat);
+    backWall.position.set(0, floorY + wallH / 2, backZ);
+    backWall.rotation.y = Math.PI;
+    backWall.receiveShadow = true;
+    scene.add(backWall);
+
+    const frontWall = new THREE.Mesh(backWallGeo, wallMat);
+    frontWall.position.set(0, floorY + wallH / 2, frontZ);
+    frontWall.receiveShadow = true;
+    scene.add(frontWall);
+
+    const leftWall = new THREE.Mesh(sideWallGeo, wallMat);
+    leftWall.position.set(-halfW, floorY + wallH / 2, centerZ);
+    leftWall.rotation.y = Math.PI / 2;
+    leftWall.receiveShadow = true;
+    scene.add(leftWall);
+
+    const rightWall = new THREE.Mesh(sideWallGeo, wallMat);
+    rightWall.position.set(halfW, floorY + wallH / 2, centerZ);
+    rightWall.rotation.y = -Math.PI / 2;
+    rightWall.receiveShadow = true;
+    scene.add(rightWall);
+
+    // Baseboards
+    const baseboardH = 5.5;
+    const baseboardT = 0.75;
+    const capH = 0.75;
+    const baseboardMat = new THREE.MeshStandardMaterial({ color: '#f5f3ee', roughness: 0.58 });
+    disposableMaterials.push(baseboardMat);
+
+    const backBaseGeo = new THREE.BoxGeometry(roomW, baseboardH, baseboardT);
+    const backCapGeo = new THREE.BoxGeometry(roomW, capH, baseboardT + 0.25);
+    const sideBaseGeo = new THREE.BoxGeometry(baseboardT, baseboardH, roomD);
+    const sideCapGeo = new THREE.BoxGeometry(baseboardT + 0.25, capH, roomD);
+    disposableGeometries.push(backBaseGeo, backCapGeo, sideBaseGeo, sideCapGeo);
+
+    const addBaseboard = (geo: THREE.BufferGeometry, x: number, y: number, z: number) => {
+      const m = new THREE.Mesh(geo, baseboardMat);
+      m.position.set(x, y, z);
+      m.receiveShadow = true;
+      scene.add(m);
+    };
+    addBaseboard(backBaseGeo, 0, floorY + baseboardH / 2, backZ - baseboardT / 2);
+    addBaseboard(backCapGeo, 0, floorY + baseboardH + capH / 2, backZ - (baseboardT + 0.25) / 2);
+    addBaseboard(sideBaseGeo, -halfW + baseboardT / 2, floorY + baseboardH / 2, centerZ);
+    addBaseboard(sideCapGeo, -halfW + (baseboardT + 0.25) / 2, floorY + baseboardH + capH / 2, centerZ);
+    addBaseboard(sideBaseGeo, halfW - baseboardT / 2, floorY + baseboardH / 2, centerZ);
+    addBaseboard(sideCapGeo, halfW - (baseboardT + 0.25) / 2, floorY + baseboardH + capH / 2, centerZ);
 
     // Determine camera viewing direction
     let dir: THREE.Vector3;
@@ -240,6 +362,9 @@ export function renderSpecThumbnail(
     console.error('Failed to generate 3D thumbnail for spec:', spec.name, err);
     return '';
   } finally {
+    disposableTextures.forEach((t) => t.dispose());
+    disposableGeometries.forEach((g) => g.dispose());
+    disposableMaterials.forEach((m) => m.dispose());
     if (renderer) {
       renderer.dispose();
       renderer.forceContextLoss();
@@ -253,19 +378,10 @@ export function renderSpecThumbnail(
 export function getAllExampleThumbnails(): Record<string, string> {
   const result: Record<string, string> = {};
 
-  const specsToRender: { id: string; species: WoodSpecies }[] = [
-    { id: 'credenza', species: 'walnut' },
-    { id: 'table', species: 'white_oak' },
-    { id: 'bookshelf', species: 'white_oak' },
-    { id: 'chair', species: 'white_oak' },
-    { id: 'round_table', species: 'cherry' },
-    { id: 'corner_shelf', species: 'maple' },
-  ];
-
-  specsToRender.forEach(({ id, species }) => {
-    const spec = BUILTIN_SPECS[id];
+  examplesManifest.forEach((item) => {
+    const spec = BUILTIN_SPECS[item.specId];
     if (spec) {
-      result[id] = renderSpecThumbnail(spec, species);
+      result[item.specId] = renderSpecThumbnail(spec, item.defaultSpecies as WoodSpecies);
     }
   });
 

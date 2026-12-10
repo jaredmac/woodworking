@@ -14,7 +14,7 @@ interface RoomEnvironmentProps {
  * Generates tileable procedural matte white-oak plank floor textures:
  * colorMap (natural European white oak), roughnessMap (matte grain variation), and bumpMap (plank V-grooves & pores).
  */
-function createOakFloorTextures(): {
+export function createOakFloorTextures(): {
   colorMap: THREE.CanvasTexture;
   roughnessMap: THREE.CanvasTexture;
   bumpMap: THREE.CanvasTexture;
@@ -185,7 +185,7 @@ function createOakFloorTextures(): {
 /**
  * Generates subtle painted plaster wall texture with soft architectural corner/floor ambient gradient.
  */
-function createPlasterWallTexture(): THREE.CanvasTexture {
+export function createPlasterWallTexture(): THREE.CanvasTexture {
   const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = size;

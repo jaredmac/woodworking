@@ -59,7 +59,7 @@ export const StartPage: React.FC<StartPageProps> = ({
   useEffect(() => {
 
     try {
-      const cached = sessionStorage.getItem('jm_woodworking_thumbnails_v3');
+      const cached = sessionStorage.getItem('jm_woodworking_thumbnails_v4');
       if (cached) {
         setThumbnails(JSON.parse(cached));
         return;
@@ -71,7 +71,7 @@ export const StartPage: React.FC<StartPageProps> = ({
       const generated = getAllExampleThumbnails();
       setThumbnails(generated);
       try {
-        sessionStorage.setItem('jm_woodworking_thumbnails_v3', JSON.stringify(generated));
+        sessionStorage.setItem('jm_woodworking_thumbnails_v4', JSON.stringify(generated));
       } catch (_) {}
     }, 10);
 
