@@ -1,6 +1,6 @@
 ﻿import { FurnitureSpec, WoodSpecies, PartDef } from '../types/furniture';
 import { getPrimaryWoodSpecies } from '../types/woodSpecies';
-import { evaluateWoodworkingScript, specToScript } from '../engine/dsl';
+import { cleanWoodworkingScript, evaluateWoodworkingScript, specToScript } from '../engine/dsl';
 import { validateFurnitureSpec } from '../engine/validator';
 import { cleanAndParseJSON, validateAndSanitizeSpec } from './specSanitizer';
 import {
@@ -420,6 +420,16 @@ export async function testStudioPasscode(passcode: string): Promise<{ valid: boo
 }
 
 /**
+ * Pre-warm model discovery cache in the background when credentials are configured,
+ * so the first user prompt skips the extra /models network round-trip.
+ */
+export function prewarmGeminiModels(): void {
+  const auth = resolveAuth();
+  if (!auth) return;
+  getSupportedModelsForAuth(auth).catch(() => {});
+}
+
+/**
  * Structured response returned by {@link generateFurnitureModel} and {@link refineFurnitureModel}.
  */
 export interface AgentResponse {
@@ -430,22 +440,15 @@ export interface AgentResponse {
   isAIGenerated: boolean;
 }
 
-const ARCHITECT_PROMPT = `You are the Master Furniture Craftsman and Structural Woodworking Architect for Jared MacDonald Woodworking.
-Before any geometry code is written, analyze the client's request and produce a concise, structurally accurate Woodworking Blueprint Plan.
+const SYSTEM_PROMPT = `You are the Master Furniture Craftsman and Computational Woodworker for Jared MacDonald Woodworking.
+Your role is to plan a structurally sound woodworking design ("blueprint") and immediately translate it into an executable JavaScript woodworking script ("script") in a single JSON envelope.
 
+PHASE 1 — ARCHITECTURAL BLUEPRINT (Plan in "blueprint" BEFORE writing "script"):
 Think like a real cabinetmaker and furniture builder:
 - State overall dimensions (Width x Depth x Height in inches).
-- Break the piece into real physical subassemblies and list EVERY structural component needed so nothing is a hollow facade or floating board:
-  * Specify the TRUE physical shape/profile of each component—never assume everything is a rectangular box:
-    - Angled braces, corner blocks, gussets, and cleats bridging two perpendicular members are mitered 4-point trapezoids (or shaped brackets) that clear any corner leg and butt flush against both inner faces.
-    - Note tapered legs, angled backrests, arched rails/crests, rounded corners, chamfered edges, or pitched gable walls where appropriate.
-  * If a piece has drawers: include the enclosed carcase (sides, bottom, back), a front face frame (stiles, top/bottom rails, and divider rails between openings), AND complete 5-part drawer boxes (drawer front, left side, right side, back, bottom) for each drawer, plus pulls if appropriate.
-  * If a piece has doors: include frame stiles/rails + center panel or solid slab, inside a framed carcase.
-  * If a piece has a pitched roof, shelves, legs, aprons, or stretchers: specify how each board meets and connects to its neighbors with zero floating parts.
-- Keep it concise and practical (bulleted subassemblies with key dimensions, shapes, and joinery). Do NOT write code or JSON yet.`;
-
-const SYSTEM_PROMPT = `You are the Master Furniture Craftsman and Computational Woodworker for Jared MacDonald Woodworking.
-Your role is to translate woodworking designs into a clean, executable JavaScript woodworking script and return a JSON envelope.
+- Break the piece into real physical subassemblies and every structural component needed so nothing is a hollow facade or floating board.
+- Specify each component's TRUE physical shape (mitered 4-point trapezoids for braces/gussets, tapered legs, arched rails/crests, gable walls, rounded corners, chamfered edges) and how it connects flush to neighboring parts.
+- For drawers: enclosed carcase (sides, bottom, back), front face frame (stiles, top/bottom/divider rails), and complete 5-part drawer boxes (front, left side, right side, back, bottom).
 
 COORDINATE SYSTEM & UNITS:
 - All dimensions are in INCHES ("in").
@@ -484,31 +487,66 @@ STRUCTURAL STANDARDS:
 5. All parts must touch/connect to neighboring parts or the floor cleanly. Every horizontal rail, apron, stretcher, or center support must span between and connect to supporting aprons, legs, or side panels at both ends—never leave a center support hanging solely from the underside of a tabletop.
 6. Interior corner braces/gussets bridging two perpendicular aprons or rails (clearing a corner leg) MUST be 4-point trapezoids via \`polygon(...)\` whose two mitered ends sit flush against the inner faces of BOTH perpendicular aprons/rails (not a 3-point triangle floating away from the aprons).
 
-OUTPUT JSON ENVELOPE (Respond with ONLY raw JSON, no markdown fences):
-{
-  "script": "project(\\"...\\", \\"in\\");\\n...",
-  "species": "${getPrimaryWoodSpecies().map(s => s.id).join(' | ')}",
-  "craftsmanNote": "Clear, authentic craftsman explanation of what was built or changed, joinery choices, and wood dimensions.",
-  "suggestedFollowUps": ["3 or 4 practical next refinement steps the user could say"]
-}`;
+OUTPUT FORMAT (Use these exact section markers — write raw, unescaped JavaScript inside ===SCRIPT===, NO markdown fences):
+===BLUEPRINT===
+3-5 brief bullet points: overall WxDxH, subassemblies, shapes, and how parts connect.
+===SCRIPT===
+project("...", "in");
+...
+===META===
+{"species": "${getPrimaryWoodSpecies().map(s => s.id).join(' | ')}", "craftsmanNote": "Clear, authentic craftsman explanation of what was built or changed, joinery choices, and wood dimensions.", "suggestedFollowUps": ["3 or 4 practical next refinement steps the user could say"]}`;
 
 /**
- * Call Gemini API with dynamic model discovery, LOW thinking latency configuration, and multi-part thought filtering.
+ * Parses either the delimited ===BLUEPRINT=== / ===SCRIPT=== / ===META=== format
+ * or a fallback JSON envelope ({ script, species, craftsmanNote, suggestedFollowUps }).
+ */
+export function parseScriptEnvelope(rawText: string): any {
+  const scriptIdx = rawText.indexOf('===SCRIPT===');
+  if (scriptIdx !== -1) {
+    const afterScript = rawText.slice(scriptIdx + '===SCRIPT==='.length);
+    const metaIdx = afterScript.indexOf('===META===');
+    const rawScript = metaIdx !== -1 ? afterScript.slice(0, metaIdx) : afterScript;
+    const script = cleanWoodworkingScript(rawScript);
+
+    let meta: any = {};
+    if (metaIdx !== -1) {
+      const rawMeta = afterScript.slice(metaIdx + '===META==='.length).trim();
+      try {
+        meta = cleanAndParseJSON(rawMeta);
+      } catch (_) {
+        // Non-fatal: keep generated geometry even if metadata JSON has a minor formatting issue
+      }
+    }
+
+    return {
+      script,
+      species: meta?.species,
+      craftsmanNote: meta?.craftsmanNote,
+      suggestedFollowUps: meta?.suggestedFollowUps
+    };
+  }
+
+  return cleanAndParseJSON(rawText);
+}
+
+/**
+ * Call Gemini API with dynamic model discovery, thinking configuration, and multi-part thought filtering.
  */
 async function callGemini(
   promptText: string,
   options: { isJson?: boolean; systemPrompt?: string; thinkingLevel?: 'LOW' | 'MEDIUM' } = {}
 ): Promise<string> {
-  const { isJson = true, systemPrompt = SYSTEM_PROMPT, thinkingLevel = 'MEDIUM' } = options;
+  const { isJson = false, systemPrompt = SYSTEM_PROMPT, thinkingLevel = 'LOW' } = options;
   const auth = resolveAuth();
   if (!auth) {
     throw new Error('No API key or studio passcode configured.');
   }
 
   const models = await getSupportedModelsForAuth(auth);
-  const candidateModels = Array.from(new Set(['gemini-3.8-flash', ...models]))
-    .filter(m => !isLegacyOrUnavailableModel(m))
-    .slice(0, 3);
+  const allCandidates = Array.from(new Set(['gemini-3.8-flash', ...models]))
+    .filter(m => !isLegacyOrUnavailableModel(m));
+  const flashCandidates = allCandidates.filter(m => m.toLowerCase().includes('flash'));
+  const candidateModels = (flashCandidates.length > 0 ? flashCandidates : allCandidates).slice(0, 3);
 
   let lastError: any = null;
 
@@ -626,7 +664,7 @@ function applyUnrequestedChamferGuard(spec: FurnitureSpec, promptText: string): 
 }
 
 async function evaluateAndRepairScriptEnvelope(
-  rawJson: string,
+  rawResponse: string,
   fallbackName: string,
   originalPrompt: string,
   isInitialGeneration: boolean
@@ -636,7 +674,7 @@ async function evaluateAndRepairScriptEnvelope(
   craftsmanNote?: string;
   suggestedFollowUps?: string[];
 }> {
-  let parsed = cleanAndParseJSON(rawJson);
+  let parsed = parseScriptEnvelope(rawResponse);
 
   // Fallback if an older/unexpected response returned raw parts instead of script
   if (!parsed?.script && (parsed?.parts || parsed?.spec?.parts)) {
@@ -656,7 +694,7 @@ async function evaluateAndRepairScriptEnvelope(
   }
 
   let validation = spec ? validateFurnitureSpec(spec) : null;
-  for (let repairAttempt = 0; repairAttempt < 2; repairAttempt++) {
+  for (let repairAttempt = 0; repairAttempt < 1; repairAttempt++) {
     const needsRepair = Boolean(
       evalError ||
       !validation?.valid ||
@@ -681,10 +719,10 @@ PREVIOUS SCRIPT:
 ${scriptText}
 
 Fix the script so it executes cleanly with zero errors and zero disconnected/floating parts.
-Return the corrected JSON envelope with "script", "species", "craftsmanNote", and "suggestedFollowUps".`;
+Return the corrected response using the exact ===BLUEPRINT=== / ===SCRIPT=== / ===META=== format.`;
 
-    const repairedRaw = await callGemini(repairPrompt, { thinkingLevel: 'MEDIUM' });
-    const repairedParsed = cleanAndParseJSON(repairedRaw);
+    const repairedRaw = await callGemini(repairPrompt, { thinkingLevel: 'LOW' });
+    const repairedParsed = parseScriptEnvelope(repairedRaw);
     if (!repairedParsed?.script) break;
 
     scriptText = String(repairedParsed.script);
@@ -716,7 +754,7 @@ Return the corrected JSON envelope with "script", "species", "craftsmanNote", an
 }
 
 /**
- * Generate a new woodworking model using the Two-Stage Architect -> Woodworking DSL pipeline.
+ * Generate a new woodworking model using a single-call Plan-Then-Script Woodworking DSL pipeline.
  * Throws a user-friendly Error if no API key is configured or the Gemini API cannot be reached.
  */
 export async function generateFurnitureModel(
@@ -728,29 +766,13 @@ export async function generateFurnitureModel(
   }
 
   try {
-    // Stage 1: Architectural & Joinery Plan (no coordinate math yet)
-    const architectPrompt = `A client has requested: "${prompt}"
-Default wood species (unless specified otherwise): ${initialSpecies}.
-Design the complete physical woodworking blueprint (subassemblies, joinery, and every internal/external part needed).`;
-
-    const architecturalPlan = await callGemini(architectPrompt, {
-      isJson: false,
-      systemPrompt: ARCHITECT_PROMPT,
-      thinkingLevel: 'LOW'
-    });
-
-    // Stage 2: Translate blueprint into executable Woodworking DSL script (MEDIUM thinking for exact 3D math)
-    const builderPrompt = `CLIENT REQUEST:
+    const builderPrompt = `A client has requested:
 "${prompt}"
 
-ARCHITECTURAL BLUEPRINT TO BUILD:
-${architecturalPlan}
-
 Default wood species: ${initialSpecies} (unless the client requested another species).
-Write the complete, clean JavaScript woodworking script implementing every subassembly and part in the blueprint, with zero floating parts.
-Return the JSON envelope with "script", "species", "craftsmanNote", and 4 practical "suggestedFollowUps".`;
+First outline the subassembly, shape, and joinery plan under ===BLUEPRINT===, then write the complete JavaScript woodworking script under ===SCRIPT===, and metadata under ===META===.`;
 
-    const rawJson = await callGemini(builderPrompt, { thinkingLevel: 'MEDIUM' });
+    const rawJson = await callGemini(builderPrompt, { thinkingLevel: 'LOW' });
     const extracted = await evaluateAndRepairScriptEnvelope(rawJson, prompt, prompt, true);
 
     return {
@@ -826,9 +848,9 @@ CLIENT'S REFINEMENT REQUEST:
 Update the woodworking script to satisfy the client's request:
 - Keep unaffected parts, subassemblies, and joinery intact.
 - If dimensions or drawers/shelves are added or resized, adjust connecting rails, face frames, tops, and stretchers so everything stays aligned and physically connected.
-- Return the JSON envelope with the full updated "script", "species", "craftsmanNote", and 4 practical "suggestedFollowUps".`;
+- Return the updated model using the exact ===BLUEPRINT=== / ===SCRIPT=== / ===META=== format.`;
 
-    const rawJson = await callGemini(userPrompt);
+    const rawJson = await callGemini(userPrompt, { thinkingLevel: 'LOW' });
     const extracted = await evaluateAndRepairScriptEnvelope(rawJson, currentSpec.name, refinementPrompt, false);
 
     return {

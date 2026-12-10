@@ -9,7 +9,7 @@ import { CutListModal } from './components/CutListModal';
 import { StartPage } from './components/StartPage';
 import { RefinementBar } from './components/RefinementBar';
 import { ApiKeyModal } from './components/ApiKeyModal';
-import { generateFurnitureModel, refineFurnitureModel, consumeStudioInviteFromUrl } from './agent/geminiAgent';
+import { generateFurnitureModel, refineFurnitureModel, consumeStudioInviteFromUrl, prewarmGeminiModels } from './agent/geminiAgent';
 
 interface HistoryEntry {
   spec: FurnitureSpec;
@@ -63,6 +63,11 @@ export function App() {
       setApiKeyVersion(v => v + 1);
     }
   }, []);
+
+  // Pre-warm Gemini model discovery cache on startup / key updates
+  useEffect(() => {
+    prewarmGeminiModels();
+  }, [apiKeyVersion]);
 
   // Synchronize with browser Back / Forward buttons (PopState API)
   useEffect(() => {

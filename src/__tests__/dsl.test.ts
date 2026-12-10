@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluateWoodworkingScript, specToScript } from '../engine/dsl';
+import { parseScriptEnvelope } from '../agent/geminiAgent';
 import { validateFurnitureSpec } from '../engine/validator';
 import { generateCutList } from '../engine/cutlist';
 import { generateFurnitureGeometry as generate3DModel } from '../engine/generator';
@@ -210,4 +211,25 @@ test('validateFurnitureSpec catches corner braces that do not bridge two aprons/
   `);
   const resOk = validateFurnitureSpec(flushTrapezoidBrace);
   assert.equal(resOk.warnings.length, 0);
+});
+
+test('parseScriptEnvelope parses unescaped multi-line ===SCRIPT=== and ===META=== cleanly', () => {
+  const raw = `===BLUEPRINT===
+Simple 24" side table with 4 legs and top.
+===SCRIPT===
+\`\`\`js
+project("Side Table", "in");
+// Unescaped quotes "like this" and multi-line code won't break JSON!
+board("Top", [24, 18, 1], [0, 0, 23]);
+board("Leg 1", [1.5, 1.5, 23], [1, 1, 0]);
+\`\`\`
+===META===
+{"species": "walnut", "craftsmanNote": "Built a walnut side table.", "suggestedFollowUps": ["Add a shelf"]}`;
+
+  const parsed = parseScriptEnvelope(raw);
+  assert.equal(parsed.species, 'walnut');
+  assert.equal(parsed.craftsmanNote, 'Built a walnut side table.');
+  const spec = evaluateWoodworkingScript(parsed.script);
+  assert.equal(spec.name, 'Side Table');
+  assert.equal(spec.parts.length, 2);
 });
