@@ -1,0 +1,781 @@
+{
+  "name": "Shaker Writing Desk",
+  "units": "in",
+  "material": [
+    {
+      "name": "turned_wood",
+      "kind": "wood",
+      "color": [
+        0.82,
+        0.71,
+        0.55
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "legs_front_left_leg",
+      "name": "Front Left Leg",
+      "subassembly": "Legs",
+      "origin": [
+        1.5,
+        1.5,
+        0
+      ],
+      "size": [
+        1.75,
+        1.75,
+        29.125
+      ],
+      "shape": "box",
+      "taper": 0.65,
+      "taperEnd": "bottom"
+    },
+    {
+      "id": "legs_front_right_leg",
+      "name": "Front Right Leg",
+      "subassembly": "Legs",
+      "origin": [
+        44.75,
+        1.5,
+        0
+      ],
+      "size": [
+        1.75,
+        1.75,
+        29.125
+      ],
+      "shape": "box",
+      "taper": 0.65,
+      "taperEnd": "bottom"
+    },
+    {
+      "id": "legs_back_left_leg",
+      "name": "Back Left Leg",
+      "subassembly": "Legs",
+      "origin": [
+        1.5,
+        22.75,
+        0
+      ],
+      "size": [
+        1.75,
+        1.75,
+        29.125
+      ],
+      "shape": "box",
+      "taper": 0.65,
+      "taperEnd": "bottom"
+    },
+    {
+      "id": "legs_back_right_leg",
+      "name": "Back Right Leg",
+      "subassembly": "Legs",
+      "origin": [
+        44.75,
+        22.75,
+        0
+      ],
+      "size": [
+        1.75,
+        1.75,
+        29.125
+      ],
+      "shape": "box",
+      "taper": 0.65,
+      "taperEnd": "bottom"
+    },
+    {
+      "id": "aprons_and_face_frame_left_apron",
+      "name": "Left Apron",
+      "subassembly": "Aprons and Face Frame",
+      "origin": [
+        1.625,
+        3.25,
+        24.375
+      ],
+      "size": [
+        0.75,
+        19.5,
+        4.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "aprons_and_face_frame_right_apron",
+      "name": "Right Apron",
+      "subassembly": "Aprons and Face Frame",
+      "origin": [
+        45.625,
+        3.25,
+        24.375
+      ],
+      "size": [
+        0.75,
+        19.5,
+        4.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "aprons_and_face_frame_back_apron",
+      "name": "Back Apron",
+      "subassembly": "Aprons and Face Frame",
+      "origin": [
+        3.25,
+        23.625,
+        24.375
+      ],
+      "size": [
+        41.5,
+        0.75,
+        4.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "aprons_and_face_frame_front_top_rail",
+      "name": "Front Top Rail",
+      "subassembly": "Aprons and Face Frame",
+      "origin": [
+        3.25,
+        1.625,
+        28.25
+      ],
+      "size": [
+        41.5,
+        0.75,
+        0.875
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "aprons_and_face_frame_front_bottom_rail",
+      "name": "Front Bottom Rail",
+      "subassembly": "Aprons and Face Frame",
+      "origin": [
+        3.25,
+        1.625,
+        24.375
+      ],
+      "size": [
+        41.5,
+        0.75,
+        0.875
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "aprons_and_face_frame_center_divider_stile",
+      "name": "Center Divider Stile",
+      "subassembly": "Aprons and Face Frame",
+      "origin": [
+        23.5,
+        1.625,
+        25.25
+      ],
+      "size": [
+        1,
+        0.75,
+        3
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "internal_drawer_structure_center_drawer_bay_partition",
+      "name": "Center Drawer Bay Partition",
+      "subassembly": "Internal Drawer Structure",
+      "origin": [
+        23.625,
+        3.25,
+        24.375
+      ],
+      "size": [
+        0.75,
+        19.5,
+        4.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "internal_drawer_structure_left_bay_outer_runner",
+      "name": "Left Bay Outer Runner",
+      "subassembly": "Internal Drawer Structure",
+      "origin": [
+        2.375,
+        3.25,
+        24.375
+      ],
+      "size": [
+        1.25,
+        19.5,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "internal_drawer_structure_left_bay_inner_runner",
+      "name": "Left Bay Inner Runner",
+      "subassembly": "Internal Drawer Structure",
+      "origin": [
+        22.25,
+        3.25,
+        24.375
+      ],
+      "size": [
+        1.25,
+        19.5,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "internal_drawer_structure_right_bay_inner_runner",
+      "name": "Right Bay Inner Runner",
+      "subassembly": "Internal Drawer Structure",
+      "origin": [
+        24.5,
+        3.25,
+        24.375
+      ],
+      "size": [
+        1.25,
+        19.5,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "internal_drawer_structure_right_bay_outer_runner",
+      "name": "Right Bay Outer Runner",
+      "subassembly": "Internal Drawer Structure",
+      "origin": [
+        44.375,
+        3.25,
+        24.375
+      ],
+      "size": [
+        1.25,
+        19.5,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "internal_drawer_structure_left_bay_outer_kicker",
+      "name": "Left Bay Outer Kicker",
+      "subassembly": "Internal Drawer Structure",
+      "origin": [
+        2.375,
+        3.25,
+        28.375
+      ],
+      "size": [
+        1.25,
+        19.5,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "internal_drawer_structure_left_bay_inner_kicker",
+      "name": "Left Bay Inner Kicker",
+      "subassembly": "Internal Drawer Structure",
+      "origin": [
+        22.25,
+        3.25,
+        28.375
+      ],
+      "size": [
+        1.25,
+        19.5,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "internal_drawer_structure_right_bay_inner_kicker",
+      "name": "Right Bay Inner Kicker",
+      "subassembly": "Internal Drawer Structure",
+      "origin": [
+        24.5,
+        3.25,
+        28.375
+      ],
+      "size": [
+        1.25,
+        19.5,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "internal_drawer_structure_right_bay_outer_kicker",
+      "name": "Right Bay Outer Kicker",
+      "subassembly": "Internal Drawer Structure",
+      "origin": [
+        44.375,
+        3.25,
+        28.375
+      ],
+      "size": [
+        1.25,
+        19.5,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "left_drawer_left_drawer_front",
+      "name": "Left Drawer Front",
+      "subassembly": "Left Drawer",
+      "origin": [
+        3.3125,
+        -7.875,
+        25.3125
+      ],
+      "size": [
+        20.125,
+        0.75,
+        2.875
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "left_drawer_left_drawer_left_side",
+      "name": "Left Drawer Left Side",
+      "subassembly": "Left Drawer",
+      "origin": [
+        3.3125,
+        -7.125,
+        25.3125
+      ],
+      "size": [
+        0.5,
+        17.75,
+        2.875
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "left_drawer_left_drawer_right_side",
+      "name": "Left Drawer Right Side",
+      "subassembly": "Left Drawer",
+      "origin": [
+        22.9375,
+        -7.125,
+        25.3125
+      ],
+      "size": [
+        0.5,
+        17.75,
+        2.875
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "left_drawer_left_drawer_back",
+      "name": "Left Drawer Back",
+      "subassembly": "Left Drawer",
+      "origin": [
+        3.8125,
+        10.125,
+        25.9375
+      ],
+      "size": [
+        19.125,
+        0.5,
+        2.25
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "left_drawer_left_drawer_bottom",
+      "name": "Left Drawer Bottom",
+      "subassembly": "Left Drawer",
+      "origin": [
+        3.5625,
+        -7.125,
+        25.6875
+      ],
+      "size": [
+        19.625,
+        17.75,
+        0.25
+      ],
+      "shape": "box",
+      "kind": "sheet"
+    },
+    {
+      "id": "left_drawer_left_drawer_left_knob_base",
+      "name": "Left Drawer Left Knob Base",
+      "subassembly": "Left Drawer",
+      "origin": [
+        7.83,
+        -8.375,
+        26.4375
+      ],
+      "size": [
+        0.625,
+        0.5,
+        0.625
+      ],
+      "shape": "cylinder",
+      "material": "turned_wood"
+    },
+    {
+      "id": "left_drawer_left_drawer_left_knob_head",
+      "name": "Left Drawer Left Knob Head",
+      "subassembly": "Left Drawer",
+      "origin": [
+        7.6425,
+        -8.75,
+        26.25
+      ],
+      "size": [
+        1,
+        0.375,
+        1
+      ],
+      "shape": "cylinder",
+      "material": "turned_wood"
+    },
+    {
+      "id": "left_drawer_left_drawer_right_knob_base",
+      "name": "Left Drawer Right Knob Base",
+      "subassembly": "Left Drawer",
+      "origin": [
+        18.295,
+        -8.375,
+        26.4375
+      ],
+      "size": [
+        0.625,
+        0.5,
+        0.625
+      ],
+      "shape": "cylinder",
+      "material": "turned_wood"
+    },
+    {
+      "id": "left_drawer_left_drawer_right_knob_head",
+      "name": "Left Drawer Right Knob Head",
+      "subassembly": "Left Drawer",
+      "origin": [
+        18.1075,
+        -8.75,
+        26.25
+      ],
+      "size": [
+        1,
+        0.375,
+        1
+      ],
+      "shape": "cylinder",
+      "material": "turned_wood"
+    },
+    {
+      "id": "right_drawer_right_drawer_front",
+      "name": "Right Drawer Front",
+      "subassembly": "Right Drawer",
+      "origin": [
+        24.5625,
+        1.625,
+        25.3125
+      ],
+      "size": [
+        20.125,
+        0.75,
+        2.875
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_drawer_right_drawer_left_side",
+      "name": "Right Drawer Left Side",
+      "subassembly": "Right Drawer",
+      "origin": [
+        24.5625,
+        2.375,
+        25.3125
+      ],
+      "size": [
+        0.5,
+        17.75,
+        2.875
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_drawer_right_drawer_right_side",
+      "name": "Right Drawer Right Side",
+      "subassembly": "Right Drawer",
+      "origin": [
+        44.1875,
+        2.375,
+        25.3125
+      ],
+      "size": [
+        0.5,
+        17.75,
+        2.875
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_drawer_right_drawer_back",
+      "name": "Right Drawer Back",
+      "subassembly": "Right Drawer",
+      "origin": [
+        25.0625,
+        19.625,
+        25.9375
+      ],
+      "size": [
+        19.125,
+        0.5,
+        2.25
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_drawer_right_drawer_bottom",
+      "name": "Right Drawer Bottom",
+      "subassembly": "Right Drawer",
+      "origin": [
+        24.8125,
+        2.375,
+        25.6875
+      ],
+      "size": [
+        19.625,
+        17.75,
+        0.25
+      ],
+      "shape": "box",
+      "kind": "sheet"
+    },
+    {
+      "id": "right_drawer_right_drawer_left_knob_base",
+      "name": "Right Drawer Left Knob Base",
+      "subassembly": "Right Drawer",
+      "origin": [
+        29.08,
+        1.125,
+        26.4375
+      ],
+      "size": [
+        0.625,
+        0.5,
+        0.625
+      ],
+      "shape": "cylinder",
+      "material": "turned_wood"
+    },
+    {
+      "id": "right_drawer_right_drawer_left_knob_head",
+      "name": "Right Drawer Left Knob Head",
+      "subassembly": "Right Drawer",
+      "origin": [
+        28.8925,
+        0.75,
+        26.25
+      ],
+      "size": [
+        1,
+        0.375,
+        1
+      ],
+      "shape": "cylinder",
+      "material": "turned_wood"
+    },
+    {
+      "id": "right_drawer_right_drawer_right_knob_base",
+      "name": "Right Drawer Right Knob Base",
+      "subassembly": "Right Drawer",
+      "origin": [
+        39.545,
+        1.125,
+        26.4375
+      ],
+      "size": [
+        0.625,
+        0.5,
+        0.625
+      ],
+      "shape": "cylinder",
+      "material": "turned_wood"
+    },
+    {
+      "id": "right_drawer_right_drawer_right_knob_head",
+      "name": "Right Drawer Right Knob Head",
+      "subassembly": "Right Drawer",
+      "origin": [
+        39.3575,
+        0.75,
+        26.25
+      ],
+      "size": [
+        1,
+        0.375,
+        1
+      ],
+      "shape": "cylinder",
+      "material": "turned_wood"
+    },
+    {
+      "id": "corner_gussets_front_left_gusset",
+      "name": "Front Left Gusset",
+      "subassembly": "Corner Gussets",
+      "origin": [
+        2.375,
+        2.375,
+        24.875
+      ],
+      "size": [
+        4.375,
+        4.375,
+        0.75
+      ],
+      "shape": "profile",
+      "profile": [
+        [
+          1.125,
+          0
+        ],
+        [
+          4.375,
+          0
+        ],
+        [
+          0,
+          4.375
+        ],
+        [
+          0,
+          1.125
+        ]
+      ]
+    },
+    {
+      "id": "corner_gussets_front_right_gusset",
+      "name": "Front Right Gusset",
+      "subassembly": "Corner Gussets",
+      "origin": [
+        41.25,
+        2.375,
+        24.875
+      ],
+      "size": [
+        4.375,
+        4.375,
+        0.75
+      ],
+      "shape": "profile",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          3.25,
+          0
+        ],
+        [
+          4.375,
+          1.125
+        ],
+        [
+          4.375,
+          4.375
+        ]
+      ]
+    },
+    {
+      "id": "corner_gussets_back_left_gusset",
+      "name": "Back Left Gusset",
+      "subassembly": "Corner Gussets",
+      "origin": [
+        2.375,
+        19.25,
+        24.875
+      ],
+      "size": [
+        4.375,
+        4.375,
+        0.75
+      ],
+      "shape": "profile",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          3.25
+        ],
+        [
+          1.125,
+          4.375
+        ],
+        [
+          4.375,
+          4.375
+        ]
+      ]
+    },
+    {
+      "id": "corner_gussets_back_right_gusset",
+      "name": "Back Right Gusset",
+      "subassembly": "Corner Gussets",
+      "origin": [
+        41.25,
+        19.25,
+        24.875
+      ],
+      "size": [
+        4.375,
+        4.375,
+        0.75
+      ],
+      "shape": "profile",
+      "profile": [
+        [
+          4.375,
+          0
+        ],
+        [
+          0,
+          4.375
+        ],
+        [
+          3.25,
+          4.375
+        ],
+        [
+          4.375,
+          3.25
+        ]
+      ]
+    },
+    {
+      "id": "tabletop_desktop",
+      "name": "Desktop",
+      "subassembly": "Tabletop",
+      "origin": [
+        0,
+        0,
+        29.125
+      ],
+      "size": [
+        48,
+        26,
+        0.875
+      ],
+      "shape": "chamfer",
+      "chamfer": 0.25,
+      "chamferEdge": "bottom"
+    }
+  ]
+}

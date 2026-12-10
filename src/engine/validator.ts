@@ -250,6 +250,51 @@ export function validateFurnitureSpec(spec: FurnitureSpec): ValidationResult {
         );
       }
     });
+
+    // Catch drawer fronts that lack a real drawer box (left side, right side, back, bottom)
+    spec.parts.forEach((p, idx) => {
+      if (p.kind === 'hardware') return;
+      const label = p.name || p.id || '';
+      const isDrawerFront =
+        /\bdrawer\b.*\bfront\b|\bdrawer_front\b/i.test(label) ||
+        (/\bdrawer\s*\d*\b/i.test(label) &&
+          !/\b(side|back|bottom|rail|divider|runner|slide|pull|knob|handle|box|frame|carcase|cabinet|pedestal)\b/i.test(label));
+      if (!isDrawerFront) return;
+
+      const bFront = boxes[idx];
+      const xSize = bFront.maxX - bFront.minX;
+      const ySize = bFront.maxY - bFront.minY;
+      const facesY = ySize <= xSize;
+      const thickness = facesY ? ySize : xSize;
+      if (thickness > 2.5) return; // Already a full-depth box/assembly rather than a front slab
+
+      const boxPartsBehind = spec.parts.filter((other, oIdx) => {
+        if (oIdx === idx || other.kind === 'hardware') return false;
+        const bOther = boxes[oIdx];
+        // Must stay within this single drawer's vertical (Z) envelope so cabinet walls/stiles aren't counted
+        if (bOther.minZ < bFront.minZ - 0.75 || bOther.maxZ > bFront.maxZ + 0.75) return false;
+        // Must overlap within the drawer's width envelope and sit in/behind the front plane
+        if (facesY) {
+          const overlapsX = bOther.maxX >= bFront.minX - 0.5 && bOther.minX <= bFront.maxX + 0.5;
+          const depthY = bOther.maxY - bOther.minY;
+          const nearOrBehindY = bOther.maxY >= bFront.minY - 1.5 && bOther.minY <= bFront.maxY + 1.5;
+          const isBackPanel = bOther.minY > bFront.maxY + 1.5 && depthY <= 2.0;
+          return overlapsX && (isBackPanel || (nearOrBehindY && depthY >= 3.0));
+        } else {
+          const overlapsY = bOther.maxY >= bFront.minY - 0.5 && bOther.minY <= bFront.maxY + 0.5;
+          const depthX = bOther.maxX - bOther.minX;
+          const nearOrBehindX = bOther.maxX >= bFront.minX - 1.5 && bOther.minX <= bFront.maxX + 1.5;
+          const isBackPanel = bOther.minX > bFront.maxX + 1.5 && depthX <= 2.0;
+          return overlapsY && (isBackPanel || (nearOrBehindX && depthX >= 3.0));
+        }
+      });
+
+      if (boxPartsBehind.length < 3) {
+        warnings.push(
+          `Drawer "${label}" only has a front slab without a complete 5-part drawer box (only ${boxPartsBehind.length} box part(s) found behind it). Build every drawer with all 5 parts (front, left side, right side, back, and bottom) inside an enclosed carcase (side panels and back panel).`
+        );
+      }
+    });
   }
 
   return {

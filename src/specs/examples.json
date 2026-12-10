@@ -47,5 +47,26 @@
     "title": "Modern Open-Tunnel Side Table",
     "category": "Custom",
     "defaultSpecies": "white_oak"
+  },
+  {
+    "id": "shaker-platform-bed",
+    "specId": "shaker_platform_bed",
+    "title": "Shaker Platform Bed",
+    "category": "Custom",
+    "defaultSpecies": "cherry"
+  },
+  {
+    "id": "shaker-writing-desk",
+    "specId": "shaker_writing_desk",
+    "title": "Shaker Writing Desk",
+    "category": "Custom",
+    "defaultSpecies": "white_oak"
+  },
+  {
+    "id": "dovetailed-jewelry-box",
+    "specId": "dovetailed_jewelry_box",
+    "title": "Dovetailed Jewelry Box",
+    "category": "Custom",
+    "defaultSpecies": "walnut"
   }
 ]

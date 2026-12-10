@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
+import { Edges } from '@react-three/drei';
 import { PartMeshDef } from '../engine/generator';
 import { WoodSpecies } from '../types/furniture';
 import { getWoodSpecies } from '../types/woodSpecies';
@@ -78,6 +79,8 @@ export const FurnitureMesh: React.FC<FurnitureMeshProps> = ({
                   transparent={part.transparent ?? false}
                   opacity={part.opacity ?? 1.0}
                   wireframe={wireframe}
+                  emissive={isSelected ? '#2563eb' : '#000000'}
+                  emissiveIntensity={isSelected ? 0.35 : 0}
                 />
               ) : (
                 <meshStandardMaterial
@@ -88,17 +91,22 @@ export const FurnitureMesh: React.FC<FurnitureMeshProps> = ({
                   roughness={speciesDef.isPainted ? speciesDef.textureProfile.baseRoughness : (part.isPlywood ? 0.55 : 0.65)}
                   metalness={0.02}
                   wireframe={wireframe}
-                  color={isSelected ? '#fde047' : '#ffffff'}
+                  color={isSelected ? '#bfdbfe' : '#ffffff'}
+                  emissive={isSelected ? '#1d4ed8' : '#000000'}
+                  emissiveIntensity={isSelected ? 0.22 : 0}
                 />
+              )}
+              {isSelected && (
+                <Edges lineWidth={2.5} color="#1d4ed8" threshold={18} />
               )}
             </mesh>
 
             {/* Subtle chamfer edge outline for craftsman presentation */}
-            {!part.isHardware && part.edgesGeometry && (
+            {!part.isHardware && part.edgesGeometry && !isSelected && (
               <lineSegments geometry={part.edgesGeometry}>
                 <lineBasicMaterial
-                  color={isSelected ? '#ca8a04' : '#000000'}
-                  opacity={isSelected ? 0.9 : 0.22}
+                  color="#000000"
+                  opacity={0.22}
                   transparent
                 />
               </lineSegments>

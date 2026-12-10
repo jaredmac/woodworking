@@ -364,3 +364,31 @@ test('per-part species overrides work in DSL, cut list, 3D geometry, and script 
   const rt = evaluateWoodworkingScript(specToScript({ ...spec, sourceScript: undefined }));
   assert.equal(rt.parts[1].species, 'maple');
 });
+
+test('validateFurnitureSpec catches drawer front without drawer box and passes complete 5-part drawer', () => {
+  const facadeOnly = evaluateWoodworkingScript(`
+    project("Drawer Facade Desk");
+    box("Left Side", [0.75, 20, 28], [0, 0, 0]);
+    box("Right Side", [0.75, 20, 28], [16, 0, 0]);
+    box("Top", [16.75, 20, 1], [0, 0, 28]);
+    box("Drawer 1 Front", [15.25, 0.75, 7], [0.75, 0, 20]);
+  `);
+  const badRes = validateFurnitureSpec(facadeOnly);
+  assert.ok(badRes.warnings.some(w => /5-part drawer box/i.test(w)));
+
+  const fullDrawer = evaluateWoodworkingScript(`
+    project("Real Drawer Desk");
+    box("Left Side", [0.75, 20, 28], [0, 0, 0]);
+    box("Right Side", [0.75, 20, 28], [16, 0, 0]);
+    box("Top", [16.75, 20, 1], [0, 0, 28]);
+    group("Drawer 1", [0.75, 0, 20], () => {
+      box("Drawer 1 Front", [15.25, 0.75, 7], [0, 0, 0]);
+      box("Drawer 1 Left Side", [0.5, 16, 6], [0.5, 0.75, 0.5]);
+      box("Drawer 1 Right Side", [0.5, 16, 6], [14.25, 0.75, 0.5]);
+      box("Drawer 1 Back", [13.25, 0.5, 6], [1, 16.25, 0.5]);
+      box("Drawer 1 Bottom", [13.75, 15.5, 0.5], [0.75, 0.75, 0.75], { kind: "sheet" });
+    });
+  `);
+  const goodRes = validateFurnitureSpec(fullDrawer);
+  assert.equal(goodRes.warnings.length, 0);
+});

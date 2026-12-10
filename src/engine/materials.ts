@@ -129,7 +129,7 @@ function lerpColor(c1: [number, number, number], c2: [number, number, number], t
  * Also generates parallel plywood veneer textures that are slightly lighter.
  */
 export function createWoodTexture(species: WoodSpecies): TextureBundle {
-  const cacheKey = `wood_procedural_v8_${species}`;
+  const cacheKey = `wood_procedural_v9_${species}`;
   if (textureCache.has(cacheKey)) {
     return textureCache.get(cacheKey)!;
   }
@@ -229,45 +229,61 @@ export function createWoodTexture(species: WoodSpecies): TextureBundle {
         vDef += dv * w * 0.05;
       }
 
-      // 3. Parabolic Cathedral Growth Rings
-      // Conic section intersection: quadratic term in v forms true sweeping parabolic arches
-      const dAcross = (uDef - pithX) * 2.2;
-      const archTerm1 = Math.pow(Math.abs(vDef - vApex1) * 1.5, 1.7);
-      const archTerm2 = Math.pow(Math.abs(vDef - vApex2) * 1.4, 1.7);
+      // 3. Tall, natural plain-sawn cathedral arches + straight outer grain
+      // Conic section intersection stretched along board length (v) so grain flows naturally
+      const dAcross = (uDef - pithX) * 3.2;
+      const archTerm1 = Math.pow(Math.abs(vDef - vApex1) * 0.95, 1.55);
+      const archTerm2 = Math.pow(Math.abs(vDef - vApex2) * 0.90, 1.55);
       const archCoord = Math.min(archTerm1, archTerm2);
 
-      // Distance from virtual growth center
-      const logRadius = Math.sqrt(0.20 * 0.20 + dAcross * dAcross + archCoord * 0.48);
+      const logRadius = Math.sqrt(0.14 * 0.14 + dAcross * dAcross + archCoord * 0.20);
 
-      // Organic trunk turbulence (gentle flow)
-      const turb = simplex.fBm(u * 2.0, v * 0.9, 3) * 0.032;
-
-      // Broad ring spacing (not stripy! 3-5 growth rings across board)
-      const ringCoord = (logRadius + turb) * (cfg.ringDensity * 62.0);
+      // Multi-scale organic trunk turbulence + irregular growth-year spacing jitter
+      const turb = simplex.fBm(u * 2.4, v * 0.8, 3) * 0.028 + simplex.noise2D(u * 7.0, v * 2.2) * 0.008;
+      const baseRingCoord = (logRadius + turb) * (cfg.ringDensity * 145.0);
+      const ringJitter = simplex.fBm(baseRingCoord * 0.18, v * 0.6, 2) * 0.85;
+      const ringCoord = baseRingCoord + ringJitter;
       const phase = ((ringCoord % 1.0) + 1.0) % 1.0;
-      // Smooth Gaussian wave profile prevents harsh banded stripes
-      const ringIntensity = Math.exp(-Math.pow((phase - 0.5) / 0.32, 2));
 
-      // 4. Longitudinal fine tracheid fibers
-      const fiber = simplex.noise2D(x * 0.38 * cfg.fiberScale, y * 0.016) * 0.55 +
-                    simplex.noise2D(x * 0.85 * cfg.fiberScale, y * 0.042) * 0.45;
+      // Asymmetric growth ring profile: broad earlywood, crisp thin latewood boundary (no blurry tiger stripes)
+      const ringIntensity =
+        phase < 0.78
+          ? Math.pow(phase / 0.78, 2.5) * 0.35
+          : 0.35 + 0.65 * Math.exp(-Math.pow((phase - 0.84) / 0.072, 2));
+
+      // 4. Longitudinal fine tracheid fibers + open vessel pores
+      const fiber =
+        simplex.noise2D(x * 0.42 * cfg.fiberScale, y * 0.014) * 0.55 +
+        simplex.noise2D(x * 0.95 * cfg.fiberScale, y * 0.038) * 0.45;
+      const poreSignal =
+        simplex.noise2D(u * 140.0, v * 8.5) * 0.65 +
+        simplex.noise2D(u * 285.0, v * 21.0) * 0.35;
+      const pore = poreSignal > 0.46 ? Math.pow((poreSignal - 0.46) / 0.54, 1.35) : 0;
+
+      // Subtle heartwood tonal variation across board width
+      const heartwoodTone = (simplex.fBm(u * 4.8, v * 0.35, 2) + 1.0) * 0.5;
 
       // ==========================================
       // SOLID HARDWOOD COLOR & TEXTURE MAPS
       // ==========================================
-      let color = lerpColor(cfg.earlyWood, cfg.midTone, ringIntensity * 0.40);
-      
-      // Low-contrast latewood blend
-      if (ringIntensity > 0.40) {
-        const latewoodAmt = (ringIntensity - 0.40) / 0.60;
-        color = lerpColor(color, cfg.lateWood, latewoodAmt * 0.20);
+      let color = lerpColor(cfg.earlyWood, cfg.midTone, heartwoodTone * 0.28 + ringIntensity * 0.42);
+
+      // Crisp latewood lines
+      if (ringIntensity > 0.38) {
+        const latewoodAmt = (ringIntensity - 0.38) / 0.62;
+        color = lerpColor(color, cfg.lateWood, latewoodAmt * 0.44);
       }
 
-      // Subtle fiber grain
+      // Fine longitudinal fibers
       if (fiber > 0) {
-        color = lerpColor(color, cfg.lateWood, fiber * 0.06);
+        color = lerpColor(color, cfg.lateWood, fiber * 0.08);
       } else {
-        color = lerpColor(color, cfg.highlight, -fiber * 0.05);
+        color = lerpColor(color, cfg.highlight, -fiber * 0.06);
+      }
+
+      // Open wood vessel pores (characteristic dark micro-streaks in walnut & oak)
+      if (pore > 0) {
+        color = lerpColor(color, cfg.lateWood, pore * 0.34);
       }
 
       // Branch knot core & whorl
@@ -292,14 +308,14 @@ export function createWoodTexture(species: WoodSpecies): TextureBundle {
       diffData[idx + 2] = color[2];
       diffData[idx + 3] = 255;
 
-      let bumpVal = Math.round(128 + ringIntensity * 6 + fiber * 3);
+      let bumpVal = Math.round(128 + ringIntensity * 5 + fiber * 3 - pore * 7);
       if (isRay) bumpVal = Math.min(150, bumpVal + 4);
       bumpData[idx] = bumpVal;
       bumpData[idx + 1] = bumpVal;
       bumpData[idx + 2] = bumpVal;
       bumpData[idx + 3] = 255;
 
-      let roughVal = Math.round(cfg.baseRoughness * 255 - ringIntensity * 5);
+      let roughVal = Math.round(cfg.baseRoughness * 255 - ringIntensity * 5 + pore * 12);
       if (isRay) roughVal = Math.max(75, roughVal - 10);
       roughData[idx] = roughVal;
       roughData[idx + 1] = roughVal;
@@ -308,21 +324,27 @@ export function createWoodTexture(species: WoodSpecies): TextureBundle {
 
       // ==========================================
       // PLYWOOD VENEER COLOR & TEXTURE MAPS
-      // (Slightly lighter, broad expansive veneer grain)
+      // (Slightly lighter, broad rotary-cut veneer grain)
       // ==========================================
-      const plyRingCoord = (logRadius + turb) * 5.2; // very broad flat-cut veneer
+      const plyRingCoord = (logRadius + turb) * 14.0;
       const plyPhase = ((plyRingCoord % 1.0) + 1.0) % 1.0;
-      const plyRingIntensity = Math.exp(-Math.pow((plyPhase - 0.5) / 0.35, 2));
+      const plyRingIntensity =
+        plyPhase < 0.78
+          ? Math.pow(plyPhase / 0.78, 2.2) * 0.30
+          : 0.30 + 0.70 * Math.exp(-Math.pow((plyPhase - 0.85) / 0.09, 2));
 
-      let plyColor = lerpColor(plyEarlyWood, plyMidTone, plyRingIntensity * 0.35);
-      if (plyRingIntensity > 0.45) {
-        const latewoodAmt = (plyRingIntensity - 0.45) / 0.55;
-        plyColor = lerpColor(plyColor, plyLateWood, latewoodAmt * 0.12);
+      let plyColor = lerpColor(plyEarlyWood, plyMidTone, heartwoodTone * 0.18 + plyRingIntensity * 0.32);
+      if (plyRingIntensity > 0.42) {
+        const latewoodAmt = (plyRingIntensity - 0.42) / 0.58;
+        plyColor = lerpColor(plyColor, plyLateWood, latewoodAmt * 0.22);
       }
       if (fiber > 0) {
-        plyColor = lerpColor(plyColor, plyLateWood, fiber * 0.04);
+        plyColor = lerpColor(plyColor, plyLateWood, fiber * 0.05);
       } else {
         plyColor = lerpColor(plyColor, plyHighlight, -fiber * 0.04);
+      }
+      if (pore > 0) {
+        plyColor = lerpColor(plyColor, plyLateWood, pore * 0.16);
       }
 
       plyDiffData[idx] = plyColor[0];

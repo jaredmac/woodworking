@@ -1,0 +1,1454 @@
+{
+  "name": "Dovetailed Jewelry Box",
+  "units": "in",
+  "material": [
+    {
+      "name": "brass",
+      "kind": "hardware",
+      "color": [
+        0.85,
+        0.72,
+        0.35
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "carcase_bottom_panel",
+      "name": "Bottom Panel",
+      "subassembly": "Carcase",
+      "origin": [
+        0.25,
+        0.25,
+        0.125
+      ],
+      "size": [
+        11.5,
+        8,
+        0.25
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "carcase_carcase_front_center",
+      "name": "Carcase Front Center",
+      "subassembly": "Carcase",
+      "origin": [
+        0.5,
+        0,
+        0
+      ],
+      "size": [
+        11,
+        0.5,
+        3.875
+      ],
+      "shape": "box",
+      "grain": "x"
+    },
+    {
+      "id": "carcase_carcase_back_center",
+      "name": "Carcase Back Center",
+      "subassembly": "Carcase",
+      "origin": [
+        0.5,
+        8,
+        0
+      ],
+      "size": [
+        11,
+        0.5,
+        3.875
+      ],
+      "shape": "box",
+      "grain": "x"
+    },
+    {
+      "id": "carcase_carcase_left_side_center",
+      "name": "Carcase Left Side Center",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        0.5,
+        0
+      ],
+      "size": [
+        0.5,
+        7.5,
+        3.875
+      ],
+      "shape": "box",
+      "grain": "y"
+    },
+    {
+      "id": "carcase_carcase_right_side_center",
+      "name": "Carcase Right Side Center",
+      "subassembly": "Carcase",
+      "origin": [
+        11.5,
+        0.5,
+        0
+      ],
+      "size": [
+        0.5,
+        7.5,
+        3.875
+      ],
+      "shape": "box",
+      "grain": "y"
+    },
+    {
+      "id": "carcase_tail_1_l_f",
+      "name": "Tail 1 [L-F]",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        0,
+        0.45
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.75
+      ],
+      "shape": "profile",
+      "grain": "x",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0.75
+        ],
+        [
+          0.5,
+          0.6666666666666667
+        ],
+        [
+          0.5,
+          0.08333333333333331
+        ]
+      ]
+    },
+    {
+      "id": "carcase_tail_2_l_f",
+      "name": "Tail 2 [L-F]",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        0,
+        1.75
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.75
+      ],
+      "shape": "profile",
+      "grain": "x",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0.75
+        ],
+        [
+          0.5,
+          0.6666666666666665
+        ],
+        [
+          0.5,
+          0.08333333333333326
+        ]
+      ]
+    },
+    {
+      "id": "carcase_tail_3_l_f",
+      "name": "Tail 3 [L-F]",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        0,
+        3.05
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.75
+      ],
+      "shape": "profile",
+      "grain": "x",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0.75
+        ],
+        [
+          0.5,
+          0.6666666666666665
+        ],
+        [
+          0.5,
+          0.08333333333333348
+        ]
+      ]
+    },
+    {
+      "id": "carcase_pin_1_l_f",
+      "name": "Pin 1 [L-F]",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.5333333333333333
+      ],
+      "shape": "profile",
+      "grain": "y",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0.45
+        ],
+        [
+          0.5,
+          0.5333333333333333
+        ],
+        [
+          0.5,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "carcase_pin_2_l_f",
+      "name": "Pin 2 [L-F]",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        0,
+        1.1166666666666667
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.7166666666666666
+      ],
+      "shape": "profile",
+      "grain": "y",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0,
+          0.08333333333333326
+        ],
+        [
+          0,
+          0.6333333333333333
+        ],
+        [
+          0.5,
+          0.7166666666666666
+        ],
+        [
+          0.5,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "carcase_pin_3_l_f",
+      "name": "Pin 3 [L-F]",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        0,
+        2.4166666666666665
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.7166666666666668
+      ],
+      "shape": "profile",
+      "grain": "y",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0,
+          0.08333333333333348
+        ],
+        [
+          0,
+          0.6333333333333333
+        ],
+        [
+          0.5,
+          0.7166666666666668
+        ],
+        [
+          0.5,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "carcase_pin_4_l_f",
+      "name": "Pin 4 [L-F]",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        0,
+        3.7166666666666663
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.15833333333333366
+      ],
+      "shape": "profile",
+      "grain": "y",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0,
+          0.08333333333333348
+        ],
+        [
+          0,
+          0.15833333333333366
+        ],
+        [
+          0.5,
+          0.15833333333333366
+        ],
+        [
+          0.5,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "carcase_tail_1_r_f",
+      "name": "Tail 1 [R-F]",
+      "subassembly": "Carcase",
+      "origin": [
+        11.5,
+        0,
+        0.45
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.75
+      ],
+      "shape": "profile",
+      "grain": "x",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0.75
+        ],
+        [
+          0.5,
+          0.6666666666666667
+        ],
+        [
+          0.5,
+          0.08333333333333331
+        ]
+      ]
+    },
+    {
+      "id": "carcase_tail_2_r_f",
+      "name": "Tail 2 [R-F]",
+      "subassembly": "Carcase",
+      "origin": [
+        11.5,
+        0,
+        1.75
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.75
+      ],
+      "shape": "profile",
+      "grain": "x",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0.75
+        ],
+        [
+          0.5,
+          0.6666666666666665
+        ],
+        [
+          0.5,
+          0.08333333333333326
+        ]
+      ]
+    },
+    {
+      "id": "carcase_tail_3_r_f",
+      "name": "Tail 3 [R-F]",
+      "subassembly": "Carcase",
+      "origin": [
+        11.5,
+        0,
+        3.05
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.75
+      ],
+      "shape": "profile",
+      "grain": "x",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0.75
+        ],
+        [
+          0.5,
+          0.6666666666666665
+        ],
+        [
+          0.5,
+          0.08333333333333348
+        ]
+      ]
+    },
+    {
+      "id": "carcase_pin_1_r_f",
+      "name": "Pin 1 [R-F]",
+      "subassembly": "Carcase",
+      "origin": [
+        11.5,
+        0,
+        0
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.5333333333333333
+      ],
+      "shape": "profile",
+      "grain": "y",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0.45
+        ],
+        [
+          0.5,
+          0.5333333333333333
+        ],
+        [
+          0.5,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "carcase_pin_2_r_f",
+      "name": "Pin 2 [R-F]",
+      "subassembly": "Carcase",
+      "origin": [
+        11.5,
+        0,
+        1.1166666666666667
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.7166666666666666
+      ],
+      "shape": "profile",
+      "grain": "y",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0,
+          0.08333333333333326
+        ],
+        [
+          0,
+          0.6333333333333333
+        ],
+        [
+          0.5,
+          0.7166666666666666
+        ],
+        [
+          0.5,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "carcase_pin_3_r_f",
+      "name": "Pin 3 [R-F]",
+      "subassembly": "Carcase",
+      "origin": [
+        11.5,
+        0,
+        2.4166666666666665
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.7166666666666668
+      ],
+      "shape": "profile",
+      "grain": "y",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0,
+          0.08333333333333348
+        ],
+        [
+          0,
+          0.6333333333333333
+        ],
+        [
+          0.5,
+          0.7166666666666668
+        ],
+        [
+          0.5,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "carcase_pin_4_r_f",
+      "name": "Pin 4 [R-F]",
+      "subassembly": "Carcase",
+      "origin": [
+        11.5,
+        0,
+        3.7166666666666663
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.15833333333333366
+      ],
+      "shape": "profile",
+      "grain": "y",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0,
+          0.08333333333333348
+        ],
+        [
+          0,
+          0.15833333333333366
+        ],
+        [
+          0.5,
+          0.15833333333333366
+        ],
+        [
+          0.5,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "carcase_tail_1_l_b",
+      "name": "Tail 1 [L-B]",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        8,
+        0.45
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.75
+      ],
+      "shape": "profile",
+      "grain": "x",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0.5,
+          0
+        ],
+        [
+          0.5,
+          0.75
+        ],
+        [
+          0,
+          0.6666666666666667
+        ],
+        [
+          0,
+          0.08333333333333331
+        ]
+      ]
+    },
+    {
+      "id": "carcase_tail_2_l_b",
+      "name": "Tail 2 [L-B]",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        8,
+        1.75
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.75
+      ],
+      "shape": "profile",
+      "grain": "x",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0.5,
+          0
+        ],
+        [
+          0.5,
+          0.75
+        ],
+        [
+          0,
+          0.6666666666666665
+        ],
+        [
+          0,
+          0.08333333333333326
+        ]
+      ]
+    },
+    {
+      "id": "carcase_tail_3_l_b",
+      "name": "Tail 3 [L-B]",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        8,
+        3.05
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.75
+      ],
+      "shape": "profile",
+      "grain": "x",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0.5,
+          0
+        ],
+        [
+          0.5,
+          0.75
+        ],
+        [
+          0,
+          0.6666666666666665
+        ],
+        [
+          0,
+          0.08333333333333348
+        ]
+      ]
+    },
+    {
+      "id": "carcase_pin_1_l_b",
+      "name": "Pin 1 [L-B]",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        8,
+        0
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.5333333333333333
+      ],
+      "shape": "profile",
+      "grain": "y",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0.5,
+          0
+        ],
+        [
+          0.5,
+          0.45
+        ],
+        [
+          0,
+          0.5333333333333333
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "carcase_pin_2_l_b",
+      "name": "Pin 2 [L-B]",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        8,
+        1.1166666666666667
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.7166666666666666
+      ],
+      "shape": "profile",
+      "grain": "y",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0.5,
+          0.08333333333333326
+        ],
+        [
+          0.5,
+          0.6333333333333333
+        ],
+        [
+          0,
+          0.7166666666666666
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "carcase_pin_3_l_b",
+      "name": "Pin 3 [L-B]",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        8,
+        2.4166666666666665
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.7166666666666668
+      ],
+      "shape": "profile",
+      "grain": "y",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0.5,
+          0.08333333333333348
+        ],
+        [
+          0.5,
+          0.6333333333333333
+        ],
+        [
+          0,
+          0.7166666666666668
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "carcase_pin_4_l_b",
+      "name": "Pin 4 [L-B]",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        8,
+        3.7166666666666663
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.15833333333333366
+      ],
+      "shape": "profile",
+      "grain": "y",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0.5,
+          0.08333333333333348
+        ],
+        [
+          0.5,
+          0.15833333333333366
+        ],
+        [
+          0,
+          0.15833333333333366
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "carcase_tail_1_r_b",
+      "name": "Tail 1 [R-B]",
+      "subassembly": "Carcase",
+      "origin": [
+        11.5,
+        8,
+        0.45
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.75
+      ],
+      "shape": "profile",
+      "grain": "x",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0.5,
+          0
+        ],
+        [
+          0.5,
+          0.75
+        ],
+        [
+          0,
+          0.6666666666666667
+        ],
+        [
+          0,
+          0.08333333333333331
+        ]
+      ]
+    },
+    {
+      "id": "carcase_tail_2_r_b",
+      "name": "Tail 2 [R-B]",
+      "subassembly": "Carcase",
+      "origin": [
+        11.5,
+        8,
+        1.75
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.75
+      ],
+      "shape": "profile",
+      "grain": "x",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0.5,
+          0
+        ],
+        [
+          0.5,
+          0.75
+        ],
+        [
+          0,
+          0.6666666666666665
+        ],
+        [
+          0,
+          0.08333333333333326
+        ]
+      ]
+    },
+    {
+      "id": "carcase_tail_3_r_b",
+      "name": "Tail 3 [R-B]",
+      "subassembly": "Carcase",
+      "origin": [
+        11.5,
+        8,
+        3.05
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.75
+      ],
+      "shape": "profile",
+      "grain": "x",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0.5,
+          0
+        ],
+        [
+          0.5,
+          0.75
+        ],
+        [
+          0,
+          0.6666666666666665
+        ],
+        [
+          0,
+          0.08333333333333348
+        ]
+      ]
+    },
+    {
+      "id": "carcase_pin_1_r_b",
+      "name": "Pin 1 [R-B]",
+      "subassembly": "Carcase",
+      "origin": [
+        11.5,
+        8,
+        0
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.5333333333333333
+      ],
+      "shape": "profile",
+      "grain": "y",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0.5,
+          0
+        ],
+        [
+          0.5,
+          0.45
+        ],
+        [
+          0,
+          0.5333333333333333
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "carcase_pin_2_r_b",
+      "name": "Pin 2 [R-B]",
+      "subassembly": "Carcase",
+      "origin": [
+        11.5,
+        8,
+        1.1166666666666667
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.7166666666666666
+      ],
+      "shape": "profile",
+      "grain": "y",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0.5,
+          0.08333333333333326
+        ],
+        [
+          0.5,
+          0.6333333333333333
+        ],
+        [
+          0,
+          0.7166666666666666
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "carcase_pin_3_r_b",
+      "name": "Pin 3 [R-B]",
+      "subassembly": "Carcase",
+      "origin": [
+        11.5,
+        8,
+        2.4166666666666665
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.7166666666666668
+      ],
+      "shape": "profile",
+      "grain": "y",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0.5,
+          0.08333333333333348
+        ],
+        [
+          0.5,
+          0.6333333333333333
+        ],
+        [
+          0,
+          0.7166666666666668
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "carcase_pin_4_r_b",
+      "name": "Pin 4 [R-B]",
+      "subassembly": "Carcase",
+      "origin": [
+        11.5,
+        8,
+        3.7166666666666663
+      ],
+      "size": [
+        0.5,
+        0.5,
+        0.15833333333333366
+      ],
+      "shape": "profile",
+      "grain": "y",
+      "extrudeAxis": "x",
+      "profile": [
+        [
+          0.5,
+          0.08333333333333348
+        ],
+        [
+          0.5,
+          0.15833333333333366
+        ],
+        [
+          0,
+          0.15833333333333366
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "carcase_front_tray_ledge",
+      "name": "Front Tray Ledge",
+      "subassembly": "Carcase",
+      "origin": [
+        0.5,
+        0.5,
+        0.375
+      ],
+      "size": [
+        11,
+        0.25,
+        1.75
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "carcase_back_tray_ledge",
+      "name": "Back Tray Ledge",
+      "subassembly": "Carcase",
+      "origin": [
+        0.5,
+        7.75,
+        0.375
+      ],
+      "size": [
+        11,
+        0.25,
+        1.75
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "carcase_left_tray_ledge",
+      "name": "Left Tray Ledge",
+      "subassembly": "Carcase",
+      "origin": [
+        0.5,
+        0.75,
+        0.375
+      ],
+      "size": [
+        0.25,
+        7,
+        1.75
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "carcase_right_tray_ledge",
+      "name": "Right Tray Ledge",
+      "subassembly": "Carcase",
+      "origin": [
+        11.25,
+        0.75,
+        0.375
+      ],
+      "size": [
+        0.25,
+        7,
+        1.75
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "lift_out_tray_tray_bottom",
+      "name": "Tray Bottom",
+      "subassembly": "Lift-Out Tray",
+      "origin": [
+        0.8125,
+        0.8125,
+        2.125
+      ],
+      "size": [
+        10.375,
+        6.875,
+        0.125
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "lift_out_tray_tray_front",
+      "name": "Tray Front",
+      "subassembly": "Lift-Out Tray",
+      "origin": [
+        0.8125,
+        0.8125,
+        2.25
+      ],
+      "size": [
+        10.375,
+        0.25,
+        1.125
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "lift_out_tray_tray_back",
+      "name": "Tray Back",
+      "subassembly": "Lift-Out Tray",
+      "origin": [
+        0.8125,
+        7.4375,
+        2.25
+      ],
+      "size": [
+        10.375,
+        0.25,
+        1.125
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "lift_out_tray_tray_left",
+      "name": "Tray Left",
+      "subassembly": "Lift-Out Tray",
+      "origin": [
+        0.8125,
+        1.0625,
+        2.25
+      ],
+      "size": [
+        0.25,
+        6.375,
+        1.125
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "lift_out_tray_tray_right",
+      "name": "Tray Right",
+      "subassembly": "Lift-Out Tray",
+      "origin": [
+        10.9375,
+        1.0625,
+        2.25
+      ],
+      "size": [
+        0.25,
+        6.375,
+        1.125
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "lift_out_tray_tray_divider_long",
+      "name": "Tray Divider Long",
+      "subassembly": "Lift-Out Tray",
+      "origin": [
+        1.0625,
+        4.125,
+        2.25
+      ],
+      "size": [
+        9.875,
+        0.25,
+        1
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "lift_out_tray_tray_divider_cross_left",
+      "name": "Tray Divider Cross Left",
+      "subassembly": "Lift-Out Tray",
+      "origin": [
+        5.875,
+        1.0625,
+        2.25
+      ],
+      "size": [
+        0.25,
+        3.0625,
+        1
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "lift_out_tray_tray_divider_cross_right",
+      "name": "Tray Divider Cross Right",
+      "subassembly": "Lift-Out Tray",
+      "origin": [
+        5.875,
+        4.375,
+        2.25
+      ],
+      "size": [
+        0.25,
+        3.0625,
+        1
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "carcase_hinges_left_carcase_hinge_leaf",
+      "name": "Left Carcase Hinge Leaf",
+      "subassembly": "Carcase Hinges",
+      "origin": [
+        1.75,
+        8.25,
+        3.8125
+      ],
+      "size": [
+        1.25,
+        0.25,
+        0.0625
+      ],
+      "shape": "box",
+      "material": "brass"
+    },
+    {
+      "id": "carcase_hinges_right_carcase_hinge_leaf",
+      "name": "Right Carcase Hinge Leaf",
+      "subassembly": "Carcase Hinges",
+      "origin": [
+        9,
+        8.25,
+        3.8125
+      ],
+      "size": [
+        1.25,
+        0.25,
+        0.0625
+      ],
+      "shape": "box",
+      "material": "brass"
+    },
+    {
+      "id": "hinged_lid_assembly_box_lid",
+      "name": "Box Lid",
+      "subassembly": "Hinged Lid Assembly",
+      "origin": [
+        0,
+        0,
+        3.875
+      ],
+      "size": [
+        12,
+        8.5,
+        0.625
+      ],
+      "shape": "chamfer",
+      "chamfer": 0.1875,
+      "chamferEdge": "top",
+      "rotate": {
+        "axis": "x",
+        "deg": -80,
+        "pivot": [
+          0,
+          8.5,
+          3.875
+        ]
+      }
+    },
+    {
+      "id": "hinged_lid_assembly_brass_lid_pull",
+      "name": "Brass Lid Pull",
+      "subassembly": "Hinged Lid Assembly",
+      "origin": [
+        5.25,
+        0.0625,
+        4.5
+      ],
+      "size": [
+        1.5,
+        0.375,
+        0.1875
+      ],
+      "shape": "chamfer",
+      "material": "brass",
+      "chamfer": 0.0625,
+      "chamferEdge": "top",
+      "rotate": {
+        "axis": "x",
+        "deg": -80,
+        "pivot": [
+          0,
+          8.5,
+          3.875
+        ]
+      }
+    },
+    {
+      "id": "hinged_lid_assembly_left_lid_hinge_leaf",
+      "name": "Left Lid Hinge Leaf",
+      "subassembly": "Hinged Lid Assembly",
+      "origin": [
+        1.75,
+        8.25,
+        3.875
+      ],
+      "size": [
+        1.25,
+        0.25,
+        0.0625
+      ],
+      "shape": "box",
+      "material": "brass",
+      "rotate": {
+        "axis": "x",
+        "deg": -80,
+        "pivot": [
+          0,
+          8.5,
+          3.875
+        ]
+      }
+    },
+    {
+      "id": "hinged_lid_assembly_right_lid_hinge_leaf",
+      "name": "Right Lid Hinge Leaf",
+      "subassembly": "Hinged Lid Assembly",
+      "origin": [
+        9,
+        8.25,
+        3.875
+      ],
+      "size": [
+        1.25,
+        0.25,
+        0.0625
+      ],
+      "shape": "box",
+      "material": "brass",
+      "rotate": {
+        "axis": "x",
+        "deg": -80,
+        "pivot": [
+          0,
+          8.5,
+          3.875
+        ]
+      }
+    }
+  ]
+}

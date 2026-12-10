@@ -5,6 +5,9 @@ import spec_3 from './chair.json';
 import spec_4 from './round_table.json';
 import spec_5 from './corner_shelf.json';
 import spec_6 from './modern_open_tunnel_side_table.json';
+import spec_7 from './shaker_platform_bed.json';
+import spec_8 from './shaker_writing_desk.json';
+import spec_9 from './dovetailed_jewelry_box.json';
 import examplesList from './examples.json';
 import { FurnitureSpec } from '../types/furniture';
 
@@ -17,6 +20,9 @@ export const BUILTIN_SPECS: Record<string, FurnitureSpec> = {
   'round_table': spec_4 as unknown as FurnitureSpec,
   'corner_shelf': spec_5 as unknown as FurnitureSpec,
   'modern_open_tunnel_side_table': spec_6 as unknown as FurnitureSpec,
+  'shaker_platform_bed': spec_7 as unknown as FurnitureSpec,
+  'shaker_writing_desk': spec_8 as unknown as FurnitureSpec,
+  'dovetailed_jewelry_box': spec_9 as unknown as FurnitureSpec,
 };
 
 /** Ordered list of built-in starter templates shown in the UI. */

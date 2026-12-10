@@ -1,0 +1,732 @@
+{
+  "name": "Shaker Platform Bed",
+  "units": "in",
+  "material": [
+    {
+      "name": "hardwood",
+      "thickness": 0.75
+    }
+  ],
+  "parts": [
+    {
+      "id": "headboard_headboard_left_post",
+      "name": "Headboard Left Post",
+      "subassembly": "Headboard",
+      "origin": [
+        0,
+        81.5,
+        0
+      ],
+      "size": [
+        2.5,
+        2.5,
+        46
+      ],
+      "shape": "box",
+      "taper": 0.8,
+      "taperEnd": "bottom"
+    },
+    {
+      "id": "headboard_headboard_right_post",
+      "name": "Headboard Right Post",
+      "subassembly": "Headboard",
+      "origin": [
+        61.5,
+        81.5,
+        0
+      ],
+      "size": [
+        2.5,
+        2.5,
+        46
+      ],
+      "shape": "box",
+      "taper": 0.8,
+      "taperEnd": "bottom"
+    },
+    {
+      "id": "headboard_headboard_lower_rail",
+      "name": "Headboard Lower Rail",
+      "subassembly": "Headboard",
+      "origin": [
+        2.5,
+        82.125,
+        16.5
+      ],
+      "size": [
+        59,
+        1.25,
+        3.5
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "headboard_headboard_upper_rail",
+      "name": "Headboard Upper Rail",
+      "subassembly": "Headboard",
+      "origin": [
+        2.5,
+        82.125,
+        41
+      ],
+      "size": [
+        59,
+        1.25,
+        3.5
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "headboard_headboard_cap",
+      "name": "Headboard Cap",
+      "subassembly": "Headboard",
+      "origin": [
+        -1,
+        81,
+        46
+      ],
+      "size": [
+        66,
+        3.5,
+        1.25
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "headboard_headboard_panel_1",
+      "name": "Headboard Panel 1",
+      "subassembly": "Headboard",
+      "origin": [
+        2.5,
+        82.4375,
+        20
+      ],
+      "size": [
+        18.166666666666668,
+        0.625,
+        21
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "headboard_headboard_divider_stile_1",
+      "name": "Headboard Divider Stile 1",
+      "subassembly": "Headboard",
+      "origin": [
+        20.666666666666668,
+        82.125,
+        20
+      ],
+      "size": [
+        2.25,
+        1.25,
+        21
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "headboard_headboard_panel_2",
+      "name": "Headboard Panel 2",
+      "subassembly": "Headboard",
+      "origin": [
+        22.916666666666668,
+        82.4375,
+        20
+      ],
+      "size": [
+        18.166666666666668,
+        0.625,
+        21
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "headboard_headboard_divider_stile_2",
+      "name": "Headboard Divider Stile 2",
+      "subassembly": "Headboard",
+      "origin": [
+        41.083333333333336,
+        82.125,
+        20
+      ],
+      "size": [
+        2.25,
+        1.25,
+        21
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "headboard_headboard_panel_3",
+      "name": "Headboard Panel 3",
+      "subassembly": "Headboard",
+      "origin": [
+        43.333333333333336,
+        82.4375,
+        20
+      ],
+      "size": [
+        18.166666666666668,
+        0.625,
+        21
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "headboard_headboard_bed_apron",
+      "name": "Headboard Bed Apron",
+      "subassembly": "Headboard",
+      "origin": [
+        2.5,
+        82.125,
+        8.5
+      ],
+      "size": [
+        59,
+        1.25,
+        7.5
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "footboard_footboard_left_post",
+      "name": "Footboard Left Post",
+      "subassembly": "Footboard",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2.5,
+        2.5,
+        16
+      ],
+      "shape": "box",
+      "taper": 0.8,
+      "taperEnd": "bottom"
+    },
+    {
+      "id": "footboard_footboard_right_post",
+      "name": "Footboard Right Post",
+      "subassembly": "Footboard",
+      "origin": [
+        61.5,
+        0,
+        0
+      ],
+      "size": [
+        2.5,
+        2.5,
+        16
+      ],
+      "shape": "box",
+      "taper": 0.8,
+      "taperEnd": "bottom"
+    },
+    {
+      "id": "footboard_footboard_rail",
+      "name": "Footboard Rail",
+      "subassembly": "Footboard",
+      "origin": [
+        2.5,
+        0.625,
+        8.5
+      ],
+      "size": [
+        59,
+        1.25,
+        7.5
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "footboard_left_foot_post_cap",
+      "name": "Left Foot Post Cap",
+      "subassembly": "Footboard",
+      "origin": [
+        -0.25,
+        -0.25,
+        16
+      ],
+      "size": [
+        3,
+        3,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "footboard_right_foot_post_cap",
+      "name": "Right Foot Post Cap",
+      "subassembly": "Footboard",
+      "origin": [
+        61.25,
+        -0.25,
+        16
+      ],
+      "size": [
+        3,
+        3,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "side_rails_left_side_rail",
+      "name": "Left Side Rail",
+      "subassembly": "Side Rails",
+      "origin": [
+        0.625,
+        2.5,
+        8.5
+      ],
+      "size": [
+        1.25,
+        79,
+        7.5
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "side_rails_right_side_rail",
+      "name": "Right Side Rail",
+      "subassembly": "Side Rails",
+      "origin": [
+        62.125,
+        2.5,
+        8.5
+      ],
+      "size": [
+        1.25,
+        79,
+        7.5
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "side_rails_left_slat_cleat",
+      "name": "Left Slat Cleat",
+      "subassembly": "Side Rails",
+      "origin": [
+        1.875,
+        8.5,
+        10.5
+      ],
+      "size": [
+        1.5,
+        67,
+        1.5
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "side_rails_right_slat_cleat",
+      "name": "Right Slat Cleat",
+      "subassembly": "Side Rails",
+      "origin": [
+        60.625,
+        8.5,
+        10.5
+      ],
+      "size": [
+        1.5,
+        67,
+        1.5
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "side_rails_front_left_gusset",
+      "name": "Front Left Gusset",
+      "subassembly": "Side Rails",
+      "origin": [
+        1.875,
+        1.875,
+        9
+      ],
+      "size": [
+        6,
+        6,
+        1.25
+      ],
+      "shape": "profile",
+      "profile": [
+        [
+          0,
+          2.5
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          2.5,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "side_rails_front_right_gusset",
+      "name": "Front Right Gusset",
+      "subassembly": "Side Rails",
+      "origin": [
+        56.125,
+        1.875,
+        9
+      ],
+      "size": [
+        6,
+        6,
+        1.25
+      ],
+      "shape": "profile",
+      "profile": [
+        [
+          6,
+          2.5
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          3.5,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "side_rails_back_left_gusset",
+      "name": "Back Left Gusset",
+      "subassembly": "Side Rails",
+      "origin": [
+        1.875,
+        76.125,
+        9
+      ],
+      "size": [
+        6,
+        6,
+        1.25
+      ],
+      "shape": "profile",
+      "profile": [
+        [
+          0,
+          3.5
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          2.5,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "side_rails_back_right_gusset",
+      "name": "Back Right Gusset",
+      "subassembly": "Side Rails",
+      "origin": [
+        56.125,
+        76.125,
+        9
+      ],
+      "size": [
+        6,
+        6,
+        1.25
+      ],
+      "shape": "profile",
+      "profile": [
+        [
+          6,
+          3.5
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          3.5,
+          6
+        ]
+      ]
+    },
+    {
+      "id": "platform_structure_center_spine_beam",
+      "name": "Center Spine Beam",
+      "subassembly": "Platform Structure",
+      "origin": [
+        30.75,
+        2.5,
+        8.5
+      ],
+      "size": [
+        2.5,
+        79,
+        3.5
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "platform_structure_center_front_support_leg",
+      "name": "Center Front Support Leg",
+      "subassembly": "Platform Structure",
+      "origin": [
+        30.75,
+        26.5,
+        0
+      ],
+      "size": [
+        2.5,
+        2.5,
+        8.5
+      ],
+      "shape": "box",
+      "taper": 0.9,
+      "taperEnd": "bottom"
+    },
+    {
+      "id": "platform_structure_center_rear_support_leg",
+      "name": "Center Rear Support Leg",
+      "subassembly": "Platform Structure",
+      "origin": [
+        30.75,
+        55,
+        0
+      ],
+      "size": [
+        2.5,
+        2.5,
+        8.5
+      ],
+      "shape": "box",
+      "taper": 0.9,
+      "taperEnd": "bottom"
+    },
+    {
+      "id": "platform_structure_bed_slat_1",
+      "name": "Bed Slat 1",
+      "subassembly": "Platform Structure",
+      "origin": [
+        2.75,
+        4.5,
+        12
+      ],
+      "size": [
+        58.5,
+        3.5,
+        0.75
+      ],
+      "shape": "box",
+      "species": "pine"
+    },
+    {
+      "id": "platform_structure_bed_slat_2",
+      "name": "Bed Slat 2",
+      "subassembly": "Platform Structure",
+      "origin": [
+        2.75,
+        11,
+        12
+      ],
+      "size": [
+        58.5,
+        3.5,
+        0.75
+      ],
+      "shape": "box",
+      "species": "pine"
+    },
+    {
+      "id": "platform_structure_bed_slat_3",
+      "name": "Bed Slat 3",
+      "subassembly": "Platform Structure",
+      "origin": [
+        2.75,
+        17.5,
+        12
+      ],
+      "size": [
+        58.5,
+        3.5,
+        0.75
+      ],
+      "shape": "box",
+      "species": "pine"
+    },
+    {
+      "id": "platform_structure_bed_slat_4",
+      "name": "Bed Slat 4",
+      "subassembly": "Platform Structure",
+      "origin": [
+        2.75,
+        24,
+        12
+      ],
+      "size": [
+        58.5,
+        3.5,
+        0.75
+      ],
+      "shape": "box",
+      "species": "pine"
+    },
+    {
+      "id": "platform_structure_bed_slat_5",
+      "name": "Bed Slat 5",
+      "subassembly": "Platform Structure",
+      "origin": [
+        2.75,
+        30.5,
+        12
+      ],
+      "size": [
+        58.5,
+        3.5,
+        0.75
+      ],
+      "shape": "box",
+      "species": "pine"
+    },
+    {
+      "id": "platform_structure_bed_slat_6",
+      "name": "Bed Slat 6",
+      "subassembly": "Platform Structure",
+      "origin": [
+        2.75,
+        37,
+        12
+      ],
+      "size": [
+        58.5,
+        3.5,
+        0.75
+      ],
+      "shape": "box",
+      "species": "pine"
+    },
+    {
+      "id": "platform_structure_bed_slat_7",
+      "name": "Bed Slat 7",
+      "subassembly": "Platform Structure",
+      "origin": [
+        2.75,
+        43.5,
+        12
+      ],
+      "size": [
+        58.5,
+        3.5,
+        0.75
+      ],
+      "shape": "box",
+      "species": "pine"
+    },
+    {
+      "id": "platform_structure_bed_slat_8",
+      "name": "Bed Slat 8",
+      "subassembly": "Platform Structure",
+      "origin": [
+        2.75,
+        50,
+        12
+      ],
+      "size": [
+        58.5,
+        3.5,
+        0.75
+      ],
+      "shape": "box",
+      "species": "pine"
+    },
+    {
+      "id": "platform_structure_bed_slat_9",
+      "name": "Bed Slat 9",
+      "subassembly": "Platform Structure",
+      "origin": [
+        2.75,
+        56.5,
+        12
+      ],
+      "size": [
+        58.5,
+        3.5,
+        0.75
+      ],
+      "shape": "box",
+      "species": "pine"
+    },
+    {
+      "id": "platform_structure_bed_slat_10",
+      "name": "Bed Slat 10",
+      "subassembly": "Platform Structure",
+      "origin": [
+        2.75,
+        63,
+        12
+      ],
+      "size": [
+        58.5,
+        3.5,
+        0.75
+      ],
+      "shape": "box",
+      "species": "pine"
+    },
+    {
+      "id": "platform_structure_bed_slat_11",
+      "name": "Bed Slat 11",
+      "subassembly": "Platform Structure",
+      "origin": [
+        2.75,
+        69.5,
+        12
+      ],
+      "size": [
+        58.5,
+        3.5,
+        0.75
+      ],
+      "shape": "box",
+      "species": "pine"
+    },
+    {
+      "id": "platform_structure_bed_slat_12",
+      "name": "Bed Slat 12",
+      "subassembly": "Platform Structure",
+      "origin": [
+        2.75,
+        76,
+        12
+      ],
+      "size": [
+        58.5,
+        3.5,
+        0.75
+      ],
+      "shape": "box",
+      "species": "pine"
+    }
+  ]
+}
