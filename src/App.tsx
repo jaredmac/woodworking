@@ -2,11 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import { FurnitureSpec, WoodSpecies } from './types/furniture';
 import { getPrimaryWoodSpecies, getPrimaryPaintFinishes, getWoodSpecies } from './types/woodSpecies';
 import { Viewport3D } from './components/Viewport3D';
-import { downloadCanvasPng, downloadBlueprintFile, parseBlueprintFile } from './utils/export';
+import { downloadCanvasPng, downloadBlueprintFile } from './utils/export';
 import { specToScript } from './engine/dsl';
 import { listSavedModels, saveModelToLibrary, deleteSavedModel, SavedModelEntry } from './utils/savedModels';
 import { BUILTIN_SPECS } from './specs';
-import { ChevronDown, ClipboardList, Trees, Paintbrush, FileText, Home, Ruler, Camera, SlidersHorizontal, X, Sparkles, Bookmark, Save } from 'lucide-react';
+import { ChevronDown, ClipboardList, Trees, Paintbrush, FileText, Home, Ruler, Camera, SlidersHorizontal, X, Sparkles, Save } from 'lucide-react';
 import { CutListModal } from './components/CutListModal';
 import { PhotorealModal } from './components/PhotorealModal';
 import { StartPage } from './components/StartPage';
@@ -42,7 +42,6 @@ export function App() {
   const [isCutListModalOpen, setIsCutListModalOpen] = useState(false);
   const [savedModels, setSavedModels] = useState<SavedModelEntry[]>(() => listSavedModels());
   const [activeSavedModelId, setActiveSavedModelId] = useState<string | null>(null);
-  const [modelSavedFlash, setModelSavedFlash] = useState(false);
   const [exampleSavedFlash, setExampleSavedFlash] = useState(false);
   const [isRenderModalOpen, setIsRenderModalOpen] = useState(false);
   const [renderedImageUrl, setRenderedImageUrl] = useState<string | null>(null);
@@ -183,6 +182,7 @@ export function App() {
       setSuggestedFollowUps(result.suggestedFollowUps);
       setSelectedSpecId('custom');
       setConversationHistory([`User: ${prompt}`, `Craftsman: ${result.craftsmanNote}`]);
+      persistSavedModel(result.spec, result.species, result.craftsmanNote, null);
     } catch (err: any) {
       console.error('Error generating model:', err);
       setApiError(err?.message || 'Unable to connect to Gemini AI. Please try again.');
@@ -228,6 +228,7 @@ export function App() {
         `User: ${refinementPrompt}`,
         `Craftsman: ${result.craftsmanNote}`
       ]);
+      persistSavedModel(result.spec, result.species, result.craftsmanNote);
     } catch (err: any) {
       console.error('Error refining model:', err);
       setApiError(err?.message || 'Unable to connect to Gemini AI. Please try again.');
@@ -248,6 +249,9 @@ export function App() {
     setCraftsmanNote(previous.craftsmanNote);
     setSuggestedFollowUps(previous.suggestedFollowUps);
     setActivePrompt(previous.activePrompt);
+    if (activeSavedModelId !== null) {
+      persistSavedModel(previous.spec, previous.species, previous.craftsmanNote);
+    }
   };
 
   const handleReturnHome = () => {
@@ -300,10 +304,17 @@ export function App() {
     const label = finish === 'default'
       ? `piece default (${getWoodSpecies(primarySpecies).getShortName()})`
       : getWoodSpecies(finish).getShortName();
-    setCraftsmanNote(`Updated ${partIds.length} selected part${partIds.length > 1 ? 's' : ''} to ${label}.`);
+    const nextNote = `Updated ${partIds.length} selected part${partIds.length > 1 ? 's' : ''} to ${label}.`;
+    setCraftsmanNote(nextNote);
+    persistSavedModel(nextSpec, primarySpecies, nextNote);
   };
 
-  const handleSaveCustomModel = () => {
+  const persistSavedModel = (
+    targetSpec: FurnitureSpec,
+    targetSpecies: WoodSpecies,
+    targetNote: string,
+    idOverride?: string | null
+  ) => {
     let thumb: string | undefined;
     try {
       if (viewportCanvasRef.current) {
@@ -312,18 +323,44 @@ export function App() {
     } catch (_) {}
 
     const saved = saveModelToLibrary({
-      id: activeSavedModelId,
-      name: spec.name,
-      spec,
-      species: primarySpecies,
-      craftsmanNote,
+      id: idOverride !== undefined ? idOverride : activeSavedModelId,
+      name: targetSpec.name,
+      spec: targetSpec,
+      species: targetSpecies,
+      craftsmanNote: targetNote,
       thumbnailDataUrl: thumb
     });
     setActiveSavedModelId(saved.id);
     setSavedModels(listSavedModels());
-    setModelSavedFlash(true);
-    setTimeout(() => setModelSavedFlash(false), 2000);
   };
+
+  const handlePrimarySpeciesChange = (nextSpecies: WoodSpecies) => {
+    setPrimarySpecies(nextSpecies);
+    if (activeSavedModelId !== null || selectedSpecId === 'custom' || historyStack.length > 0) {
+      persistSavedModel(spec, nextSpecies, craftsmanNote);
+    }
+  };
+
+  // Refresh saved piece thumbnail shortly after the 3D viewport finishes rendering edits
+  useEffect(() => {
+    if (showStartPage || isInitialCrafting || isProcessingPrompt || !activeSavedModelId) return;
+    const timer = setTimeout(() => {
+      try {
+        if (!viewportCanvasRef.current) return;
+        const thumb = viewportCanvasRef.current.toDataURL('image/jpeg', 0.72);
+        saveModelToLibrary({
+          id: activeSavedModelId,
+          name: spec.name,
+          spec,
+          species: primarySpecies,
+          craftsmanNote,
+          thumbnailDataUrl: thumb
+        });
+        setSavedModels(listSavedModels());
+      } catch (_) {}
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [spec, primarySpecies, craftsmanNote, activeSavedModelId, showStartPage, isInitialCrafting, isProcessingPrompt]);
 
   const handleSelectSavedModel = (entry: SavedModelEntry) => {
     setSelectedSpecId('custom');
@@ -388,24 +425,6 @@ export function App() {
       setSourceExampleId(specId);
     } catch (err: any) {
       setApiError(err?.message || 'Failed to promote saved piece to example.');
-    }
-  };
-
-  const handleImportBlueprint = async (file: File) => {
-    try {
-      const importedSpec = await parseBlueprintFile(file);
-      setSelectedSpecId('custom');
-      setSourceExampleId(null);
-      setActiveSavedModelId(null);
-      setSpec(importedSpec);
-      setCraftsmanNote(`Imported blueprint: ${importedSpec.name} (${importedSpec.parts.length} parts).`);
-      setHistoryStack([]);
-      setConversationHistory([]);
-      setApiError(null);
-      setShowStartPage(false);
-      window.history.pushState({ page: 'model', specId: 'custom' }, '');
-    } catch (err: any) {
-      setApiError(err?.message || 'Failed to import blueprint file.');
     }
   };
 
@@ -522,7 +541,7 @@ export function App() {
                 aria-label="Wood or Paint Finish"
                 value={primarySpecies}
                 disabled={isProcessingPrompt}
-                onChange={(e) => setPrimarySpecies(e.target.value as WoodSpecies)}
+                onChange={(e) => handlePrimarySpeciesChange(e.target.value as WoodSpecies)}
                 className="w-full appearance-none bg-stone-50/90 hover:bg-stone-100 text-stone-900 border border-stone-200/90 rounded-lg text-xs font-medium pl-8 pr-7 py-2 cursor-pointer transition-all"
               >
                 <optgroup label="Wood">
@@ -550,15 +569,6 @@ export function App() {
             >
               <span className="flex items-center space-x-2"><Ruler className="w-3.5 h-3.5" /><span>Dimensions</span></span>
               <span className="text-[10px] font-mono">{showDimensions ? 'ON' : 'OFF'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleSaveCustomModel}
-              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50/90 hover:bg-stone-100 text-stone-800 border border-stone-200/90 rounded-lg text-xs font-medium transition-all cursor-pointer"
-            >
-              <Bookmark className="w-3.5 h-3.5 text-stone-500" />
-              <span>{modelSavedFlash ? 'Saved!' : 'Save Piece'}</span>
             </button>
 
             {import.meta.env.DEV && sourceExampleId && BUILTIN_SPECS[sourceExampleId] && (
@@ -647,7 +657,7 @@ export function App() {
                 aria-label="Wood or Paint Finish"
                 value={primarySpecies}
                 disabled={isProcessingPrompt}
-                onChange={(e) => { setPrimarySpecies(e.target.value as WoodSpecies); setIsToolsMenuOpen(false); }}
+                onChange={(e) => { handlePrimarySpeciesChange(e.target.value as WoodSpecies); setIsToolsMenuOpen(false); }}
                 className="w-full appearance-none bg-stone-50 hover:bg-stone-100 text-stone-900 border border-stone-200 rounded-lg text-xs font-medium pl-8 pr-7 py-2 cursor-pointer"
               >
                 <optgroup label="Wood">
@@ -673,15 +683,6 @@ export function App() {
             >
               <span className="flex items-center space-x-2"><Ruler className="w-3.5 h-3.5" /><span>Dimensions</span></span>
               <span className="text-[10px] font-mono">{showDimensions ? 'ON' : 'OFF'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => { handleSaveCustomModel(); setIsToolsMenuOpen(false); }}
-              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
-            >
-              <Bookmark className="w-3.5 h-3.5 text-stone-500" />
-              <span>{modelSavedFlash ? 'Saved!' : 'Save Piece'}</span>
             </button>
 
             {import.meta.env.DEV && sourceExampleId && BUILTIN_SPECS[sourceExampleId] && (
@@ -813,7 +814,6 @@ export function App() {
           onSelectSavedModel={handleSelectSavedModel}
           onDeleteSavedModel={handleDeleteSavedModel}
           onPromoteSavedModel={import.meta.env.DEV ? handlePromoteSavedModel : undefined}
-          onImportBlueprint={handleImportBlueprint}
         />
       )}
 

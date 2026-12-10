@@ -1,12 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { WoodSpecies } from '../types/furniture';
 import { 
   ArrowUpRight,
   ArrowUpCircle,
   Box,
   Key,
-  Trash2,
-  Upload
+  Trash2
 } from 'lucide-react';
 import { getAllExampleThumbnails } from '../utils/thumbnailGenerator';
 import { hasApiKey } from '../agent/geminiAgent';
@@ -34,8 +33,16 @@ interface StartPageProps {
   onSelectSavedModel?: (entry: SavedModelEntry) => void;
   onDeleteSavedModel?: (id: string) => void;
   onPromoteSavedModel?: (entry: SavedModelEntry) => void;
-  onImportBlueprint?: (file: File) => void;
 }
+
+const ROTATING_PROMPT_IDEAS = [
+  '60-inch walnut credenza with drawers and open shelves',
+  '72-inch white oak dining table with tapered legs and chamfered edge',
+  'Shaker cherry writing desk with a pencil drawer and tapered legs',
+  'Minimalist maple entryway bench with slatted lower shelf',
+  '48-inch painted sage bookcase with white oak top and plinth base',
+  'Round walnut breakfast table on a tapered pedestal base',
+];
 
 /** Landing page with custom prompt input, saved pieces, example project cards, and Gemini API key status. */
 export const StartPage: React.FC<StartPageProps> = ({
@@ -49,11 +56,29 @@ export const StartPage: React.FC<StartPageProps> = ({
   onSelectSavedModel,
   onDeleteSavedModel,
   onPromoteSavedModel,
-  onImportBlueprint,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
+  const [isPromptFocused, setIsPromptFocused] = useState(false);
+  const [placeholderIdx, setPlaceholderIdx] = useState(0);
+  const [placeholderVisible, setPlaceholderVisible] = useState(true);
   const [thumbnails, setThumbnails] = useState<Record<string, string>>({});
-  const importInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Smoothly cycle evocative prompt ideas until the user focuses or types
+  useEffect(() => {
+    if (isPromptFocused || searchQuery.length > 0) return;
+    let swapTimer: ReturnType<typeof setTimeout> | undefined;
+    const interval = setInterval(() => {
+      setPlaceholderVisible(false);
+      swapTimer = setTimeout(() => {
+        setPlaceholderIdx((i) => (i + 1) % ROTATING_PROMPT_IDEAS.length);
+        setPlaceholderVisible(true);
+      }, 300);
+    }, 3800);
+    return () => {
+      clearInterval(interval);
+      if (swapTimer) clearTimeout(swapTimer);
+    };
+  }, [isPromptFocused, searchQuery]);
 
   // Generate or load 3D model thumbnails for each example card
   useEffect(() => {
@@ -151,11 +176,23 @@ export const StartPage: React.FC<StartPageProps> = ({
           className="w-full max-w-2xl mb-4"
         >
           <div className="relative flex items-center bg-white border border-stone-300 hover:border-stone-400 focus-within:border-stone-900 focus-within:ring-2 focus-within:ring-stone-900/15 rounded-lg shadow-sm transition-all duration-150">
+            {!searchQuery && !isPromptFocused && (
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute left-4 right-28 text-left text-base sm:text-sm text-stone-400 font-normal truncate transition-opacity duration-300 ${
+                  placeholderVisible ? 'opacity-100' : 'opacity-0'
+                }`}
+              >
+                {ROTATING_PROMPT_IDEAS[placeholderIdx]}
+              </span>
+            )}
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="60-inch walnut credenza"
+              onFocus={() => setIsPromptFocused(true)}
+              onBlur={() => setIsPromptFocused(false)}
+              placeholder={isPromptFocused ? 'Describe a piece of furniture...' : ''}
               className="w-full bg-transparent pl-4 pr-28 py-3.5 text-base sm:text-sm text-stone-900 placeholder-stone-400 focus:outline-none font-normal"
             />
             <button
@@ -166,33 +203,6 @@ export const StartPage: React.FC<StartPageProps> = ({
             </button>
           </div>
         </form>
-
-        {/* Import Blueprint Action */}
-        {onImportBlueprint && (
-          <div className="mb-10 flex items-center justify-center">
-            <input
-              ref={importInputRef}
-              type="file"
-              accept=".txt,.js,.wood,.json"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  onImportBlueprint(file);
-                  e.target.value = '';
-                }
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => importInputRef.current?.click()}
-              className="inline-flex items-center space-x-1.5 px-3 py-1.5 text-xs text-stone-600 hover:text-stone-900 bg-white/80 hover:bg-white border border-stone-200 hover:border-stone-400 rounded-md transition-all cursor-pointer"
-            >
-              <Upload className="w-3.5 h-3.5 text-stone-500" />
-              <span>Import Blueprint (.txt)</span>
-            </button>
-          </div>
-        )}
 
         {/* Saved Pieces Grid (when user has saved custom models) */}
         {savedModels.length > 0 && onSelectSavedModel && (
@@ -307,11 +317,6 @@ export const StartPage: React.FC<StartPageProps> = ({
                         <span className="text-[9px] font-mono uppercase tracking-widest text-stone-400">Rendering 3D Model…</span>
                       </div>
                     )}
-                  </div>
-
-                  {/* Category */}
-                  <div className="mb-2 text-[10px] font-mono tracking-widest uppercase text-stone-500 font-medium">
-                    {example.category}
                   </div>
 
                   {/* Title */}
