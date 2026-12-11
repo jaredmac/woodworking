@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { FurnitureSpec, MaterialDef, WoodSpecies } from '../types/furniture';
 import { PartMeshDef, SpecSceneBounds, RotationTransform } from './geometry/types';
-import { applyWoodUVs, edgesGeometryCache } from './geometry/geometryUtils';
+import { applyWoodUVs, edgesGeometryCache, flipWindingOrder } from './geometry/geometryUtils';
 import { createWoodBoxGeometry, resolveTaperConfig } from './geometry/boxGeometry';
 import { createProfileOrSegmentsGeometry } from './geometry/profileGeometry';
 import { createChamferGeometry, createPerimeterChamferBoxGeometry, isAsymmetricPlanChamfer } from './geometry/chamferGeometry';
@@ -78,7 +78,7 @@ export function generateFurnitureGeometry(
     const [ox, oy, oz] = part.origin;
     const [sx, sy, sz] = part.size;
 
-    const centerX = ox + sx / 2 - centerOffsetX;
+    const centerX = -(ox + sx / 2 - centerOffsetX);
     const centerY = oz + sz / 2 - floorOffsetY;
     const centerZ = oy + sy / 2 - centerOffsetZ;
 
@@ -163,24 +163,39 @@ export function generateFurnitureGeometry(
       geometry = createWoodBoxGeometry(dimWidth, dimHeight, dimDepth, part.taper, part.taperEnd);
     }
 
+    // Mirror X-asymmetric geometry so spec x=0 (left edge) maps to viewer-left (+X from -Z camera)
+    const needsXMirror =
+      part.shape === 'profile' ||
+      Boolean(part.segments) ||
+      Boolean(part._customPolygon) ||
+      (Array.isArray(part.holes) && part.holes.length > 0) ||
+      (part.shape === 'chamfer' && isAsymmetricPlanChamfer(part.chamfer));
+    if (needsXMirror) {
+      geometry.scale(-1, 1, 1);
+      flipWindingOrder(geometry);
+      geometry.computeVertexNormals();
+    }
+
     // Process rotations around pivot
     const rotations: RotationTransform[] = [];
     if (part.rotate) {
       const rotList = Array.isArray(part.rotate) ? part.rotate : [part.rotate];
       rotList.forEach(r => {
-        const pX = r.pivot[0] - centerOffsetX;
+        const pX = -(r.pivot[0] - centerOffsetX);
         const pY = r.pivot[2] - floorOffsetY;
         const pZ = r.pivot[1] - centerOffsetZ;
 
         let threeAxis: 'x' | 'y' | 'z' = 'y';
-        const angleRad = -(r.deg * Math.PI) / 180;
+        let angleRad = -(r.deg * Math.PI) / 180;
 
         if (r.axis === 'z') {
           threeAxis = 'y';
+          angleRad = (r.deg * Math.PI) / 180;
         } else if (r.axis === 'x') {
           threeAxis = 'x';
         } else if (r.axis === 'y') {
           threeAxis = 'z';
+          angleRad = (r.deg * Math.PI) / 180;
         }
 
         rotations.push({

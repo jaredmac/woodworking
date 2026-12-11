@@ -453,8 +453,8 @@ Think like a real cabinetmaker and furniture builder:
 COORDINATE SYSTEM & UNITS:
 - All dimensions are in INCHES ("in").
 - origin = [x, y, z] is the bottom-front-left corner of a part:
-  * x = left to right (x=0 is left edge)
-  * y = front to back (y=0 is front face, +y goes toward the back)
+  * x = viewer's left to viewer's right (x=0 is the user's LEFT side)
+  * y = front to back (y=0 is front face toward the user, +y goes toward the back wall)
   * z = elevation from the floor up (z=0 is the floor)
 - size = [sx, sy, sz] = [width along x, depth along y, height along z].
 

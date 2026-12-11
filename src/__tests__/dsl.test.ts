@@ -392,3 +392,17 @@ test('validateFurnitureSpec catches drawer front without drawer box and passes c
   const goodRes = validateFurnitureSpec(fullDrawer);
   assert.equal(goodRes.warnings.length, 0);
 });
+
+test('generateFurnitureGeometry maps spec x=0 (left) to viewer-left (+X) and x=W (right) to viewer-right (-X)', () => {
+  const spec = evaluateWoodworkingScript(`
+    project("Asymmetric Desk");
+    box("Top", [48, 24, 1], [0, 0, 29]);
+    box("Left Drawer", [14, 20, 6], [0, 0, 23]);
+    box("Right Leg", [2, 2, 29], [46, 0, 0]);
+  `);
+  const { parts } = generate3DModel(spec, 'walnut');
+  const leftDrawer = parts.find(p => p.name === 'Left Drawer')!;
+  const rightLeg = parts.find(p => p.name === 'Right Leg')!;
+  assert.ok(leftDrawer.position[0] > 0, `Expected Left Drawer at +X (viewer left), got ${leftDrawer.position[0]}`);
+  assert.ok(rightLeg.position[0] < 0, `Expected Right Leg at -X (viewer right), got ${rightLeg.position[0]}`);
+});
