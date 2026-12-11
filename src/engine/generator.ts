@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FurnitureSpec, MaterialDef, WoodSpecies } from '../types/furniture';
 import { PartMeshDef, SpecSceneBounds, RotationTransform } from './geometry/types';
 import { applyWoodUVs, edgesGeometryCache, flipWindingOrder } from './geometry/geometryUtils';
@@ -6,6 +7,7 @@ import { createWoodBoxGeometry, resolveTaperConfig } from './geometry/boxGeometr
 import { createProfileOrSegmentsGeometry } from './geometry/profileGeometry';
 import { buildOgeeCurveSamples, createChamferGeometry, createPerimeterChamferBoxGeometry, isAsymmetricPlanChamfer } from './geometry/chamferGeometry';
 import { createBoardWithFeaturesGeometry } from './geometry/featureBoardGeometry';
+import { createDovetailBoardGeometry } from './geometry/dovetailGeometry';
 import { preprocessPartsForSmartJoinery } from './joinery';
 
 // Public API re-exports (keeps existing imports of '../engine/generator' working)
@@ -181,6 +183,8 @@ export function generateFurnitureGeometry(
     ) {
       const inferredEave = maxSideWallTopZ !== undefined ? maxSideWallTopZ - oz : undefined;
       geometry = createBoardWithFeaturesGeometry(part, inferredEave);
+    } else if (part.joinery === 'dovetail_tails' || part.joinery === 'dovetail_pins') {
+      geometry = createDovetailBoardGeometry(dimWidth, dimHeight, dimDepth, part.joinery, part.joineryDepth ?? 0.5);
     } else if (part.shape === 'chamfer' && isAsymmetricPlanChamfer(part.chamfer)) {
       geometry = createChamferGeometry(sx, sy, sz, part.chamfer);
     } else if (part.shape === 'chamfer' || part.shape === 'ogee' || part.edgeProfile === 'ogee') {
@@ -272,10 +276,12 @@ export function generateFurnitureGeometry(
     let edgesGeometry: THREE.BufferGeometry | undefined;
     if (!isHardware) {
       const isOgee = part.shape === 'ogee' || part.edgeProfile === 'ogee';
+      const isDovetail = part.joinery === 'dovetail_tails' || part.joinery === 'dovetail_pins';
       const isChamfered = part.shape === 'chamfer' || (part.shape === 'cylinder' && Boolean(part.chamfer)) || isOgee;
       const hasCustomFeatures =
         Boolean(part._customPolygon) ||
         isChamfered ||
+        isDovetail ||
         part.shape === 'rounded' ||
         part.shape === 'gable' ||
         part.shape === 'arch' ||
@@ -288,7 +294,13 @@ export function generateFurnitureGeometry(
       if (edgesGeometryCache.has(edgeKey)) {
         edgesGeometry = edgesGeometryCache.get(edgeKey)!;
       } else {
-        edgesGeometry = new THREE.EdgesGeometry(geometry, isOgee ? 22 : isChamfered ? 12 : 25);
+        if (isDovetail) {
+          const welded = mergeVertices(geometry.clone(), 1e-4);
+          edgesGeometry = new THREE.EdgesGeometry(welded, 25);
+          welded.dispose();
+        } else {
+          edgesGeometry = new THREE.EdgesGeometry(geometry, isOgee ? 22 : isChamfered ? 12 : 25);
+        }
         edgesGeometryCache.set(edgeKey, edgesGeometry);
       }
     }
@@ -302,6 +314,7 @@ export function generateFurnitureGeometry(
     parts.push({
       id: part.id,
       name: cleanName,
+      subassembly: part.subassembly,
       role: part.role || 'wood',
       position: [centerX, centerY, centerZ],
       dimensions: [dimWidth, dimHeight, dimDepth],

@@ -1,5 +1,5 @@
-import React from 'react';
-import { X, Download, RefreshCw, Sparkles, Key } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { X, Download, RefreshCw, Sparkles, Key, RotateCcw } from 'lucide-react';
 
 interface PhotorealModalProps {
   isOpen: boolean;
@@ -27,7 +27,88 @@ export const PhotorealModal: React.FC<PhotorealModalProps> = ({
   onRegenerate,
   onOpenApiKeyModal
 }) => {
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchStartRef = useRef<{ dist: number; zoom: number } | null>(null);
+  const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
+
+  useEffect(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    pointersRef.current.clear();
+    pinchStartRef.current = null;
+    dragStartRef.current = null;
+  }, [isOpen, imageUrl]);
+
+  // Intercept browser/trackpad wheel & pinch-zoom inside the modal so the page never zooms
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!isOpen || !el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!imageUrl || isLoading) return;
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      setZoom((z) => {
+        const next = Math.max(1, Math.min(4, Number((z * factor).toFixed(3))));
+        if (next <= 1.01) setPan({ x: 0, y: 0 });
+        return next;
+      });
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [isOpen, imageUrl, isLoading]);
+
   if (!isOpen) return null;
+
+  const resetView = () => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!imageUrl || isLoading) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointersRef.current.size === 2) {
+      const pts = Array.from(pointersRef.current.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      pinchStartRef.current = { dist: Math.max(1, dist), zoom };
+      dragStartRef.current = null;
+    } else if (pointersRef.current.size === 1 && zoom > 1) {
+      dragStartRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!pointersRef.current.has(e.pointerId)) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointersRef.current.size === 2 && pinchStartRef.current) {
+      const pts = Array.from(pointersRef.current.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const next = Math.max(1, Math.min(4, pinchStartRef.current.zoom * (dist / pinchStartRef.current.dist)));
+      setZoom(next);
+      if (next <= 1.01) setPan({ x: 0, y: 0 });
+    } else if (pointersRef.current.size === 1 && dragStartRef.current && zoom > 1) {
+      setPan({
+        x: dragStartRef.current.panX + (e.clientX - dragStartRef.current.x),
+        y: dragStartRef.current.panY + (e.clientY - dragStartRef.current.y),
+      });
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size < 2) {
+      pinchStartRef.current = null;
+    }
+    if (pointersRef.current.size === 0) {
+      dragStartRef.current = null;
+    }
+  };
 
   const handleDownload = () => {
     if (!imageUrl) return;
@@ -41,7 +122,7 @@ export const PhotorealModal: React.FC<PhotorealModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-stone-900/50 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-stone-900/50 backdrop-blur-sm touch-none">
       <div className="bg-white border-0 sm:border sm:border-stone-200 w-full max-w-4xl h-[100dvh] sm:h-auto sm:max-h-[92dvh] rounded-none sm:rounded-xl shadow-2xl flex flex-col overflow-hidden text-stone-900">
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-stone-200 flex items-center justify-between gap-3 bg-[#faf9f5] flex-shrink-0">
@@ -84,7 +165,19 @@ export const PhotorealModal: React.FC<PhotorealModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 min-h-0 overflow-auto bg-[#f5f4ef] flex items-center justify-center p-4 sm:p-6">
+        <div
+          ref={stageRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onDoubleClick={() => {
+            if (!imageUrl || isLoading) return;
+            if (zoom > 1) resetView();
+            else setZoom(2);
+          }}
+          className="relative flex-1 min-h-0 overflow-hidden touch-none bg-[#f5f4ef] flex items-center justify-center p-4 sm:p-6"
+        >
           {isLoading ? (
             <div className="flex flex-col items-center justify-center text-center py-16 px-4">
               <div className="w-10 h-10 rounded-full border-2 border-stone-300 border-t-stone-900 animate-spin mb-4" />
@@ -119,11 +212,30 @@ export const PhotorealModal: React.FC<PhotorealModalProps> = ({
               </div>
             </div>
           ) : imageUrl ? (
-            <img
-              src={imageUrl}
-              alt={`Photorealistic render of ${modelName}`}
-              className="max-w-full max-h-[74dvh] rounded-lg shadow-lg border border-stone-200 object-contain"
-            />
+            <>
+              <img
+                src={imageUrl}
+                alt={`Photorealistic render of ${modelName}`}
+                draggable={false}
+                style={{
+                  transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+                  transition: pointersRef.current.size > 0 ? 'none' : 'transform 120ms ease-out',
+                }}
+                className={`max-w-full max-h-[74dvh] rounded-lg shadow-lg border border-stone-200 object-contain select-none ${
+                  zoom > 1 ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in'
+                }`}
+              />
+              {zoom > 1.02 && (
+                <button
+                  type="button"
+                  onClick={resetView}
+                  className="absolute bottom-4 right-4 flex items-center space-x-1.5 px-2.5 py-1.5 bg-stone-900/85 hover:bg-stone-900 text-white rounded-lg text-xs font-medium shadow-md backdrop-blur-sm cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset ({zoom.toFixed(1)}×)</span>
+                </button>
+              )}
+            </>
           ) : null}
         </div>
       </div>

@@ -1,15 +1,21 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { Edges } from '@react-three/drei';
+import { Edges, Html } from '@react-three/drei';
+import { DoorOpen } from 'lucide-react';
 import { PartMeshDef } from '../engine/generator';
 import { WoodSpecies } from '../types/furniture';
 import { getWoodSpecies } from '../types/woodSpecies';
 import { createWoodTexture } from '../engine/materials';
+import { computePartArticulations, ArticulationTransform } from '../utils/articulation';
 
 interface FurnitureMeshProps {
   parts: PartMeshDef[];
   explodeFactor: number;
   wireframe: boolean;
+  openGroupKeys?: string[];
+  onToggleArticulatedGroups?: (groupKeys: string[]) => void;
+  hideOverlays?: boolean;
   selectedPartId: string | null;
   selectedPartIds?: string[];
   onSelectPart: (id: string | null, additive?: boolean) => void;
@@ -21,12 +27,46 @@ interface FurnitureMeshProps {
 export const FurnitureMesh: React.FC<FurnitureMeshProps> = ({
   parts,
   wireframe,
+  openGroupKeys = [],
+  onToggleArticulatedGroups,
+  hideOverlays = false,
   selectedPartId,
   selectedPartIds,
   onSelectPart,
   primarySpecies,
   rotation = 0,
 }) => {
+  const articulations = useMemo(() => computePartArticulations(parts), [parts]);
+  const openSet = useMemo(() => new Set(openGroupKeys), [openGroupKeys]);
+  const progressByGroupRef = useRef<Map<string, number>>(new Map());
+  const articulatedRefs = useRef<Map<string, { group: THREE.Group; spec: ArticulationTransform }>>(new Map());
+  const renderedHtmlGroups = new Set<string>();
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    let anyChanged = false;
+    articulatedRefs.current.forEach(({ spec }) => {
+      const target = openSet.has(spec.groupKey) ? 1 : 0;
+      const prev = progressByGroupRef.current.get(spec.groupKey) ?? 0;
+      if (prev === target) return;
+      let next = THREE.MathUtils.damp(prev, target, 8, dt);
+      if (Math.abs(next - target) < 0.0008) next = target;
+      progressByGroupRef.current.set(spec.groupKey, next);
+      anyChanged = true;
+    });
+
+    if (!anyChanged) return;
+    articulatedRefs.current.forEach(({ group, spec }) => {
+      const p = progressByGroupRef.current.get(spec.groupKey) ?? 0;
+      if (spec.kind === 'drawer') {
+        group.position.set(0, 0, spec.slideZ * p);
+      } else if (spec.kind === 'door_sliding') {
+        group.position.set(spec.slideX * p, 0, 0);
+      } else if (spec.kind === 'door_hinged') {
+        group.rotation.set(0, spec.swingRad * p, 0);
+      }
+    });
+  });
   // Memoize wood & paint texture maps for primarySpecies + any per-part species overrides
   const textureMap = useMemo(() => {
     const map = new Map<WoodSpecies, ReturnType<typeof createWoodTexture>>();
@@ -132,6 +172,70 @@ export const FurnitureMesh: React.FC<FurnitureMeshProps> = ({
                     {node}
                   </group>
                 </group>
+              </group>
+            );
+          }
+        }
+
+        const artSpec = articulations.get(part.id);
+        if (artSpec) {
+          const bindRef = (el: THREE.Group | null) => {
+            if (el) {
+              articulatedRefs.current.set(part.id, { group: el, spec: artSpec });
+              const p = progressByGroupRef.current.get(artSpec.groupKey) ?? 0;
+              if (artSpec.kind === 'drawer') el.position.set(0, 0, artSpec.slideZ * p);
+              else if (artSpec.kind === 'door_sliding') el.position.set(artSpec.slideX * p, 0, 0);
+              else if (artSpec.kind === 'door_hinged') el.rotation.set(0, artSpec.swingRad * p, 0);
+            } else {
+              articulatedRefs.current.delete(part.id);
+            }
+          };
+
+          const showInlineToggle =
+            !hideOverlays &&
+            isSelected &&
+            Boolean(onToggleArticulatedGroups) &&
+            !renderedHtmlGroups.has(artSpec.groupKey);
+          if (showInlineToggle) {
+            renderedHtmlGroups.add(artSpec.groupKey);
+          }
+          const isGroupOpen = openSet.has(artSpec.groupKey);
+          const inlineButton = showInlineToggle ? (
+            <Html center position={artSpec.anchor} zIndexRange={[30, 0]}>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleArticulatedGroups!([artSpec.groupKey]);
+                }}
+                className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium shadow-md border backdrop-blur-md whitespace-nowrap transition-colors cursor-pointer ${
+                  isGroupOpen
+                    ? 'bg-stone-900/95 text-white border-stone-900'
+                    : 'bg-white/95 hover:bg-stone-100 text-stone-900 border-stone-300'
+                }`}
+              >
+                <DoorOpen className="w-3 h-3" />
+                <span>{isGroupOpen ? 'Close' : 'Open'}</span>
+              </button>
+            </Html>
+          ) : null;
+
+          if (artSpec.kind === 'door_hinged') {
+            node = (
+              <group position={[artSpec.hingeX, 0, artSpec.hingeZ]}>
+                <group ref={bindRef}>
+                  <group position={[-artSpec.hingeX, 0, -artSpec.hingeZ]}>
+                    {node}
+                    {inlineButton}
+                  </group>
+                </group>
+              </group>
+            );
+          } else {
+            node = (
+              <group ref={bindRef}>
+                {node}
+                {inlineButton}
               </group>
             );
           }

@@ -5,8 +5,9 @@ import { Viewport3D } from './components/Viewport3D';
 import { downloadCanvasPng, downloadBlueprintFile } from './utils/export';
 import { specToScript } from './engine/dsl';
 import { listSavedModels, saveModelToLibrary, deleteSavedModel, SavedModelEntry } from './utils/savedModels';
+import { encodeSharedPieceToHash, decodeSharedPieceFromHash, SharedCameraState } from './utils/urlState';
 import { BUILTIN_SPECS } from './specs';
-import { ChevronDown, ClipboardList, Trees, Paintbrush, FileText, Home, Ruler, Camera, SlidersHorizontal, X, Sparkles, Save } from 'lucide-react';
+import { ChevronDown, ClipboardList, Trees, Paintbrush, FileText, Home, Ruler, Camera, SlidersHorizontal, X, Sparkles, Save, Share2, Check } from 'lucide-react';
 import { CutListModal } from './components/CutListModal';
 import { PhotorealModal } from './components/PhotorealModal';
 import { StartPage } from './components/StartPage';
@@ -27,16 +28,24 @@ interface HistoryEntry {
  * Gemini AI refinement loop, undo history, and cut-list/API modals.
  */
 export function App() {
-  const [selectedSpecId, setSelectedSpecId] = useState<string>('credenza');
-  const [sourceExampleId, setSourceExampleId] = useState<string | null>('credenza');
-  const [spec, setSpec] = useState<FurnitureSpec>(BUILTIN_SPECS['credenza']);
-  const [primarySpecies, setPrimarySpecies] = useState<WoodSpecies>('walnut');
+  const initialShared = React.useMemo(() => decodeSharedPieceFromHash(), []);
+  const [selectedSpecId, setSelectedSpecId] = useState<string>(initialShared ? 'custom' : 'credenza');
+  const [sourceExampleId, setSourceExampleId] = useState<string | null>(initialShared ? null : 'credenza');
+  const [spec, setSpec] = useState<FurnitureSpec>(() => initialShared?.spec || BUILTIN_SPECS['credenza']);
+  const [primarySpecies, setPrimarySpecies] = useState<WoodSpecies>(initialShared?.species || 'walnut');
   const [wireframe, setWireframe] = useState(false);
   const [showDimensions, setShowDimensions] = useState(false);
+  const [openGroupKeys, setOpenGroupKeys] = useState<string[]>([]);
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
   const [selectedPartIds, setSelectedPartIds] = useState<string[]>([]);
   const [photoDownloaded, setPhotoDownloaded] = useState(false);
   const [blueprintDownloaded, setBlueprintDownloaded] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [initialSharedCamera, setInitialSharedCamera] = useState<SharedCameraState | null>(
+    initialShared?.camera || null
+  );
+  const [isLoadingSharedLink, setIsLoadingSharedLink] = useState(Boolean(initialShared));
+  const cameraGetterRef = useRef<(() => SharedCameraState | null) | null>(null);
   const [isToolsMenuOpen, setIsToolsMenuOpen] = useState(false);
   const viewportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isCutListModalOpen, setIsCutListModalOpen] = useState(false);
@@ -50,7 +59,7 @@ export function App() {
   const [renderError, setRenderError] = useState<string | null>(null);
   const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false);
   const [apiKeyVersion, setApiKeyVersion] = useState(0);
-  const [showStartPage, setShowStartPage] = useState(true);
+  const [showStartPage, setShowStartPage] = useState(!initialShared);
 
   // Agent State
   const [isInitialCrafting, setIsInitialCrafting] = useState(false);
@@ -58,7 +67,9 @@ export function App() {
   const [activePrompt, setActivePrompt] = useState<string>('');
   const [processingMessage, setProcessingMessage] = useState<string>('Crafting model with Gemini...');
   const [craftsmanNote, setCraftsmanNote] = useState<string>(
-    'Mid-Century Credenza with clean casework and sliding doors.'
+    initialShared
+      ? (initialShared.craftsmanNote || `Loaded shared piece: ${initialShared.spec.name}`)
+      : 'Mid-Century Credenza with clean casework and sliding doors.'
   );
   const [apiError, setApiError] = useState<string | null>(null);
   const [suggestedFollowUps, setSuggestedFollowUps] = useState<string[]>([
@@ -133,6 +144,8 @@ export function App() {
     setSelectedSpecId(specId);
     setSourceExampleId(BUILTIN_SPECS[specId] ? specId : null);
     setActiveSavedModelId(null);
+    setInitialSharedCamera(null);
+    setOpenGroupKeys([]);
     if (BUILTIN_SPECS[specId]) {
       setSpec(BUILTIN_SPECS[specId]);
       setSelectedPartId(null);
@@ -170,6 +183,8 @@ export function App() {
     setSelectedSpecId('custom');
     setSourceExampleId(null);
     setActiveSavedModelId(null);
+    setInitialSharedCamera(null);
+    setOpenGroupKeys([]);
     // Initialize fresh history stack for the new custom piece
     setHistoryStack([]);
 
@@ -272,6 +287,35 @@ export function App() {
     downloadBlueprintFile(spec);
     setBlueprintDownloaded(true);
     setTimeout(() => setBlueprintDownloaded(false), 2000);
+  };
+
+  const handleToggleArticulatedGroups = (keys: string[]) => {
+    setOpenGroupKeys((prev) => {
+      const allOpen = keys.every((k) => prev.includes(k));
+      if (allOpen) {
+        return prev.filter((k) => !keys.includes(k));
+      }
+      const next = new Set(prev);
+      keys.forEach((k) => next.add(k));
+      return Array.from(next);
+    });
+  };
+
+  const handleShareLink = async () => {
+    const camera = cameraGetterRef.current?.() || undefined;
+    const shareUrl = encodeSharedPieceToHash({
+      spec,
+      species: primarySpecies,
+      craftsmanNote,
+      camera,
+    });
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+    } catch (_) {
+      window.history.replaceState(null, '', '#' + (shareUrl.split('#')[1] || ''));
+    }
+    setLinkCopied(true);
+    setTimeout(() => setLinkCopied(false), 2000);
   };
 
   const handleApplyPartFinish = (partIds: string[], finish: WoodSpecies | 'default') => {
@@ -627,6 +671,15 @@ export function App() {
               <FileText className="w-3.5 h-3.5 text-stone-500" />
               <span>{blueprintDownloaded ? 'Blueprint Saved!' : 'Blueprint (.txt)'}</span>
             </button>
+
+            <button
+              type="button"
+              onClick={handleShareLink}
+              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50/90 hover:bg-stone-100 text-stone-800 border border-stone-200/90 rounded-lg text-xs font-medium transition-all cursor-pointer"
+            >
+              {linkCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5 text-stone-500" />}
+              <span>{linkCopied ? 'Link Copied!' : 'Share Link'}</span>
+            </button>
           </div>
         </div>
 
@@ -738,6 +791,15 @@ export function App() {
               <FileText className="w-3.5 h-3.5 text-stone-500" />
               <span>{blueprintDownloaded ? 'Blueprint Saved!' : 'Blueprint (.txt)'}</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => { handleShareLink(); setIsToolsMenuOpen(false); }}
+              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+            >
+              {linkCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5 text-stone-500" />}
+              <span>{linkCopied ? 'Link Copied!' : 'Share Link'}</span>
+            </button>
           </div>
         )}
       </div>
@@ -748,6 +810,11 @@ export function App() {
         primarySpecies={primarySpecies}
         wireframe={wireframe}
         setWireframe={setWireframe}
+        openGroupKeys={openGroupKeys}
+        onToggleArticulatedGroups={handleToggleArticulatedGroups}
+        initialCamera={initialSharedCamera}
+        cameraStateRef={cameraGetterRef}
+        onReady={() => setIsLoadingSharedLink(false)}
         selectedPartId={selectedPartId}
         setSelectedPartId={setSelectedPartId}
         selectedPartIds={selectedPartIds}
@@ -761,6 +828,16 @@ export function App() {
         craftingMessage={processingMessage}
         canvasRef={viewportCanvasRef}
       />
+
+      {/* Shared Link Initial Loading Spinner */}
+      {isLoadingSharedLink && !showStartPage && (
+        <div className="fixed inset-0 z-40 bg-[#f5f4ef] flex flex-col items-center justify-center p-6">
+          <div className="w-9 h-9 rounded-full border-2 border-stone-300 border-t-stone-900 animate-spin mb-3" />
+          <span className="font-serif text-sm text-stone-700 tracking-wide">
+            Loading shared piece...
+          </span>
+        </div>
+      )}
 
       {/* Floating Bottom Refinement Bar */}
       {!showStartPage && (

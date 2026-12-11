@@ -6,6 +6,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { FurnitureSpec, WoodSpecies } from '../types/furniture';
 import { getPrimaryWoodSpecies, getPrimaryPaintFinishes, getWoodSpecies } from '../types/woodSpecies';
 import { generateFurnitureGeometry } from '../engine/generator';
+import { SharedCameraState } from '../utils/urlState';
 import { FurnitureMesh } from './FurnitureMesh';
 import { DimensionOverlay } from './DimensionOverlay';
 import { RoomEnvironment } from './RoomEnvironment';
@@ -25,11 +26,16 @@ interface Viewport3DProps {
   hideOverlays?: boolean;
   showDimensions?: boolean;
   showRoom?: boolean;
+  openGroupKeys?: string[];
+  onToggleArticulatedGroups?: (groupKeys: string[]) => void;
   isCrafting?: boolean;
   isRefining?: boolean;
   craftingPrompt?: string;
   craftingMessage?: string;
   canvasRef?: React.MutableRefObject<HTMLCanvasElement | null>;
+  initialCamera?: SharedCameraState | null;
+  cameraStateRef?: React.MutableRefObject<(() => SharedCameraState | null) | null>;
+  onReady?: () => void;
 }
 
 /** Interactive Three.js 3D viewport with orbit controls, reflective floor, and dimension overlays. */
@@ -45,16 +51,37 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   hideOverlays = true,
   showDimensions = false,
   showRoom = false,
+  openGroupKeys = [],
+  onToggleArticulatedGroups,
   isCrafting = false,
   isRefining = false,
   craftingPrompt = '',
   craftingMessage = '',
   canvasRef,
+  initialCamera = null,
+  cameraStateRef,
+  onReady,
 }) => {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const wasCraftingRef = useRef<boolean>(false);
   const [isMultiSelect, setIsMultiSelect] = useState(false);
   const lastFramedSpecRef = useRef<string | null>(null);
+  const appliedInitialCameraRef = useRef<SharedCameraState | null>(null);
+
+  useEffect(() => {
+    if (!cameraStateRef) return;
+    cameraStateRef.current = () => {
+      const c = controlsRef.current;
+      if (!c) return null;
+      return {
+        position: [c.object.position.x, c.object.position.y, c.object.position.z],
+        target: [c.target.x, c.target.y, c.target.z],
+      };
+    };
+    return () => {
+      cameraStateRef.current = null;
+    };
+  }, [cameraStateRef]);
   
   // Memoize geometry generation so it only recalculates when spec or species changes
   const { parts, bounds } = useMemo(() => {
@@ -70,6 +97,15 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
       wasCraftingRef.current = true;
       controls.target.set(0, 5.5, 0);
       controls.object.position.set(18, 14, -20);
+      controls.update();
+      return;
+    }
+
+    if (initialCamera && appliedInitialCameraRef.current !== initialCamera && !isCrafting) {
+      appliedInitialCameraRef.current = initialCamera;
+      lastFramedSpecRef.current = spec.name;
+      controls.object.position.set(...initialCamera.position);
+      controls.target.set(...initialCamera.target);
       controls.update();
       return;
     }
@@ -121,7 +157,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
       controls.target.set(0, targetY, 0);
       controls.update();
     }
-  }, [isCrafting, spec.name, bounds.width, bounds.height, bounds.depth]);
+  }, [isCrafting, spec.name, bounds.width, bounds.height, bounds.depth, initialCamera]);
 
   const activeIds = useMemo(() => {
     if (selectedPartIds !== undefined) return selectedPartIds;
@@ -179,12 +215,15 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: showRoom ? 1.02 : 1.0
         }}
-        camera={{ position: [40, 32, -45], fov: 42 }}
+        camera={{ position: initialCamera ? initialCamera.position : [40, 32, -45], fov: 42 }}
         className="w-full h-full cursor-grab active:cursor-grabbing"
         onContextMenu={(e) => e.preventDefault()}
         onCreated={({ gl }) => {
           if (canvasRef) {
             canvasRef.current = gl.domElement;
+          }
+          if (onReady) {
+            requestAnimationFrame(() => onReady());
           }
         }}
         onPointerMissed={() => {
@@ -222,6 +261,9 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
               parts={parts}
               explodeFactor={0}
               wireframe={wireframe}
+              openGroupKeys={openGroupKeys}
+              onToggleArticulatedGroups={onToggleArticulatedGroups}
+              hideOverlays={false}
               selectedPartId={selectedPartId}
               selectedPartIds={activeIds}
               onSelectPart={handleSelectPart}
@@ -275,7 +317,16 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         )}
 
         <OrbitControls
-          ref={controlsRef}
+          ref={(c) => {
+            (controlsRef as React.MutableRefObject<OrbitControlsImpl | null>).current = c;
+            if (c && initialCamera && appliedInitialCameraRef.current !== initialCamera && !isCrafting) {
+              appliedInitialCameraRef.current = initialCamera;
+              lastFramedSpecRef.current = spec.name;
+              c.object.position.set(...initialCamera.position);
+              c.target.set(...initialCamera.target);
+              c.update();
+            }
+          }}
           makeDefault
           enableDamping={false}
           enablePan={true}
@@ -283,7 +334,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
           minDistance={8}
           maxDistance={300}
           maxPolarAngle={Math.PI / 2 + 0.02} // Ground limit
-          target={isCrafting ? [0, 5, 0] : [0, bounds.height / 2, 0]}
+          target={isCrafting ? [0, 5, 0] : (initialCamera ? initialCamera.target : [0, bounds.height / 2, 0])}
         />
       </Canvas>
 

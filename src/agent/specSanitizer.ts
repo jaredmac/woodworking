@@ -107,6 +107,15 @@ export function validateAndSanitizeSpec(spec: any, baseSpec?: FurnitureSpec): vo
       part.edgeProfile = rawEdgeProfile;
     }
 
+    const rawJoinery = p.joinery || basePart?.joinery;
+    if (rawJoinery === 'dovetail_tails' || rawJoinery === 'dovetail_pins') {
+      part.joinery = rawJoinery;
+    }
+    const rawJoineryDepth = p.joineryDepth ?? basePart?.joineryDepth;
+    if (rawJoineryDepth !== undefined && Number(rawJoineryDepth) > 0) {
+      part.joineryDepth = Number(rawJoineryDepth);
+    }
+
     if (part.shape === 'chamfer' || part.shape === 'ogee' || part.edgeProfile === 'ogee') {
       if (typeof p.chamfer === 'number' && p.chamfer !== 0) part.chamfer = Math.abs(Number(p.chamfer));
       else if (Array.isArray(p.chamfer)) part.chamfer = p.chamfer;

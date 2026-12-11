@@ -50,6 +50,8 @@ export interface PartDef {
   chamfer?: number | [number, number, number, number];
   chamferEdge?: 'top' | 'bottom' | 'both';
   edgeProfile?: 'chamfer' | 'ogee';
+  joinery?: 'dovetail_tails' | 'dovetail_pins';
+  joineryDepth?: number;
   cornerRadius?: number;
   wallThickness?: number;
   extrudeAxis?: 'x' | 'y' | 'z';

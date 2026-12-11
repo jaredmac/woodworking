@@ -469,6 +469,7 @@ WOODWORKING SCRIPT DSL (Full JavaScript — write helper functions, variables, a
     - shape: "box" (default) | "chamfer" | "ogee" | "rounded" | "gable" | "arch"
     - chamfer: number (e.g. 0.375), chamferEdge: "top" | "bottom" | "both" (ONLY when chamfer/bevel/undercut/ogee is explicitly requested!)
     - edgeProfile: "chamfer" | "ogee" (optional; use shape: "ogee" on rectangular boards or edgeProfile: "ogee" on round cylinder tops!)
+    - joinery: "dovetail_tails" | "dovetail_pins" (optional; use "dovetail_tails" on drawer left/right sides and "dovetail_pins" on drawer back/front for real 3D dovetailed drawer boxes!)
     - cornerRadius: number, wallThickness: number, extrudeAxis: "x" | "y" | "z" (for bent-wood loops/rounded boards)
     - taper: 0.45..0.75 (dimensionless ratio), taperEnd: "bottom" | "top"
     - eaveHeight: number (for "gable" pitched-roof walls)
@@ -484,7 +485,7 @@ WOODWORKING SCRIPT DSL (Full JavaScript — write helper functions, variables, a
 STRUCTURAL STANDARDS:
 1. Build complete, physically real woodworking assemblies—never hollow facades or floating parts.
 2. Match each component's true physical shape using the right primitive: use \`polygon(name, [[x1,y1], ...], z, height)\` for trapezoids, triangles, mitered braces, notched panels, or octagons; use \`shape: "arch" | "gable" | "rounded" | "chamfer"\` or \`taper\` when the part calls for it—never approximate a shaped part with a crude rectangle or floating triangle.
-3. NEVER create a drawer as just a front slab! Every drawer MUST be built with a reusable helper (e.g., \`function addDrawer(label, x, y, z, w, h, d)\` using \`group(label, [x, y, z], () => { ... })\`) that emits ALL 5 wood parts (front, left side, right side, back, and 1/4" or 1/2" plywood bottom) plus hardware pull/knob, housed inside an enclosed carcase (left/right side panels, back panel, and face frame stiles/rails/dividers).
+3. NEVER create a drawer as just a front slab! Every drawer MUST be built with a reusable helper (e.g., \`function addDrawer(label, x, y, z, w, h, d)\` using \`group(label, [x, y, z], () => { ... })\`) that emits ALL 5 wood parts (front, left side, right side, back, and 1/4" or 1/2" plywood bottom) plus hardware pull/knob, housed inside an enclosed carcase (left/right side panels, back panel, and face frame stiles/rails/dividers). When dovetailed drawers are requested, pass \`joinery: "dovetail_tails"\` on the drawer left/right sides and \`joinery: "dovetail_pins"\` on the drawer back (and front if through-dovetailed).
 4. Use "box" by default for rectangular boards. Never invent separate trim boards for chamfers or separate cylinders for holes—use \`shape: "chamfer"\` or \`holes: [...]\`.
 5. All parts must touch/connect to neighboring parts or the floor cleanly. Every horizontal rail, apron, stretcher, or center support must span between and connect to supporting aprons, legs, or side panels at both ends—never leave a center support hanging solely from the underside of a tabletop.
 6. Interior corner braces/gussets bridging two perpendicular aprons or rails (clearing a corner leg) MUST be 4-point trapezoids via \`polygon(...)\` whose two mitered ends sit flush against the inner faces of BOTH perpendicular aprons/rails (not a 3-point triangle floating away from the aprons).

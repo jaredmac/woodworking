@@ -19,6 +19,7 @@ export interface RotationTransform {
 export interface PartMeshDef {
   id: string;
   name: string;
+  subassembly?: string;
   role: string;
   position: [number, number, number]; // [x, y, z] in Three.js coords (Y is UP)
   dimensions: [number, number, number]; // [width, height, depth] in Three.js coords

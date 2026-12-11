@@ -6,6 +6,7 @@ import { listSavedModels, saveModelToLibrary, deleteSavedModel } from '../utils/
 import { validateFurnitureSpec } from '../engine/validator';
 import { generateCutList } from '../engine/cutlist';
 import { generateFurnitureGeometry as generate3DModel } from '../engine/generator';
+import { hasArticulatedParts, computePartArticulations } from '../utils/articulation';
 
 test('evaluateWoodworkingScript executes reusable helper functions and group offsets without roles', () => {
   const script = `
@@ -427,4 +428,60 @@ test('ogee edge profile generates sculpted S-curve geometry on rectangular and r
   const rt = evaluateWoodworkingScript(specToScript({ ...spec, sourceScript: undefined }));
   assert.equal(rt.parts[0].shape, 'ogee');
   assert.equal(rt.parts[1].edgeProfile, 'ogee');
+});
+
+test('articulation detects drawers, attached pulls, and left/right hinged doors cleanly', () => {
+  const spec = evaluateWoodworkingScript(`
+    project("Cabinet");
+    box("Carcase Left", [0.75, 18, 30], [0, 0, 0]);
+    box("Carcase Right", [0.75, 18, 30], [35.25, 0, 0]);
+    group("Drawer 1", [1, 0, 22], () => {
+      box("Drawer 1 Front", [16, 0.75, 6], [0, 0, 0]);
+      box("Drawer 1 Left Side", [0.5, 15, 5], [0.5, 0.75, 0.5]);
+      box("Drawer 1 Right Side", [0.5, 15, 5], [15, 0.75, 0.5]);
+      box("Drawer 1 Back", [14, 0.5, 5], [1, 15.25, 0.5]);
+      box("Drawer 1 Bottom", [14.5, 14.5, 0.25], [0.75, 0.75, 0.75], { kind: "sheet" });
+    });
+    cylinder("Drawer Pull", [3, 0.5, 0.5], [7.5, -0.5, 25], { kind: "hardware", role: "pull" });
+    box("Right Door", [16, 0.75, 20], [19, 0, 2]);
+  `);
+
+  assert.equal(hasArticulatedParts(spec.parts), true);
+  const { parts } = generate3DModel(spec, 'walnut');
+  const map = computePartArticulations(parts);
+
+  const drawerFront = parts.find(p => p.name === 'Drawer 1 Front')!;
+  const drawerPull = parts.find(p => p.name === 'Drawer Pull')!;
+  const rightDoor = parts.find(p => p.name === 'Right Door')!;
+
+  assert.equal(map.get(drawerFront.id)?.kind, 'drawer');
+  assert.equal(map.get(drawerPull.id)?.kind, 'drawer');
+  assert.equal(map.get(rightDoor.id)?.kind, 'door_hinged');
+});
+
+test('dovetail joinery builds interlocking 3D tails and pins on drawer boxes and round-trips DSL', () => {
+  const spec = evaluateWoodworkingScript(`
+    project("Dovetailed Drawer");
+    group("Drawer 1", [0, 0, 0], () => {
+      box("Drawer Left Side", [0.5, 16, 6], [0, 0, 0], { joinery: "dovetail_tails" });
+      box("Drawer Right Side", [0.5, 16, 6], [15.5, 0, 0], { joinery: "dovetail_tails" });
+      box("Drawer Back", [15, 0.5, 6], [0.5, 15.5, 0], { joinery: "dovetail_pins" });
+      box("Drawer Front", [16, 0.75, 6], [0, -0.75, 0]);
+      box("Drawer Bottom", [15, 15, 0.25], [0.5, 0.5, 0.25], { kind: "sheet" });
+    });
+  `);
+
+  const { parts } = generate3DModel(spec, 'maple');
+  const leftSide = parts.find(p => p.name === 'Drawer Left Side')!;
+  const back = parts.find(p => p.name === 'Drawer Back')!;
+  assert.ok(leftSide.geometry.attributes.position.count > 100);
+  assert.ok(back.geometry.attributes.position.count > 100);
+  // Butt-jointed back was extended to full outer width (16") so pins interlock with sides
+  back.geometry.computeBoundingBox();
+  const backWidth = back.geometry.boundingBox!.max.x - back.geometry.boundingBox!.min.x;
+  assert.ok(Math.abs(backWidth - 16) < 0.05, `Expected back width 16", got ${backWidth}`);
+
+  const rt = evaluateWoodworkingScript(specToScript({ ...spec, sourceScript: undefined }));
+  assert.equal(rt.parts[0].joinery, 'dovetail_tails');
+  assert.equal(rt.parts[2].joinery, 'dovetail_pins');
 });
