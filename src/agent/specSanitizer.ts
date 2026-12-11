@@ -102,11 +102,16 @@ export function validateAndSanitizeSpec(spec: any, baseSpec?: FurnitureSpec): vo
         }));
     }
 
-    if (part.shape === 'chamfer') {
+    const rawEdgeProfile = p.edgeProfile || (part.shape === 'ogee' ? 'ogee' : undefined) || basePart?.edgeProfile;
+    if (rawEdgeProfile === 'ogee' || rawEdgeProfile === 'chamfer') {
+      part.edgeProfile = rawEdgeProfile;
+    }
+
+    if (part.shape === 'chamfer' || part.shape === 'ogee' || part.edgeProfile === 'ogee') {
       if (typeof p.chamfer === 'number' && p.chamfer !== 0) part.chamfer = Math.abs(Number(p.chamfer));
       else if (Array.isArray(p.chamfer)) part.chamfer = p.chamfer;
       else if (basePart?.chamfer !== undefined) part.chamfer = basePart.chamfer;
-      else part.chamfer = 0.375;
+      else part.chamfer = part.shape === 'ogee' || part.edgeProfile === 'ogee' ? 0.45 : 0.375;
 
       const rawEdge = p.chamferEdge || (typeof p.chamfer === 'number' && p.chamfer < 0 ? 'bottom' : undefined) || basePart?.chamferEdge;
       if (rawEdge === 'top' || rawEdge === 'bottom' || rawEdge === 'both') {

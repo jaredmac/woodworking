@@ -4,7 +4,7 @@ import { PartMeshDef, SpecSceneBounds, RotationTransform } from './geometry/type
 import { applyWoodUVs, edgesGeometryCache, flipWindingOrder } from './geometry/geometryUtils';
 import { createWoodBoxGeometry, resolveTaperConfig } from './geometry/boxGeometry';
 import { createProfileOrSegmentsGeometry } from './geometry/profileGeometry';
-import { createChamferGeometry, createPerimeterChamferBoxGeometry, isAsymmetricPlanChamfer } from './geometry/chamferGeometry';
+import { buildOgeeCurveSamples, createChamferGeometry, createPerimeterChamferBoxGeometry, isAsymmetricPlanChamfer } from './geometry/chamferGeometry';
 import { createBoardWithFeaturesGeometry } from './geometry/featureBoardGeometry';
 import { preprocessPartsForSmartJoinery } from './joinery';
 
@@ -108,24 +108,50 @@ export function generateFurnitureGeometry(
       // 3. Standard vertical cylinder (round tabletop, turned leg, vertical post)
       else {
         const radius = Math.min(sx, sy) / 2;
+        const isOgee = part.edgeProfile === 'ogee';
         const rawChamfer = typeof part.chamfer === 'number' ? part.chamfer : Array.isArray(part.chamfer) ? part.chamfer[0] : 0;
-        if (rawChamfer > 0.001 && !part.taper) {
+        if ((rawChamfer > 0.001 || isOgee) && !part.taper) {
           const edge = part.chamferEdge || 'top';
-          const maxVert = edge === 'both' ? dimHeight * 0.45 : dimHeight * 0.85;
-          const c = Math.max(0.02, Math.min(rawChamfer, radius * 0.45, maxVert));
           const halfH = dimHeight / 2;
           const pts: THREE.Vector2[] = [new THREE.Vector2(0, -halfH)];
-          if (edge === 'bottom' || edge === 'both') {
-            pts.push(new THREE.Vector2(radius - c, -halfH));
-            pts.push(new THREE.Vector2(radius, -halfH + c));
+          if (isOgee) {
+            const cVal = rawChamfer > 0.001 ? rawChamfer : 0.45;
+            const hMax = edge === 'both'
+              ? Math.min(dimHeight * 0.42, Math.max(0.28, cVal * 0.72))
+              : Math.min(dimHeight * 0.68, Math.max(0.32, cVal * 0.92));
+            const sMax = Math.min(radius * 0.45, Math.max(0.42, cVal * 1.15));
+            const samples = buildOgeeCurveSamples(hMax, sMax);
+            if (edge === 'bottom' || edge === 'both') {
+              for (let i = samples.length - 1; i >= 0; i--) {
+                const [ins, dyOff] = samples[i];
+                pts.push(new THREE.Vector2(radius - ins, -halfH + hMax - dyOff));
+              }
+            } else {
+              pts.push(new THREE.Vector2(radius, -halfH));
+            }
+            if (edge === 'top' || edge === 'both') {
+              for (let i = 0; i < samples.length; i++) {
+                const [ins, dyOff] = samples[i];
+                pts.push(new THREE.Vector2(radius - ins, halfH - hMax + dyOff));
+              }
+            } else {
+              pts.push(new THREE.Vector2(radius, halfH));
+            }
           } else {
-            pts.push(new THREE.Vector2(radius, -halfH));
-          }
-          if (edge === 'top' || edge === 'both') {
-            pts.push(new THREE.Vector2(radius, halfH - c));
-            pts.push(new THREE.Vector2(radius - c, halfH));
-          } else {
-            pts.push(new THREE.Vector2(radius, halfH));
+            const maxVert = edge === 'both' ? dimHeight * 0.45 : dimHeight * 0.85;
+            const c = Math.max(0.02, Math.min(rawChamfer, radius * 0.45, maxVert));
+            if (edge === 'bottom' || edge === 'both') {
+              pts.push(new THREE.Vector2(radius - c, -halfH));
+              pts.push(new THREE.Vector2(radius, -halfH + c));
+            } else {
+              pts.push(new THREE.Vector2(radius, -halfH));
+            }
+            if (edge === 'top' || edge === 'both') {
+              pts.push(new THREE.Vector2(radius, halfH - c));
+              pts.push(new THREE.Vector2(radius - c, halfH));
+            } else {
+              pts.push(new THREE.Vector2(radius, halfH));
+            }
           }
           pts.push(new THREE.Vector2(0, halfH));
           geometry = new THREE.LatheGeometry(pts, 48);
@@ -157,8 +183,9 @@ export function generateFurnitureGeometry(
       geometry = createBoardWithFeaturesGeometry(part, inferredEave);
     } else if (part.shape === 'chamfer' && isAsymmetricPlanChamfer(part.chamfer)) {
       geometry = createChamferGeometry(sx, sy, sz, part.chamfer);
-    } else if (part.shape === 'chamfer') {
-      geometry = createPerimeterChamferBoxGeometry(dimWidth, dimHeight, dimDepth, part.chamfer, part.taper, part.chamferEdge, part.taperEnd);
+    } else if (part.shape === 'chamfer' || part.shape === 'ogee' || part.edgeProfile === 'ogee') {
+      const profileKind = part.shape === 'ogee' || part.edgeProfile === 'ogee' ? 'ogee' : 'chamfer';
+      geometry = createPerimeterChamferBoxGeometry(dimWidth, dimHeight, dimDepth, part.chamfer, part.taper, part.chamferEdge, part.taperEnd, profileKind);
     } else {
       geometry = createWoodBoxGeometry(dimWidth, dimHeight, dimDepth, part.taper, part.taperEnd);
     }
@@ -244,7 +271,8 @@ export function generateFurnitureGeometry(
     // Precompute / cache edge outline geometry
     let edgesGeometry: THREE.BufferGeometry | undefined;
     if (!isHardware) {
-      const isChamfered = part.shape === 'chamfer' || (part.shape === 'cylinder' && Boolean(part.chamfer));
+      const isOgee = part.shape === 'ogee' || part.edgeProfile === 'ogee';
+      const isChamfered = part.shape === 'chamfer' || (part.shape === 'cylinder' && Boolean(part.chamfer)) || isOgee;
       const hasCustomFeatures =
         Boolean(part._customPolygon) ||
         isChamfered ||
@@ -260,7 +288,7 @@ export function generateFurnitureGeometry(
       if (edgesGeometryCache.has(edgeKey)) {
         edgesGeometry = edgesGeometryCache.get(edgeKey)!;
       } else {
-        edgesGeometry = new THREE.EdgesGeometry(geometry, isChamfered ? 12 : 25);
+        edgesGeometry = new THREE.EdgesGeometry(geometry, isOgee ? 22 : isChamfered ? 12 : 25);
         edgesGeometryCache.set(edgeKey, edgesGeometry);
       }
     }

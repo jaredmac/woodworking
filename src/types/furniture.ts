@@ -41,7 +41,7 @@ export interface PartDef {
   role?: string;
   origin: [number, number, number]; // [minX, minY, minZ] in spec units (where Z is vertical elevation)
   size: [number, number, number];   // [sizeX, sizeY, sizeZ]
-  shape?: 'box' | 'cylinder' | 'chamfer' | 'rounded' | 'profile' | 'gable' | 'arch';
+  shape?: 'box' | 'cylinder' | 'chamfer' | 'ogee' | 'rounded' | 'profile' | 'gable' | 'arch';
   grain?: 'x' | 'y' | 'z';
   kind?: 'wood' | 'sheet' | 'hardware';
   species?: WoodSpecies;
@@ -49,6 +49,7 @@ export interface PartDef {
   taperEnd?: 'bottom' | 'top';
   chamfer?: number | [number, number, number, number];
   chamferEdge?: 'top' | 'bottom' | 'both';
+  edgeProfile?: 'chamfer' | 'ogee';
   cornerRadius?: number;
   wallThickness?: number;
   extrudeAxis?: 'x' | 'y' | 'z';

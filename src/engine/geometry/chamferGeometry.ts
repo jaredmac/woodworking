@@ -84,6 +84,24 @@ export function isAsymmetricPlanChamfer(chamfer?: number | [number, number, numb
  *   * 'both': beveled perimeter on both top and bottom edges with a central vertical land.
  * - For vertical legs/posts: chamfers the 4 vertical corners along the post length.
  */
+/**
+ * Generates (inset, dyOffset) samples for a classic Roman Ogee (cyma recta) edge profile
+ * from the outer edge (inset=0, dyOffset=0) up to the inner flat face (inset=s, dyOffset=h).
+ */
+export function buildOgeeCurveSamples(h: number, s: number, steps = 10): [number, number][] {
+  const pts: [number, number][] = [
+    [0, 0],
+    [s * 0.12, 0],
+  ];
+  for (let k = 0; k <= steps; k++) {
+    const p = k / steps;
+    const u = 0.12 + 0.88 * p;
+    const t = 0.05 + 0.95 * (0.5 - 0.5 * Math.cos(Math.PI * p));
+    pts.push([s * u, h * t]);
+  }
+  return pts;
+}
+
 export function createPerimeterChamferBoxGeometry(
   dx: number,
   dy: number,
@@ -91,7 +109,8 @@ export function createPerimeterChamferBoxGeometry(
   chamferSpec?: number | [number, number, number, number],
   taper?: number,
   chamferEdge?: 'top' | 'bottom' | 'both',
-  taperEnd?: 'bottom' | 'top'
+  taperEnd?: 'bottom' | 'top',
+  edgeProfile: 'chamfer' | 'ogee' = 'chamfer'
 ): THREE.BufferGeometry {
   const rawC = typeof chamferSpec === 'number'
     ? chamferSpec
@@ -128,7 +147,38 @@ export function createPerimeterChamferBoxGeometry(
 
     let rings: [number, number, number][][] = [];
 
-    if (resolvedEdge === 'bottom') {
+    if (edgeProfile === 'ogee') {
+      const hMax = resolvedEdge === 'both'
+        ? Math.min(dy * 0.42, Math.max(0.28, cVal * 0.72))
+        : Math.min(dy * 0.68, Math.max(0.32, cVal * 0.92));
+      const sMax = Math.min(minHoriz * 0.15, Math.max(0.42, cVal * 1.15));
+
+      const botSamples = buildOgeeCurveSamples(hMax, sMax);
+      const topSamples = buildOgeeCurveSamples(hMax, sMax);
+
+      if (resolvedEdge === 'bottom') {
+        for (let i = botSamples.length - 1; i >= 0; i--) {
+          const [ins, dyOff] = botSamples[i];
+          rings.push(makeRectRing(dx / 2 - ins, dz / 2 - ins, -dy / 2 + hMax - dyOff));
+        }
+        rings.push(makeRectRing(dx / 2, dz / 2, dy / 2));
+      } else if (resolvedEdge === 'both') {
+        for (let i = botSamples.length - 1; i >= 0; i--) {
+          const [ins, dyOff] = botSamples[i];
+          rings.push(makeRectRing(dx / 2 - ins, dz / 2 - ins, -dy / 2 + hMax - dyOff));
+        }
+        for (let i = 0; i < topSamples.length; i++) {
+          const [ins, dyOff] = topSamples[i];
+          rings.push(makeRectRing(dx / 2 - ins, dz / 2 - ins, dy / 2 - hMax + dyOff));
+        }
+      } else {
+        rings.push(makeRectRing(dx / 2, dz / 2, -dy / 2));
+        for (let i = 0; i < topSamples.length; i++) {
+          const [ins, dyOff] = topSamples[i];
+          rings.push(makeRectRing(dx / 2 - ins, dz / 2 - ins, dy / 2 - hMax + dyOff));
+        }
+      }
+    } else if (resolvedEdge === 'bottom') {
       // Undercut / bottom perimeter chamfer:
       // Inset bottom flat surface, sloped undercut bevel facets, vertical upper land, and full-width flat top surface
       const bBot = Math.min(dy * 0.7, Math.max(0.35, cVal * 0.85));

@@ -466,8 +466,9 @@ WOODWORKING SCRIPT DSL (Full JavaScript — write helper functions, variables, a
 - board(name, [sx, sy, sz], [x, y, z], opts?)
   * Give every part a clear, descriptive woodworking name (e.g., "Top", "Face Frame Stile", "Drawer Side", "Drawer Bottom"). There is NO fixed role list!
   * Optional opts:
-    - shape: "box" (default) | "chamfer" | "rounded" | "gable" | "arch"
-    - chamfer: number (e.g. 0.375), chamferEdge: "top" | "bottom" | "both" (ONLY when chamfer/bevel/undercut is explicitly requested!)
+    - shape: "box" (default) | "chamfer" | "ogee" | "rounded" | "gable" | "arch"
+    - chamfer: number (e.g. 0.375), chamferEdge: "top" | "bottom" | "both" (ONLY when chamfer/bevel/undercut/ogee is explicitly requested!)
+    - edgeProfile: "chamfer" | "ogee" (optional; use shape: "ogee" on rectangular boards or edgeProfile: "ogee" on round cylinder tops!)
     - cornerRadius: number, wallThickness: number, extrudeAxis: "x" | "y" | "z" (for bent-wood loops/rounded boards)
     - taper: 0.45..0.75 (dimensionless ratio), taperEnd: "bottom" | "top"
     - eaveHeight: number (for "gable" pitched-roof walls)
@@ -477,7 +478,7 @@ WOODWORKING SCRIPT DSL (Full JavaScript — write helper functions, variables, a
     - kind: "wood" | "sheet" | "hardware" (optional)
     - species: "${[...getPrimaryWoodSpecies(), ...getPrimaryPaintFinishes()].map(s => s.id).join(' | ')}" (optional per-part wood or paint finish override when only specific parts differ from the piece's main species!)
     - material: string (optional, e.g. "3/4 plywood", "brass")
-- cylinder(name, [sx, sy, sz], [x, y, z], opts?) // auto-orients along longest dimension (dowels, perches, round legs, round tops; supports chamfer + chamferEdge too — keep shape "cylinder" when chamfering a round top!)
+- cylinder(name, [sx, sy, sz], [x, y, z], opts?) // auto-orients along longest dimension (dowels, perches, round legs, round tops; supports chamfer + chamferEdge + edgeProfile: "ogee" too — keep shape "cylinder" when profiling a round top!)
 - polygon(name, [[u1, v1], [u2, v2], ...], start, thickness, opts?) // custom 2D polygon extruded along "z" (default, [x,y] from z), "y" (front elevation [x,z] from y), or "x" (side elevation [y,z] from x). Supports \`extrudeAxis: "x"|"y"|"z"\` AND \`cutouts: [[[cu1, cv1], ...]]\` for open triangles, A-frames, hollow brackets, trapezoids, and octagons!
 
 STRUCTURAL STANDARDS:
@@ -652,7 +653,7 @@ async function callGemini(
 function applyUnrequestedChamferGuard(spec: FurnitureSpec, promptText: string): FurnitureSpec {
   const qInit = (promptText || '').toLowerCase();
   const promptAskedForChamfer = Boolean(
-    promptText && /\b(chamfer|bevel|undercut|swiss\s+edge|octagon|clipped)\b/i.test(qInit)
+    promptText && /\b(chamfer|bevel|undercut|swiss\s+edge|octagon|clipped|ogee)\b/i.test(qInit)
   );
   if (!promptAskedForChamfer) {
     spec.parts.forEach(p => {
@@ -922,7 +923,7 @@ export function extractSpecFromParsed(
   // or enforce top vs. bottom/undercut chamferEdge if the prompt did request one.
   if (!baseSpec && rawSpec && Array.isArray(rawSpec.parts)) {
     const qInit = (refinementPrompt || '').toLowerCase();
-    const promptAskedForChamfer = Boolean(refinementPrompt && /\b(chamfer|bevel|undercut|swiss\s+edge|octagon|clipped)\b/i.test(qInit));
+    const promptAskedForChamfer = Boolean(refinementPrompt && /\b(chamfer|bevel|undercut|swiss\s+edge|octagon|clipped|ogee)\b/i.test(qInit));
     if (!promptAskedForChamfer) {
       rawSpec.parts.forEach((rp: any) => {
         if (rp.shape === 'chamfer') {

@@ -406,3 +406,25 @@ test('generateFurnitureGeometry maps spec x=0 (left) to viewer-left (+X) and x=W
   assert.ok(leftDrawer.position[0] > 0, `Expected Left Drawer at +X (viewer left), got ${leftDrawer.position[0]}`);
   assert.ok(rightLeg.position[0] < 0, `Expected Right Leg at -X (viewer right), got ${rightLeg.position[0]}`);
 });
+
+test('ogee edge profile generates sculpted S-curve geometry on rectangular and round tops and round-trips DSL', () => {
+  const spec = evaluateWoodworkingScript(`
+    project("Ogee Table");
+    board("Rect Top", [48, 30, 1.25], [0, 0, 29], { shape: "ogee", chamfer: 0.5, chamferEdge: "top" });
+    cylinder("Round Top", [36, 36, 1.25], [0, 40, 29], { edgeProfile: "ogee", chamfer: 0.5, chamferEdge: "both" });
+  `);
+
+  assert.equal(spec.parts[0].shape, 'ogee');
+  assert.equal(spec.parts[1].edgeProfile, 'ogee');
+
+  const { parts } = generate3DModel(spec, 'walnut');
+  const rectPosCount = parts[0].geometry.attributes.position.count;
+  const roundPosCount = parts[1].geometry.attributes.position.count;
+  // Ogee has 13 profile rings -> far more vertices than a plain box (24/36) or plain 45° chamfer (60)
+  assert.ok(rectPosCount > 100, `Expected rich ogee vertex count for rect top, got ${rectPosCount}`);
+  assert.ok(roundPosCount > 400, `Expected rich ogee LatheGeometry vertex count for round top, got ${roundPosCount}`);
+
+  const rt = evaluateWoodworkingScript(specToScript({ ...spec, sourceScript: undefined }));
+  assert.equal(rt.parts[0].shape, 'ogee');
+  assert.equal(rt.parts[1].edgeProfile, 'ogee');
+});

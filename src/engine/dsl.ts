@@ -7,6 +7,7 @@ export interface BoardOptions {
   taperEnd?: 'bottom' | 'top';
   chamfer?: number | [number, number, number, number];
   chamferEdge?: 'top' | 'bottom' | 'both';
+  edgeProfile?: 'chamfer' | 'ogee';
   cornerRadius?: number;
   wallThickness?: number;
   extrudeAxis?: 'x' | 'y' | 'z';
@@ -206,6 +207,7 @@ export function evaluateWoodworkingScript(
     if (opts.taperEnd) part.taperEnd = opts.taperEnd;
     if (opts.chamfer !== undefined) part.chamfer = opts.chamfer;
     if (opts.chamferEdge) part.chamferEdge = opts.chamferEdge;
+    if (opts.edgeProfile) part.edgeProfile = opts.edgeProfile;
     if (opts.cornerRadius !== undefined) part.cornerRadius = Number(opts.cornerRadius);
     if (opts.wallThickness !== undefined) part.wallThickness = Number(opts.wallThickness);
     if (opts.extrudeAxis) part.extrudeAxis = opts.extrudeAxis;
@@ -431,6 +433,7 @@ export function specToScript(spec: FurnitureSpec): string {
       if (p.shape && p.shape !== 'box' && p.shape !== 'cylinder' && p.shape !== 'profile') opts.shape = p.shape;
       if (p.chamfer !== undefined) opts.chamfer = p.chamfer;
       if (p.chamferEdge) opts.chamferEdge = p.chamferEdge;
+      if (p.edgeProfile) opts.edgeProfile = p.edgeProfile;
       if (p.cornerRadius !== undefined) opts.cornerRadius = p.cornerRadius;
       if (p.wallThickness !== undefined) opts.wallThickness = p.wallThickness;
       if (p.extrudeAxis) opts.extrudeAxis = p.extrudeAxis;
