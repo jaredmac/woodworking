@@ -230,7 +230,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   }`}
                 >
                   <div className="font-medium text-xs">Four Legs</div>
-                  <div className="text-[10px] opacity-70">Classic frame & apron</div>
+                  <div className="text-[10px] opacity-70">Classic frame and apron</div>
                 </button>
                 <button
                   onClick={() => updateParam(d => { d.base.type = 'trestle'; })}
@@ -241,7 +241,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   }`}
                 >
                   <div className="font-medium text-xs">Trestle Base</div>
-                  <div className="text-[10px] opacity-70">Solid gables & beam</div>
+                  <div className="text-[10px] opacity-70">Solid side panels and beam</div>
                 </button>
               </div>
             </div>

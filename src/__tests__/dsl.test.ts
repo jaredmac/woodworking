@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluateWoodworkingScript, specToScript } from '../engine/dsl';
 import { parseScriptEnvelope } from '../agent/geminiAgent';
-import { listSavedModels, saveModelToLibrary, deleteSavedModel } from '../utils/savedModels';
+import { listSavedModels, saveModelToLibrary, deleteSavedModel, renameSavedModel } from '../utils/savedModels';
 import { validateFurnitureSpec } from '../engine/validator';
 import { generateCutList } from '../engine/cutlist';
 import { generateFurnitureGeometry as generate3DModel } from '../engine/generator';
 import { hasArticulatedParts, computePartArticulations } from '../utils/articulation';
+import { computeExplodeOffsets } from '../utils/explode';
 
 test('evaluateWoodworkingScript executes reusable helper functions and group offsets without roles', () => {
   const script = `
@@ -258,11 +259,13 @@ test('savedModels saves, updates, lists, and deletes custom models in localStora
       name: 'Custom Bench',
       spec,
       species: 'walnut',
-      craftsmanNote: 'Walnut entryway bench'
+      craftsmanNote: 'Walnut entryway bench',
+      sourceExampleId: 'credenza'
     });
 
     assert.equal(listSavedModels().length, 1);
     assert.equal(listSavedModels()[0].id, saved.id);
+    assert.equal(listSavedModels()[0].sourceExampleId, 'credenza');
     assert.ok(listSavedModels()[0].spec.sourceScript?.includes('Custom Bench'));
 
     const updated = saveModelToLibrary({
@@ -275,6 +278,12 @@ test('savedModels saves, updates, lists, and deletes custom models in localStora
     assert.equal(updated.id, saved.id);
     assert.equal(listSavedModels().length, 1);
     assert.equal(listSavedModels()[0].name, 'Renamed Bench');
+    assert.equal(listSavedModels()[0].sourceExampleId, 'credenza');
+
+    const renamedList = renameSavedModel(saved.id, 'Hallway Bench');
+    assert.equal(renamedList[0].name, 'Hallway Bench');
+    assert.equal(renamedList[0].spec.name, 'Hallway Bench');
+    assert.equal(renamedList[0].sourceExampleId, 'credenza');
 
     deleteSavedModel(saved.id);
     assert.equal(listSavedModels().length, 0);
@@ -351,7 +360,7 @@ test('per-part species overrides work in DSL, cut list, 3D geometry, and script 
 
   const cutlist = generateCutList(spec, 'paint_white');
   const carcaseRow = cutlist.plywoodParts.find(p => p.name === 'Carcase Side');
-  const drawerRow = cutlist.hardwoodParts.find(p => p.name === 'Drawer Front');
+  const drawerRow = cutlist.hardwoodParts.find(p => p.name === 'Drawer Front (Maple)');
   assert.ok(carcaseRow);
   assert.ok(drawerRow);
   assert.equal(carcaseRow.material, 'Painted Plywood (White)');
@@ -466,7 +475,7 @@ test('dovetail joinery builds interlocking 3D tails and pins on drawer boxes and
       box("Drawer Left Side", [0.5, 16, 6], [0, 0, 0], { joinery: "dovetail_tails" });
       box("Drawer Right Side", [0.5, 16, 6], [15.5, 0, 0], { joinery: "dovetail_tails" });
       box("Drawer Back", [15, 0.5, 6], [0.5, 15.5, 0], { joinery: "dovetail_pins" });
-      box("Drawer Front", [16, 0.75, 6], [0, -0.75, 0]);
+      box("Drawer Front", [16, 0.75, 6], [0, 0, 0], { joinery: "dovetail_pins" });
       box("Drawer Bottom", [15, 15, 0.25], [0.5, 0.5, 0.25], { kind: "sheet" });
     });
   `);
@@ -474,14 +483,86 @@ test('dovetail joinery builds interlocking 3D tails and pins on drawer boxes and
   const { parts } = generate3DModel(spec, 'maple');
   const leftSide = parts.find(p => p.name === 'Drawer Left Side')!;
   const back = parts.find(p => p.name === 'Drawer Back')!;
+  const front = parts.find(p => p.name === 'Drawer Front')!;
   assert.ok(leftSide.geometry.attributes.position.count > 100);
   assert.ok(back.geometry.attributes.position.count > 100);
+  assert.ok(front.geometry.attributes.position.count > 100);
   // Butt-jointed back was extended to full outer width (16") so pins interlock with sides
   back.geometry.computeBoundingBox();
   const backWidth = back.geometry.boundingBox!.max.x - back.geometry.boundingBox!.min.x;
   assert.ok(Math.abs(backWidth - 16) < 0.05, `Expected back width 16", got ${backWidth}`);
 
+  // Verify front pin orientation: outer face (z = -0.375) must have narrower pins than inner shoulder (z = +0.375)
+  const fPos = front.geometry.attributes.position;
+  let minYFront = Infinity, maxYFront = -Infinity;
+  let minYShoulder = Infinity, maxYShoulder = -Infinity;
+  for (let i = 0; i < fPos.count; i++) {
+    const x = fPos.getX(i);
+    if (x > -7.9 || x < -8.0) continue; // look at one outer corner pin near -X
+    const z = fPos.getZ(i);
+    const y = fPos.getY(i);
+    if (y > -1.4 && y < -0.4) { // isolate inner pin 0
+      if (z < -0.35) { minYFront = Math.min(minYFront, y); maxYFront = Math.max(maxYFront, y); }
+      if (z > 0.35) { minYShoulder = Math.min(minYShoulder, y); maxYShoulder = Math.max(maxYShoulder, y); }
+    }
+  }
+  assert.ok((maxYFront - minYFront) < (maxYShoulder - minYShoulder), 'Front pins should be narrower at outer front face than inner shoulder');
+
   const rt = evaluateWoodworkingScript(specToScript({ ...spec, sourceScript: undefined }));
   assert.equal(rt.parts[0].joinery, 'dovetail_tails');
   assert.equal(rt.parts[2].joinery, 'dovetail_pins');
+});
+
+test('box joint joinery builds 90-degree interlocking 3D fingers on drawer boxes and round-trips DSL', () => {
+  const spec = evaluateWoodworkingScript(`
+    project("Box-Jointed Drawer");
+    group("Drawer", () => {
+      box("Drawer Left Side", [0.5, 16, 6], [0, 0, 0], { joinery: "box_tails" });
+      box("Drawer Right Side", [0.5, 16, 6], [15.5, 0, 0], { joinery: "box_tails" });
+      box("Drawer Back", [15, 0.5, 6], [0.5, 15.5, 0], { joinery: "box_pins" });
+      box("Drawer Subfront", [15, 0.5, 6], [0.5, 0, 0], { joinery: "box_pins" });
+    });
+  `);
+
+  const { parts } = generate3DModel(spec, 'maple');
+  const leftSide = parts.find(p => p.name === 'Drawer Left Side')!;
+  const back = parts.find(p => p.name === 'Drawer Back')!;
+  assert.ok(leftSide.geometry.attributes.position.count > 100, 'Box-joint tail side should have custom finger geometry');
+  assert.ok(back.geometry.attributes.position.count > 100, 'Box-joint pin back should have custom finger geometry');
+
+  // Verify butt-jointed back was auto-extended to span full 16" outer width
+  back.geometry.computeBoundingBox();
+  const backWidth = back.geometry.boundingBox!.max.x - back.geometry.boundingBox!.min.x;
+  assert.ok(Math.abs(backWidth - 16) < 0.05, `Expected back to span full 16" width, got ${backWidth}`);
+
+  const rt = evaluateWoodworkingScript(specToScript({ ...spec, sourceScript: undefined }));
+  assert.equal(rt.parts[0].joinery, 'box_tails');
+  assert.equal(rt.parts[2].joinery, 'box_pins');
+});
+
+test('computeExplodeOffsets separates top, legs, and drawer parts without pushing below floor', () => {
+  const spec = evaluateWoodworkingScript(`
+    project("Explode Test Table");
+    box("Top", [48, 24, 1], [0, 0, 29], { role: "top" });
+    box("Left Leg", [2, 2, 29], [1, 1, 0], { role: "leg" });
+    box("Right Leg", [2, 2, 29], [45, 1, 0], { role: "leg" });
+    box("Drawer Front", [20, 0.75, 5], [14, 0, 23], { role: "drawer_front" });
+    box("Drawer Back", [18, 0.5, 4.5], [15, 15, 23.25], { role: "drawer_back" });
+  `);
+  const { parts } = generate3DModel(spec, 'walnut');
+  const offsets = computeExplodeOffsets(parts);
+  assert.equal(offsets.size, parts.length);
+
+  const top = parts.find(p => p.name === 'Top')!;
+  const leftLeg = parts.find(p => p.name === 'Left Leg')!;
+  const drwFront = parts.find(p => p.name === 'Drawer Front')!;
+  const drwBack = parts.find(p => p.name === 'Drawer Back')!;
+
+  assert.ok(offsets.get(top.id)![1] >= 8, 'Top should explode upward');
+  assert.equal(offsets.get(leftLeg.id)![1], 0, 'Leg should stay grounded at y=0');
+  assert.ok(offsets.get(drwFront.id)![2] > offsets.get(drwBack.id)![2], 'Drawer front should pull farther forward than drawer back');
+  for (const p of parts) {
+    const [, dy] = offsets.get(p.id)!;
+    assert.ok(p.position[1] + dy >= 0, `${p.name} must remain above floor`);
+  }
 });

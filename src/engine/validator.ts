@@ -197,7 +197,7 @@ export function validateFurnitureSpec(spec: FurnitureSpec): ValidationResult {
       if (touchedFrameMembers.length < 2) {
         const names = touchedFrameMembers.map(m => m.name || m.id).join(', ') || 'none';
         warnings.push(
-          `Brace/gusset "${label}" only has a full flush edge against ${touchedFrameMembers.length} apron/rail member(s) (${names}). Model each corner brace as a 4-point 45° trapezoid via polygon(...) with 2 vertices flush on Apron A and 2 vertices flush on Apron B.`
+          `Corner brace "${label}" only has a full flush edge against ${touchedFrameMembers.length} apron/rail member(s) (${names}). Model each corner brace as a 4-point 45° trapezoid via polygon(...) with 2 vertices flush on Apron A and 2 vertices flush on Apron B.`
         );
       }
     });

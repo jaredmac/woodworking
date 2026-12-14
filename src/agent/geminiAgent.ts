@@ -447,7 +447,7 @@ PHASE 1 — ARCHITECTURAL BLUEPRINT (Plan in "blueprint" BEFORE writing "script"
 Think like a real cabinetmaker and furniture builder:
 - State overall dimensions (Width x Depth x Height in inches).
 - Break the piece into real physical subassemblies and every structural component needed so nothing is a hollow facade or floating board.
-- Specify each component's TRUE physical shape (mitered 4-point trapezoids for braces/gussets, tapered legs, arched rails/crests, gable walls, rounded corners, chamfered edges) and how it connects flush to neighboring parts.
+- Specify each component's TRUE physical shape (mitered 4-point trapezoids for corner braces, tapered legs, arched rails/crests, gable walls, rounded corners, chamfered edges) and how it connects flush to neighboring parts.
 - For drawers: enclosed carcase (sides, bottom, back), front face frame (stiles, top/bottom/divider rails), and complete 5-part drawer boxes (front, left side, right side, back, bottom).
 
 COORDINATE SYSTEM & UNITS:
@@ -464,12 +464,12 @@ WOODWORKING SCRIPT DSL (Full JavaScript — write helper functions, variables, a
 - group(subassemblyName, [offsetX, offsetY, offsetZ], () => { ... }) // or group(subassemblyName, () => { ... })
   * Shifts all part origins and rotate pivots inside the callback by [offsetX, offsetY, offsetZ], and tags them with subassemblyName.
 - board(name, [sx, sy, sz], [x, y, z], opts?)
-  * Give every part a clear, descriptive woodworking name (e.g., "Top", "Face Frame Stile", "Drawer Side", "Drawer Bottom"). There is NO fixed role list!
+  * Give every part a clear, descriptive woodworking name (e.g., "Top", "Side Panel", "Corner Brace", "Face Frame Stile", "Drawer Side", "Drawer Bottom"). There is NO fixed role list! Name desk/cabinet/table vertical side panels "Side Panel" or "End Panel"—never "Gable" or "Gable Panel" (reserve "gable" strictly for pitched-roof walls). Name table/desk corner braces "Corner Brace"—never "Gusset".
   * Optional opts:
     - shape: "box" (default) | "chamfer" | "ogee" | "rounded" | "gable" | "arch"
     - chamfer: number (e.g. 0.375), chamferEdge: "top" | "bottom" | "both" (ONLY when chamfer/bevel/undercut/ogee is explicitly requested!)
     - edgeProfile: "chamfer" | "ogee" (optional; use shape: "ogee" on rectangular boards or edgeProfile: "ogee" on round cylinder tops!)
-    - joinery: "dovetail_tails" | "dovetail_pins" (optional; use "dovetail_tails" on drawer left/right sides and "dovetail_pins" on drawer back/front for real 3D dovetailed drawer boxes!)
+    - joinery: "dovetail_tails" | "dovetail_pins" | "box_tails" | "box_pins" (optional; use "dovetail_tails" on drawer sides + "dovetail_pins" on drawer back/front for dovetailed drawers, or "box_tails" on drawer sides + "box_pins" on drawer back/front for 90° box/finger joints!)
     - cornerRadius: number, wallThickness: number, extrudeAxis: "x" | "y" | "z" (for bent-wood loops/rounded boards)
     - taper: 0.45..0.75 (dimensionless ratio), taperEnd: "bottom" | "top"
     - eaveHeight: number (for "gable" pitched-roof walls)
@@ -485,10 +485,10 @@ WOODWORKING SCRIPT DSL (Full JavaScript — write helper functions, variables, a
 STRUCTURAL STANDARDS:
 1. Build complete, physically real woodworking assemblies—never hollow facades or floating parts.
 2. Match each component's true physical shape using the right primitive: use \`polygon(name, [[x1,y1], ...], z, height)\` for trapezoids, triangles, mitered braces, notched panels, or octagons; use \`shape: "arch" | "gable" | "rounded" | "chamfer"\` or \`taper\` when the part calls for it—never approximate a shaped part with a crude rectangle or floating triangle.
-3. NEVER create a drawer as just a front slab! Every drawer MUST be built with a reusable helper (e.g., \`function addDrawer(label, x, y, z, w, h, d)\` using \`group(label, [x, y, z], () => { ... })\`) that emits ALL 5 wood parts (front, left side, right side, back, and 1/4" or 1/2" plywood bottom) plus hardware pull/knob, housed inside an enclosed carcase (left/right side panels, back panel, and face frame stiles/rails/dividers). When dovetailed drawers are requested, pass \`joinery: "dovetail_tails"\` on the drawer left/right sides and \`joinery: "dovetail_pins"\` on the drawer back (and front if through-dovetailed).
+3. NEVER create a drawer as just a front slab! Every drawer MUST be built with a reusable helper (e.g., \`function addDrawer(label, x, y, z, w, h, d)\` using \`group(label, [x, y, z], () => { ... })\`) that emits ALL 5 wood parts (3/4" outer front, 1/2" left side, 1/2" right side, 1/2" back/subfront—prefer 1/2" over 5/8" for drawer boxes—and 1/4" plywood bottom) plus hardware pull/knob, housed inside an enclosed carcase (left/right side panels, back panel, and face frame stiles/rails/dividers). When dovetailed drawers are requested, pass \`joinery: "dovetail_tails"\` on the drawer left/right sides and \`joinery: "dovetail_pins"\` on the drawer back (and front if through-dovetailed). When box-jointed (finger-jointed) drawers are requested, pass \`joinery: "box_tails"\` on the drawer left/right sides and \`joinery: "box_pins"\` on the drawer back (and front/subfront).
 4. Use "box" by default for rectangular boards. Never invent separate trim boards for chamfers or separate cylinders for holes—use \`shape: "chamfer"\` or \`holes: [...]\`.
 5. All parts must touch/connect to neighboring parts or the floor cleanly. Every horizontal rail, apron, stretcher, or center support must span between and connect to supporting aprons, legs, or side panels at both ends—never leave a center support hanging solely from the underside of a tabletop.
-6. Interior corner braces/gussets bridging two perpendicular aprons or rails (clearing a corner leg) MUST be 4-point trapezoids via \`polygon(...)\` whose two mitered ends sit flush against the inner faces of BOTH perpendicular aprons/rails (not a 3-point triangle floating away from the aprons).
+6. Interior corner braces bridging two perpendicular aprons or rails (clearing a corner leg) MUST be 4-point trapezoids via \`polygon(...)\` whose two mitered ends sit flush against the inner faces of BOTH perpendicular aprons/rails (not a 3-point triangle floating away from the aprons).
 
 OUTPUT FORMAT (Use these exact section markers — write raw, unescaped JavaScript inside ===SCRIPT===, NO markdown fences):
 ===BLUEPRINT===

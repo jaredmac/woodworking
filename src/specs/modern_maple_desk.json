@@ -1,0 +1,849 @@
+{
+  "name": "Modern Maple Work Desk",
+  "units": "in",
+  "material": [
+    {
+      "name": "chrome",
+      "kind": "hardware",
+      "color": [
+        220,
+        224,
+        230
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "tabletop_desk_top",
+      "name": "Desk Top",
+      "subassembly": "Tabletop",
+      "origin": [
+        0,
+        0,
+        29.25
+      ],
+      "size": [
+        34.5,
+        19,
+        0.75
+      ],
+      "shape": "box",
+      "holes": [
+        {
+          "shape": "rounded_rect",
+          "center": [
+            17.25,
+            18.375
+          ],
+          "size": [
+            3.5,
+            0.75
+          ],
+          "cornerRadius": 0.375
+        }
+      ]
+    },
+    {
+      "id": "gable_panels_left_solid_gable_panel",
+      "name": "Left Solid Gable Panel",
+      "subassembly": "Gable Panels",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.75,
+        19,
+        29.25
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "gable_panels_center_divider_gable_panel",
+      "name": "Center Divider Gable Panel",
+      "subassembly": "Gable Panels",
+      "origin": [
+        24,
+        0,
+        0
+      ],
+      "size": [
+        0.75,
+        19,
+        29.25
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "gable_panels_right_solid_gable_panel",
+      "name": "Right Solid Gable Panel",
+      "subassembly": "Gable Panels",
+      "origin": [
+        33.75,
+        0,
+        0
+      ],
+      "size": [
+        0.75,
+        19,
+        29.25
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "desk_kneehole_carcase_kneehole_back_apron",
+      "name": "Kneehole Back Apron",
+      "subassembly": "Desk Kneehole Carcase",
+      "origin": [
+        0.75,
+        18.25,
+        25.75
+      ],
+      "size": [
+        23.25,
+        0.75,
+        3.5
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "desk_kneehole_carcase_pencil_drawer_bottom_rail",
+      "name": "Pencil Drawer Bottom Rail",
+      "subassembly": "Desk Kneehole Carcase",
+      "origin": [
+        0.75,
+        0,
+        25.75
+      ],
+      "size": [
+        23.25,
+        0.75,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "desk_kneehole_carcase_pencil_drawer_left_runner",
+      "name": "Pencil Drawer Left Runner",
+      "subassembly": "Desk Kneehole Carcase",
+      "origin": [
+        0.75,
+        0.75,
+        26.5
+      ],
+      "size": [
+        0.75,
+        17.5,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "desk_kneehole_carcase_pencil_drawer_right_runner",
+      "name": "Pencil Drawer Right Runner",
+      "subassembly": "Desk Kneehole Carcase",
+      "origin": [
+        23.25,
+        0.75,
+        26.5
+      ],
+      "size": [
+        0.75,
+        17.5,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "desk_kneehole_carcase_back_left_corner_gusset",
+      "name": "Back Left Corner Gusset",
+      "subassembly": "Desk Kneehole Carcase",
+      "origin": [
+        0.75,
+        14.25,
+        28.25
+      ],
+      "size": [
+        4,
+        4,
+        0.75
+      ],
+      "shape": "profile",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "right_drawer_pedestal_carcase_pedestal_bottom_shelf",
+      "name": "Pedestal Bottom Shelf",
+      "subassembly": "Right Drawer Pedestal Carcase",
+      "origin": [
+        24.75,
+        0,
+        0
+      ],
+      "size": [
+        9,
+        18.25,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_drawer_pedestal_carcase_pedestal_back_panel",
+      "name": "Pedestal Back Panel",
+      "subassembly": "Right Drawer Pedestal Carcase",
+      "origin": [
+        24.75,
+        18.25,
+        0
+      ],
+      "size": [
+        9,
+        0.75,
+        29.25
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_drawer_pedestal_carcase_pedestal_bottom_rail",
+      "name": "Pedestal Bottom Rail",
+      "subassembly": "Right Drawer Pedestal Carcase",
+      "origin": [
+        24.75,
+        0,
+        0
+      ],
+      "size": [
+        9,
+        0.75,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_drawer_pedestal_carcase_pedestal_mid_rail_1",
+      "name": "Pedestal Mid Rail 1",
+      "subassembly": "Right Drawer Pedestal Carcase",
+      "origin": [
+        24.75,
+        0,
+        9.75
+      ],
+      "size": [
+        9,
+        0.75,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_drawer_pedestal_carcase_pedestal_mid_rail_2",
+      "name": "Pedestal Mid Rail 2",
+      "subassembly": "Right Drawer Pedestal Carcase",
+      "origin": [
+        24.75,
+        0,
+        19.5
+      ],
+      "size": [
+        9,
+        0.75,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_drawer_pedestal_carcase_left_drawer_runner_1",
+      "name": "Left Drawer Runner 1",
+      "subassembly": "Right Drawer Pedestal Carcase",
+      "origin": [
+        24.75,
+        0.75,
+        0.75
+      ],
+      "size": [
+        0.75,
+        17.5,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_drawer_pedestal_carcase_right_drawer_runner_1",
+      "name": "Right Drawer Runner 1",
+      "subassembly": "Right Drawer Pedestal Carcase",
+      "origin": [
+        33,
+        0.75,
+        0.75
+      ],
+      "size": [
+        0.75,
+        17.5,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_drawer_pedestal_carcase_left_drawer_runner_2",
+      "name": "Left Drawer Runner 2",
+      "subassembly": "Right Drawer Pedestal Carcase",
+      "origin": [
+        24.75,
+        0.75,
+        10.5
+      ],
+      "size": [
+        0.75,
+        17.5,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_drawer_pedestal_carcase_right_drawer_runner_2",
+      "name": "Right Drawer Runner 2",
+      "subassembly": "Right Drawer Pedestal Carcase",
+      "origin": [
+        33,
+        0.75,
+        10.5
+      ],
+      "size": [
+        0.75,
+        17.5,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_drawer_pedestal_carcase_left_drawer_runner_3",
+      "name": "Left Drawer Runner 3",
+      "subassembly": "Right Drawer Pedestal Carcase",
+      "origin": [
+        24.75,
+        0.75,
+        20.25
+      ],
+      "size": [
+        0.75,
+        17.5,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_drawer_pedestal_carcase_right_drawer_runner_3",
+      "name": "Right Drawer Runner 3",
+      "subassembly": "Right Drawer Pedestal Carcase",
+      "origin": [
+        33,
+        0.75,
+        20.25
+      ],
+      "size": [
+        0.75,
+        17.5,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "kneehole_pencil_drawer_attached_finished_drawer_face",
+      "name": "Attached Finished Drawer Face",
+      "subassembly": "Kneehole Pencil Drawer",
+      "origin": [
+        0.8125,
+        0,
+        26.5625
+      ],
+      "size": [
+        23.125,
+        0.75,
+        2.625
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "kneehole_pencil_drawer_drawer_pull",
+      "name": "Drawer Pull",
+      "subassembly": "Kneehole Pencil Drawer",
+      "origin": [
+        9.375,
+        -0.625,
+        27.6875
+      ],
+      "size": [
+        6,
+        0.625,
+        0.375
+      ],
+      "shape": "box",
+      "kind": "hardware",
+      "material": "chrome"
+    },
+    {
+      "id": "kneehole_pencil_drawer_dovetailed_box_sub_front",
+      "name": "Dovetailed Box Sub-Front",
+      "subassembly": "Kneehole Pencil Drawer",
+      "origin": [
+        1.6875,
+        0.75,
+        26.8125
+      ],
+      "size": [
+        21.375,
+        0.625,
+        2.125
+      ],
+      "shape": "box",
+      "joinery": "dovetail_pins"
+    },
+    {
+      "id": "kneehole_pencil_drawer_dovetailed_box_left_side",
+      "name": "Dovetailed Box Left Side",
+      "subassembly": "Kneehole Pencil Drawer",
+      "origin": [
+        1.1875,
+        0.75,
+        26.8125
+      ],
+      "size": [
+        0.5,
+        15.25,
+        2.125
+      ],
+      "shape": "box",
+      "joinery": "dovetail_tails"
+    },
+    {
+      "id": "kneehole_pencil_drawer_dovetailed_box_right_side",
+      "name": "Dovetailed Box Right Side",
+      "subassembly": "Kneehole Pencil Drawer",
+      "origin": [
+        23.0625,
+        0.75,
+        26.8125
+      ],
+      "size": [
+        0.5,
+        15.25,
+        2.125
+      ],
+      "shape": "box",
+      "joinery": "dovetail_tails"
+    },
+    {
+      "id": "kneehole_pencil_drawer_dovetailed_box_back",
+      "name": "Dovetailed Box Back",
+      "subassembly": "Kneehole Pencil Drawer",
+      "origin": [
+        1.6875,
+        15.5,
+        27.0625
+      ],
+      "size": [
+        21.375,
+        0.5,
+        1.875
+      ],
+      "shape": "box",
+      "joinery": "dovetail_pins"
+    },
+    {
+      "id": "kneehole_pencil_drawer_drawer_bottom_panel",
+      "name": "Drawer Bottom Panel",
+      "subassembly": "Kneehole Pencil Drawer",
+      "origin": [
+        1.6875,
+        1.375,
+        27.0625
+      ],
+      "size": [
+        21.375,
+        14.125,
+        0.25
+      ],
+      "shape": "box",
+      "kind": "sheet",
+      "material": "1/4 maple plywood"
+    },
+    {
+      "id": "bottom_pedestal_drawer_attached_finished_drawer_face",
+      "name": "Attached Finished Drawer Face",
+      "subassembly": "Bottom Pedestal Drawer",
+      "origin": [
+        24.8125,
+        0,
+        0.8125
+      ],
+      "size": [
+        8.875,
+        0.75,
+        8.875
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "bottom_pedestal_drawer_drawer_pull",
+      "name": "Drawer Pull",
+      "subassembly": "Bottom Pedestal Drawer",
+      "origin": [
+        27.25,
+        -0.625,
+        5.0625
+      ],
+      "size": [
+        4,
+        0.625,
+        0.375
+      ],
+      "shape": "box",
+      "kind": "hardware",
+      "material": "chrome"
+    },
+    {
+      "id": "bottom_pedestal_drawer_dovetailed_box_sub_front",
+      "name": "Dovetailed Box Sub-Front",
+      "subassembly": "Bottom Pedestal Drawer",
+      "origin": [
+        25.6875,
+        0.75,
+        1.0625
+      ],
+      "size": [
+        7.125,
+        0.625,
+        8.375
+      ],
+      "shape": "box",
+      "joinery": "dovetail_pins"
+    },
+    {
+      "id": "bottom_pedestal_drawer_dovetailed_box_left_side",
+      "name": "Dovetailed Box Left Side",
+      "subassembly": "Bottom Pedestal Drawer",
+      "origin": [
+        25.1875,
+        0.75,
+        1.0625
+      ],
+      "size": [
+        0.5,
+        15.75,
+        8.375
+      ],
+      "shape": "box",
+      "joinery": "dovetail_tails"
+    },
+    {
+      "id": "bottom_pedestal_drawer_dovetailed_box_right_side",
+      "name": "Dovetailed Box Right Side",
+      "subassembly": "Bottom Pedestal Drawer",
+      "origin": [
+        32.8125,
+        0.75,
+        1.0625
+      ],
+      "size": [
+        0.5,
+        15.75,
+        8.375
+      ],
+      "shape": "box",
+      "joinery": "dovetail_tails"
+    },
+    {
+      "id": "bottom_pedestal_drawer_dovetailed_box_back",
+      "name": "Dovetailed Box Back",
+      "subassembly": "Bottom Pedestal Drawer",
+      "origin": [
+        25.6875,
+        16,
+        1.3125
+      ],
+      "size": [
+        7.125,
+        0.5,
+        8.125
+      ],
+      "shape": "box",
+      "joinery": "dovetail_pins"
+    },
+    {
+      "id": "bottom_pedestal_drawer_drawer_bottom_panel",
+      "name": "Drawer Bottom Panel",
+      "subassembly": "Bottom Pedestal Drawer",
+      "origin": [
+        25.6875,
+        1.375,
+        1.3125
+      ],
+      "size": [
+        7.125,
+        14.625,
+        0.25
+      ],
+      "shape": "box",
+      "kind": "sheet",
+      "material": "1/4 maple plywood"
+    },
+    {
+      "id": "middle_pedestal_drawer_attached_finished_drawer_face",
+      "name": "Attached Finished Drawer Face",
+      "subassembly": "Middle Pedestal Drawer",
+      "origin": [
+        24.8125,
+        0,
+        10.5625
+      ],
+      "size": [
+        8.875,
+        0.75,
+        8.875
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "middle_pedestal_drawer_drawer_pull",
+      "name": "Drawer Pull",
+      "subassembly": "Middle Pedestal Drawer",
+      "origin": [
+        27.25,
+        -0.625,
+        14.8125
+      ],
+      "size": [
+        4,
+        0.625,
+        0.375
+      ],
+      "shape": "box",
+      "kind": "hardware",
+      "material": "chrome"
+    },
+    {
+      "id": "middle_pedestal_drawer_dovetailed_box_sub_front",
+      "name": "Dovetailed Box Sub-Front",
+      "subassembly": "Middle Pedestal Drawer",
+      "origin": [
+        25.6875,
+        0.75,
+        10.8125
+      ],
+      "size": [
+        7.125,
+        0.625,
+        8.375
+      ],
+      "shape": "box",
+      "joinery": "dovetail_pins"
+    },
+    {
+      "id": "middle_pedestal_drawer_dovetailed_box_left_side",
+      "name": "Dovetailed Box Left Side",
+      "subassembly": "Middle Pedestal Drawer",
+      "origin": [
+        25.1875,
+        0.75,
+        10.8125
+      ],
+      "size": [
+        0.5,
+        15.75,
+        8.375
+      ],
+      "shape": "box",
+      "joinery": "dovetail_tails"
+    },
+    {
+      "id": "middle_pedestal_drawer_dovetailed_box_right_side",
+      "name": "Dovetailed Box Right Side",
+      "subassembly": "Middle Pedestal Drawer",
+      "origin": [
+        32.8125,
+        0.75,
+        10.8125
+      ],
+      "size": [
+        0.5,
+        15.75,
+        8.375
+      ],
+      "shape": "box",
+      "joinery": "dovetail_tails"
+    },
+    {
+      "id": "middle_pedestal_drawer_dovetailed_box_back",
+      "name": "Dovetailed Box Back",
+      "subassembly": "Middle Pedestal Drawer",
+      "origin": [
+        25.6875,
+        16,
+        11.0625
+      ],
+      "size": [
+        7.125,
+        0.5,
+        8.125
+      ],
+      "shape": "box",
+      "joinery": "dovetail_pins"
+    },
+    {
+      "id": "middle_pedestal_drawer_drawer_bottom_panel",
+      "name": "Drawer Bottom Panel",
+      "subassembly": "Middle Pedestal Drawer",
+      "origin": [
+        25.6875,
+        1.375,
+        11.0625
+      ],
+      "size": [
+        7.125,
+        14.625,
+        0.25
+      ],
+      "shape": "box",
+      "kind": "sheet",
+      "material": "1/4 maple plywood"
+    },
+    {
+      "id": "top_pedestal_drawer_attached_finished_drawer_face",
+      "name": "Attached Finished Drawer Face",
+      "subassembly": "Top Pedestal Drawer",
+      "origin": [
+        24.8125,
+        0,
+        20.3125
+      ],
+      "size": [
+        8.875,
+        0.75,
+        8.875
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "top_pedestal_drawer_drawer_pull",
+      "name": "Drawer Pull",
+      "subassembly": "Top Pedestal Drawer",
+      "origin": [
+        27.25,
+        -0.625,
+        24.5625
+      ],
+      "size": [
+        4,
+        0.625,
+        0.375
+      ],
+      "shape": "box",
+      "kind": "hardware",
+      "material": "chrome"
+    },
+    {
+      "id": "top_pedestal_drawer_dovetailed_box_sub_front",
+      "name": "Dovetailed Box Sub-Front",
+      "subassembly": "Top Pedestal Drawer",
+      "origin": [
+        25.6875,
+        0.75,
+        20.5625
+      ],
+      "size": [
+        7.125,
+        0.625,
+        8.375
+      ],
+      "shape": "box",
+      "joinery": "dovetail_pins"
+    },
+    {
+      "id": "top_pedestal_drawer_dovetailed_box_left_side",
+      "name": "Dovetailed Box Left Side",
+      "subassembly": "Top Pedestal Drawer",
+      "origin": [
+        25.1875,
+        0.75,
+        20.5625
+      ],
+      "size": [
+        0.5,
+        15.75,
+        8.375
+      ],
+      "shape": "box",
+      "joinery": "dovetail_tails"
+    },
+    {
+      "id": "top_pedestal_drawer_dovetailed_box_right_side",
+      "name": "Dovetailed Box Right Side",
+      "subassembly": "Top Pedestal Drawer",
+      "origin": [
+        32.8125,
+        0.75,
+        20.5625
+      ],
+      "size": [
+        0.5,
+        15.75,
+        8.375
+      ],
+      "shape": "box",
+      "joinery": "dovetail_tails"
+    },
+    {
+      "id": "top_pedestal_drawer_dovetailed_box_back",
+      "name": "Dovetailed Box Back",
+      "subassembly": "Top Pedestal Drawer",
+      "origin": [
+        25.6875,
+        16,
+        20.8125
+      ],
+      "size": [
+        7.125,
+        0.5,
+        8.125
+      ],
+      "shape": "box",
+      "joinery": "dovetail_pins"
+    },
+    {
+      "id": "top_pedestal_drawer_drawer_bottom_panel",
+      "name": "Drawer Bottom Panel",
+      "subassembly": "Top Pedestal Drawer",
+      "origin": [
+        25.6875,
+        1.375,
+        20.8125
+      ],
+      "size": [
+        7.125,
+        14.625,
+        0.25
+      ],
+      "shape": "box",
+      "kind": "sheet",
+      "material": "1/4 maple plywood"
+    }
+  ]
+}

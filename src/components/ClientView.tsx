@@ -130,7 +130,7 @@ export const ClientView: React.FC<ClientViewProps> = ({
           <p className="leading-relaxed text-[11px]">
             • Click and drag to orbit 360°<br />
             • Scroll to zoom in/out<br />
-            • Right click & drag to pan<br />
+            • Right click and drag to pan<br />
             • Use slider below to explode joinery
           </p>
         </div>

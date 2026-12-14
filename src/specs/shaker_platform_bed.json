@@ -338,7 +338,7 @@
     },
     {
       "id": "side_rails_front_left_gusset",
-      "name": "Front Left Gusset",
+      "name": "Front Left Corner Brace",
       "subassembly": "Side Rails",
       "origin": [
         1.875,
@@ -372,7 +372,7 @@
     },
     {
       "id": "side_rails_front_right_gusset",
-      "name": "Front Right Gusset",
+      "name": "Front Right Corner Brace",
       "subassembly": "Side Rails",
       "origin": [
         56.125,
@@ -406,7 +406,7 @@
     },
     {
       "id": "side_rails_back_left_gusset",
-      "name": "Back Left Gusset",
+      "name": "Back Left Corner Brace",
       "subassembly": "Side Rails",
       "origin": [
         1.875,
@@ -440,7 +440,7 @@
     },
     {
       "id": "side_rails_back_right_gusset",
-      "name": "Back Right Gusset",
+      "name": "Back Right Corner Brace",
       "subassembly": "Side Rails",
       "origin": [
         56.125,

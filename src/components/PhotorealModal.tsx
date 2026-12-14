@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Download, RefreshCw, Sparkles, Key, RotateCcw } from 'lucide-react';
+import { useEscapeKey } from '../utils/useEscapeKey';
 
 interface PhotorealModalProps {
   isOpen: boolean;
@@ -30,6 +31,7 @@ export const PhotorealModal: React.FC<PhotorealModalProps> = ({
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const stageRef = useRef<HTMLDivElement | null>(null);
+  useEscapeKey(isOpen, onClose);
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchStartRef = useRef<{ dist: number; zoom: number } | null>(null);
   const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
@@ -122,10 +124,25 @@ export const PhotorealModal: React.FC<PhotorealModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-stone-900/50 backdrop-blur-sm touch-none">
-      <div className="bg-white border-0 sm:border sm:border-stone-200 w-full max-w-4xl h-[100dvh] sm:h-auto sm:max-h-[92dvh] rounded-none sm:rounded-xl shadow-2xl flex flex-col overflow-hidden text-stone-900">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-stone-900/50 backdrop-blur-sm touch-none"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative bg-white border-0 sm:border sm:border-stone-200 w-full max-w-4xl h-[100dvh] sm:h-auto sm:max-h-[92dvh] rounded-none sm:rounded-xl shadow-2xl flex flex-col overflow-hidden text-stone-900"
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close photorealistic render"
+          className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-10 p-2 text-stone-400 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition cursor-pointer"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-stone-200 flex items-center justify-between gap-3 bg-[#faf9f5] flex-shrink-0">
+        <div className="p-4 sm:p-5 pr-14 sm:pr-16 border-b border-stone-200 flex items-center justify-between gap-3 bg-[#faf9f5] flex-shrink-0">
           <div className="min-w-0">
             <h2 className="font-serif text-lg sm:text-xl font-normal text-stone-900 truncate">
               Photorealistic Room — {modelName}
@@ -153,14 +170,6 @@ export const PhotorealModal: React.FC<PhotorealModalProps> = ({
                 </button>
               </>
             )}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close photorealistic render"
-              className="p-2 text-stone-400 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
           </div>
         </div>
 

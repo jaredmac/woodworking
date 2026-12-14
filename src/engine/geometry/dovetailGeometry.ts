@@ -26,6 +26,20 @@ function computeTailBands(H: number, flare: number): [number, number][] {
   return bands;
 }
 
+/**
+ * Computes equal-width interlocking finger bands across height H for a 90° box (finger) joint.
+ * Uses an odd segment count so outer top/bottom edges belong to the complementary pin board.
+ */
+function computeBoxFingerBands(H: number): [number, number][] {
+  const nSegments = H < 3.5 ? 5 : H < 7 ? 7 : 9;
+  const fingerH = H / nSegments;
+  const bands: [number, number][] = [];
+  for (let i = 1; i < nSegments; i += 2) {
+    bands.push([i * fingerH, (i + 1) * fingerH]);
+  }
+  return bands;
+}
+
 function extrudeZY(shape: THREE.Shape, thicknessX: number): THREE.BufferGeometry {
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: thicknessX,
@@ -37,41 +51,51 @@ function extrudeZY(shape: THREE.Shape, thicknessX: number): THREE.BufferGeometry
 }
 
 /**
- * Builds centered 3D geometry for a board with 1:6 through-dovetail tails on its front/back ends
- * or complementary dovetail pins on its left/right ends.
+ * Builds centered 3D geometry for a board with 1:6 through-dovetail tails/pins or 90° box-joint fingers.
  */
 export function createDovetailBoardGeometry(
   dimWidth: number,
   dimHeight: number,
   dimDepth: number,
-  joinery: 'dovetail_tails' | 'dovetail_pins',
-  mateThickness = 0.5
+  joinery: 'dovetail_tails' | 'dovetail_pins' | 'box_tails' | 'box_pins',
+  mateThickness = 0.5,
+  pinEnd: 'front' | 'back' = 'back',
+  frontDepthOverride?: number,
+  backDepthOverride?: number
 ): THREE.BufferGeometry {
-  if (joinery === 'dovetail_tails') {
-    const mate = Math.min(dimDepth * 0.28, Math.max(0.25, mateThickness));
-    const flare = mate / 6;
+  const isBoxJoint = joinery === 'box_tails' || joinery === 'box_pins';
+  const isTails = joinery === 'dovetail_tails' || joinery === 'box_tails';
+
+  if (isTails) {
+    const frontMate = Math.min(dimDepth * 0.28, Math.max(0.25, frontDepthOverride ?? mateThickness));
+    const backMate = Math.min(dimDepth * 0.28, Math.max(0.25, backDepthOverride ?? mateThickness));
+    const frontFlare = isBoxJoint ? 0 : frontMate / 6;
+    const backFlare = isBoxJoint ? 0 : backMate / 6;
     const halfD = dimDepth / 2;
-    const innerZ = halfD - mate;
-    const bands = computeTailBands(dimHeight, flare);
+    const frontInnerZ = halfD - frontMate;
+    const backInnerZ = halfD - backMate;
+    const bands = isBoxJoint
+      ? computeBoxFingerBands(dimHeight)
+      : computeTailBands(dimHeight, Math.max(frontFlare, backFlare));
 
     const shape = new THREE.Shape();
-    shape.moveTo(-innerZ, 0);
+    shape.moveTo(-backInnerZ, 0);
     for (const [yBot, yTop] of bands) {
-      shape.lineTo(-innerZ, yBot + flare);
-      shape.lineTo(-halfD, yBot - flare);
-      shape.lineTo(-halfD, yTop + flare);
-      shape.lineTo(-innerZ, yTop - flare);
+      shape.lineTo(-backInnerZ, yBot + backFlare);
+      shape.lineTo(-halfD, yBot - backFlare);
+      shape.lineTo(-halfD, yTop + backFlare);
+      shape.lineTo(-backInnerZ, yTop - backFlare);
     }
-    shape.lineTo(-innerZ, dimHeight);
-    shape.lineTo(innerZ, dimHeight);
+    shape.lineTo(-backInnerZ, dimHeight);
+    shape.lineTo(frontInnerZ, dimHeight);
     for (let i = bands.length - 1; i >= 0; i--) {
       const [yBot, yTop] = bands[i];
-      shape.lineTo(innerZ, yTop - flare);
-      shape.lineTo(halfD, yTop + flare);
-      shape.lineTo(halfD, yBot - flare);
-      shape.lineTo(innerZ, yBot + flare);
+      shape.lineTo(frontInnerZ, yTop - frontFlare);
+      shape.lineTo(halfD, yTop + frontFlare);
+      shape.lineTo(halfD, yBot - frontFlare);
+      shape.lineTo(frontInnerZ, yBot + frontFlare);
     }
-    shape.lineTo(innerZ, 0);
+    shape.lineTo(frontInnerZ, 0);
     shape.closePath();
 
     const geo = extrudeZY(shape, dimWidth);
@@ -80,11 +104,11 @@ export function createDovetailBoardGeometry(
     return geo;
   }
 
-  // dovetail_pins: front or back board (width = dimWidth along X, height = dimHeight along Y, thickness = dimDepth along Z)
+  // dovetail_pins / box_pins: front or back board (width = dimWidth along X, height = dimHeight along Y, thickness = dimDepth along Z)
   const mate = Math.min(dimWidth * 0.25, Math.max(0.25, mateThickness));
-  const flare = dimDepth / 6;
+  const flare = isBoxJoint ? 0 : dimDepth / 6;
   const halfD = dimDepth / 2;
-  const bands = computeTailBands(dimHeight, flare);
+  const bands = isBoxJoint ? computeBoxFingerBands(dimHeight) : computeTailBands(dimHeight, flare);
 
   const pinIntervals: [number, number, number, number][] = [];
   pinIntervals.push([0, 0, bands[0][0] - flare, bands[0][0] + flare]);
@@ -106,12 +130,16 @@ export function createDovetailBoardGeometry(
   centerGeo.dispose();
 
   const addCornerPins = (xPos: number) => {
+    // shapeX = -z. For 'back', outer face is +halfD (shapeX = -halfD) and inner shoulder is -halfD (shapeX = +halfD).
+    // For 'front', outer face is -halfD (shapeX = +halfD) and inner shoulder is +halfD (shapeX = -halfD).
+    const sxShoulder = pinEnd === 'front' ? -halfD : halfD;
+    const sxTip = pinEnd === 'front' ? halfD : -halfD;
     for (const [yBS, yBT, yTT, yTS] of pinIntervals) {
       const s = new THREE.Shape();
-      s.moveTo(-(-halfD), yBS);
-      s.lineTo(-(halfD), yBT);
-      s.lineTo(-(halfD), yTT);
-      s.lineTo(-(-halfD), yTS);
+      s.moveTo(sxShoulder, yBS);
+      s.lineTo(sxTip, yBT);
+      s.lineTo(sxTip, yTT);
+      s.lineTo(sxShoulder, yTS);
       s.closePath();
       const g = extrudeZY(s, mate);
       g.translate(xPos, -dimHeight / 2, 0);

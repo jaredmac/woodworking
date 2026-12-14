@@ -103,6 +103,62 @@ function saveExamplePlugin(): Plugin {
         }
       });
 
+      server.middlewares.use('/__dev/rename-example', async (req, res, next) => {
+        if (req.method !== 'POST') {
+          next();
+          return;
+        }
+        try {
+          const { specId, title } = await readJsonBody(req);
+          if (typeof specId !== 'string' || !/^[a-z0-9_]+$/.test(specId)) {
+            res.statusCode = 400;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: `Invalid example id: ${specId}` }));
+            return;
+          }
+          const cleanTitle = typeof title === 'string' ? title.trim() : '';
+          if (!cleanTitle) {
+            res.statusCode = 400;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: 'Title cannot be empty.' }));
+            return;
+          }
+          const specsDir = path.resolve(process.cwd(), 'src', 'specs');
+          const examplesPath = path.join(specsDir, 'examples.json');
+          if (!fs.existsSync(examplesPath)) {
+            res.statusCode = 404;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: 'examples.json not found' }));
+            return;
+          }
+          const manifest = JSON.parse(fs.readFileSync(examplesPath, 'utf-8'));
+          const entry = Array.isArray(manifest) ? manifest.find((e: any) => e.specId === specId) : null;
+          if (!entry) {
+            res.statusCode = 404;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: `Example not found: ${specId}` }));
+            return;
+          }
+          entry.title = cleanTitle;
+          fs.writeFileSync(examplesPath, JSON.stringify(manifest, null, 2) + '\n', 'utf-8');
+
+          const specPath = path.join(specsDir, `${specId}.json`);
+          if (fs.existsSync(specPath)) {
+            const specJson = JSON.parse(fs.readFileSync(specPath, 'utf-8'));
+            specJson.name = cleanTitle;
+            fs.writeFileSync(specPath, JSON.stringify(specJson, null, 2) + '\n', 'utf-8');
+          }
+
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ ok: true, specId, title: cleanTitle }));
+        } catch (err: any) {
+          res.statusCode = 500;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ error: err?.message || 'Failed to rename example' }));
+        }
+      });
+
       server.middlewares.use('/__dev/promote-example', async (req, res, next) => {
         if (req.method !== 'POST') {
           next();

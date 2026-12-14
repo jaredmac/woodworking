@@ -379,42 +379,60 @@ export function preprocessPartsForSmartJoinery(rawParts: PartDef[]): InternalPar
     }
   }
 
-  // 4. Auto-align mating dovetail_tails (sides) and dovetail_pins (back/front) so butt-jointed backs extend into the corners
-  const tailBoards = solidParts.filter(p => p.joinery === 'dovetail_tails');
-  const pinBoards = solidParts.filter(p => p.joinery === 'dovetail_pins');
-  for (const pin of pinBoards) {
-    const [px0, py0, pz0] = pin.origin;
-    const [psx, psy, psz] = pin.size;
-    const px1 = px0 + psx;
-    const py1 = py0 + psy;
-    const pz1 = pz0 + psz;
+  // 4. Auto-align mating corner joinery (dovetail_tails/pins and box_tails/pins) so butt-jointed backs extend into corners
+  const alignCornerJoinery = (
+    tailKind: 'dovetail_tails' | 'box_tails',
+    pinKind: 'dovetail_pins' | 'box_pins'
+  ) => {
+    const tailBoards = solidParts.filter(p => p.joinery === tailKind);
+    const pinBoards = solidParts.filter(p => p.joinery === pinKind);
+    for (const pin of pinBoards) {
+      const [px0, py0, pz0] = pin.origin;
+      const [psx, psy, psz] = pin.size;
+      const px1 = px0 + psx;
+      const py1 = py0 + psy;
+      const pz1 = pz0 + psz;
 
-    const matchingTails = tailBoards.filter(t => {
-      const [, ty0, tz0] = t.origin;
-      const [, tsy, tsz] = t.size;
-      const overlapY = Math.min(py1, ty0 + tsy) - Math.max(py0, ty0);
-      const overlapZ = Math.min(pz1, tz0 + tsz) - Math.max(pz0, tz0);
-      return overlapY > 0.1 && overlapZ > 0.5;
-    });
+      const matchingTails = tailBoards.filter(t => {
+        const [, ty0, tz0] = t.origin;
+        const [, tsy, tsz] = t.size;
+        const overlapY = Math.min(py1, ty0 + tsy) - Math.max(py0, ty0);
+        const overlapZ = Math.min(pz1, tz0 + tsz) - Math.max(pz0, tz0);
+        return overlapY > -0.1 && overlapZ > 0.5;
+      });
 
-    const leftTail = matchingTails.find(t => Math.abs((t.origin[0] + t.size[0]) - px0) <= 0.15 || (t.origin[0] <= px0 + 0.15 && t.origin[0] + t.size[0] >= px0));
-    const rightTail = matchingTails.find(t => Math.abs(t.origin[0] - px1) <= 0.15 || (t.origin[0] <= px1 && t.origin[0] + t.size[0] >= px1 - 0.15));
+      const leftTail = matchingTails.find(t => Math.abs((t.origin[0] + t.size[0]) - px0) <= 0.15 || (t.origin[0] <= px0 + 0.15 && t.origin[0] + t.size[0] >= px0));
+      const rightTail = matchingTails.find(t => Math.abs(t.origin[0] - px1) <= 0.15 || (t.origin[0] <= px1 && t.origin[0] + t.size[0] >= px1 - 0.15));
 
-    if (leftTail && leftTail.origin[0] < px0 - 0.05) {
-      const ext = px0 - leftTail.origin[0];
-      pin.origin[0] = leftTail.origin[0];
-      pin.size[0] += ext;
+      if (leftTail && leftTail.origin[0] < px0 - 0.05) {
+        const ext = px0 - leftTail.origin[0];
+        pin.origin[0] = leftTail.origin[0];
+        pin.size[0] += ext;
+      }
+      if (rightTail && rightTail.origin[0] + rightTail.size[0] > pin.origin[0] + pin.size[0] + 0.05) {
+        pin.size[0] = rightTail.origin[0] + rightTail.size[0] - pin.origin[0];
+      }
+      if (leftTail && pin.joineryDepth === undefined) {
+        pin.joineryDepth = leftTail.size[0];
+      }
+
+      const pinCenterY = py0 + psy / 2;
+      const refTail = leftTail || rightTail || matchingTails[0];
+      if (refTail) {
+        const tailCenterY = refTail.origin[1] + refTail.size[1] / 2;
+        const isFront = pinCenterY < tailCenterY;
+        pin._dovetailPinEnd = isFront ? 'front' : 'back';
+        matchingTails.forEach(t => {
+          if (isFront) t._dovetailFrontDepth = psy;
+          else t._dovetailBackDepth = psy;
+          if (t.joineryDepth === undefined) t.joineryDepth = psy;
+        });
+      }
     }
-    if (rightTail && rightTail.origin[0] + rightTail.size[0] > pin.origin[0] + pin.size[0] + 0.05) {
-      pin.size[0] = rightTail.origin[0] + rightTail.size[0] - pin.origin[0];
-    }
-    if (leftTail && pin.joineryDepth === undefined) {
-      pin.joineryDepth = leftTail.size[0];
-    }
-    matchingTails.forEach(t => {
-      if (t.joineryDepth === undefined) t.joineryDepth = psy;
-    });
-  }
+  };
+
+  alignCornerJoinery('dovetail_tails', 'dovetail_pins');
+  alignCornerJoinery('box_tails', 'box_pins');
 
   return solidParts;
 }

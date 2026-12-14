@@ -8,6 +8,7 @@ import { WoodSpecies } from '../types/furniture';
 import { getWoodSpecies } from '../types/woodSpecies';
 import { createWoodTexture } from '../engine/materials';
 import { computePartArticulations, ArticulationTransform } from '../utils/articulation';
+import { computeExplodeOffsets } from '../utils/explode';
 
 interface FurnitureMeshProps {
   parts: PartMeshDef[];
@@ -26,6 +27,7 @@ interface FurnitureMeshProps {
 /** Renders a generated furniture spec's 3D meshes, edge outlines, and selection highlights. */
 export const FurnitureMesh: React.FC<FurnitureMeshProps> = ({
   parts,
+  explodeFactor = 0,
   wireframe,
   openGroupKeys = [],
   onToggleArticulatedGroups,
@@ -37,13 +39,31 @@ export const FurnitureMesh: React.FC<FurnitureMeshProps> = ({
   rotation = 0,
 }) => {
   const articulations = useMemo(() => computePartArticulations(parts), [parts]);
+  const explodeOffsets = useMemo(() => computeExplodeOffsets(parts), [parts]);
   const openSet = useMemo(() => new Set(openGroupKeys), [openGroupKeys]);
   const progressByGroupRef = useRef<Map<string, number>>(new Map());
   const articulatedRefs = useRef<Map<string, { group: THREE.Group; spec: ArticulationTransform }>>(new Map());
+  const explodeProgressRef = useRef(explodeFactor);
+  const explodeRefs = useRef<Map<string, { group: THREE.Group; offset: [number, number, number] }>>(new Map());
   const renderedHtmlGroups = new Set<string>();
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
+
+    const prevExplode = explodeProgressRef.current;
+    if (prevExplode !== explodeFactor) {
+      let nextExplode = THREE.MathUtils.damp(prevExplode, explodeFactor, 8, dt);
+      if (Math.abs(nextExplode - explodeFactor) < 0.0008) nextExplode = explodeFactor;
+      explodeProgressRef.current = nextExplode;
+      explodeRefs.current.forEach(({ group, offset }) => {
+        group.position.set(
+          offset[0] * nextExplode,
+          offset[1] * nextExplode,
+          offset[2] * nextExplode
+        );
+      });
+    }
+
     let anyChanged = false;
     articulatedRefs.current.forEach(({ spec }) => {
       const target = openSet.has(spec.groupKey) ? 1 : 0;
@@ -241,7 +261,22 @@ export const FurnitureMesh: React.FC<FurnitureMeshProps> = ({
           }
         }
 
-        return <React.Fragment key={part.id}>{node}</React.Fragment>;
+        const offset = explodeOffsets.get(part.id) || [0, 0, 0];
+        const bindExplodeRef = (el: THREE.Group | null) => {
+          if (el) {
+            explodeRefs.current.set(part.id, { group: el, offset });
+            const ep = explodeProgressRef.current;
+            el.position.set(offset[0] * ep, offset[1] * ep, offset[2] * ep);
+          } else {
+            explodeRefs.current.delete(part.id);
+          }
+        };
+
+        return (
+          <group key={part.id} ref={bindExplodeRef}>
+            {node}
+          </group>
+        );
       })}
     </group>
   );

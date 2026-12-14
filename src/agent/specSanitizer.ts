@@ -108,7 +108,12 @@ export function validateAndSanitizeSpec(spec: any, baseSpec?: FurnitureSpec): vo
     }
 
     const rawJoinery = p.joinery || basePart?.joinery;
-    if (rawJoinery === 'dovetail_tails' || rawJoinery === 'dovetail_pins') {
+    if (
+      rawJoinery === 'dovetail_tails' ||
+      rawJoinery === 'dovetail_pins' ||
+      rawJoinery === 'box_tails' ||
+      rawJoinery === 'box_pins'
+    ) {
       part.joinery = rawJoinery;
     }
     const rawJoineryDepth = p.joineryDepth ?? basePart?.joineryDepth;

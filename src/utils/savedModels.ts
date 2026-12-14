@@ -8,6 +8,7 @@ export interface SavedModelEntry {
   species: WoodSpecies;
   craftsmanNote: string;
   thumbnailDataUrl?: string;
+  sourceExampleId?: string;
   updatedAt: string;
 }
 
@@ -51,6 +52,7 @@ export function saveModelToLibrary(input: {
   species: WoodSpecies;
   craftsmanNote: string;
   thumbnailDataUrl?: string;
+  sourceExampleId?: string;
 }): SavedModelEntry {
   const storage = getStorage();
   const existing = listSavedModels();
@@ -76,6 +78,7 @@ export function saveModelToLibrary(input: {
     species: input.species,
     craftsmanNote: input.craftsmanNote,
     thumbnailDataUrl: input.thumbnailDataUrl || prev?.thumbnailDataUrl,
+    sourceExampleId: input.sourceExampleId ?? prev?.sourceExampleId,
     updatedAt: now
   };
 
@@ -102,4 +105,25 @@ export function deleteSavedModel(id: string): SavedModelEntry[] {
     storage.setItem(SAVED_MODELS_KEY, JSON.stringify(next));
   }
   return next;
+}
+
+/**
+ * Renames a saved model in localStorage by id.
+ */
+export function renameSavedModel(id: string, nextName: string): SavedModelEntry[] {
+  const trimmed = nextName.trim();
+  const existing = listSavedModels();
+  if (!trimmed) return existing;
+  const target = existing.find(e => e.id === id);
+  if (!target) return existing;
+  saveModelToLibrary({
+    id: target.id,
+    name: trimmed,
+    spec: target.spec,
+    species: target.species,
+    craftsmanNote: target.craftsmanNote,
+    thumbnailDataUrl: target.thumbnailDataUrl,
+    sourceExampleId: target.sourceExampleId,
+  });
+  return listSavedModels();
 }

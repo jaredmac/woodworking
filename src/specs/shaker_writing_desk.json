@@ -625,8 +625,8 @@
     },
     {
       "id": "corner_gussets_front_left_gusset",
-      "name": "Front Left Gusset",
-      "subassembly": "Corner Gussets",
+      "name": "Front Left Corner Brace",
+      "subassembly": "Corner Braces",
       "origin": [
         2.375,
         2.375,
@@ -659,8 +659,8 @@
     },
     {
       "id": "corner_gussets_front_right_gusset",
-      "name": "Front Right Gusset",
-      "subassembly": "Corner Gussets",
+      "name": "Front Right Corner Brace",
+      "subassembly": "Corner Braces",
       "origin": [
         41.25,
         2.375,
@@ -693,8 +693,8 @@
     },
     {
       "id": "corner_gussets_back_left_gusset",
-      "name": "Back Left Gusset",
-      "subassembly": "Corner Gussets",
+      "name": "Back Left Corner Brace",
+      "subassembly": "Corner Braces",
       "origin": [
         2.375,
         19.25,
@@ -727,8 +727,8 @@
     },
     {
       "id": "corner_gussets_back_right_gusset",
-      "name": "Back Right Gusset",
-      "subassembly": "Corner Gussets",
+      "name": "Back Right Corner Brace",
+      "subassembly": "Corner Braces",
       "origin": [
         41.25,
         19.25,

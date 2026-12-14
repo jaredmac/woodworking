@@ -70,12 +70,98 @@ function cleanPartName(id: string, role?: string): string {
     .replace(/\b\w/g, c => c.toUpperCase());
 }
 
+const QUALIFIER_ORDER = [
+  'Subfront', 'Front', 'Back', 'Rear', 'Left', 'Right',
+  'Upper', 'Lower', 'Inner', 'Outer', 'Middle', 'Center'
+];
+
+function extractPositionQualifier(name: string): string | null {
+  const abbrMap: Record<string, string> = {
+    FL: 'Front Left',
+    FR: 'Front Right',
+    BL: 'Back Left',
+    BR: 'Back Right',
+    RL: 'Rear Left',
+    RR: 'Rear Right',
+  };
+  const tokens: string[] = [];
+  const regex = /\b(FL|FR|BL|BR|RL|RR|Sub-?Front|Front|Back|Rear|Left|Right|Upper|Lower|Inner|Outer|Middle|Center)\b/gi;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(name)) !== null) {
+    const raw = match[1];
+    const upper = raw.toUpperCase();
+    if (abbrMap[upper]) {
+      tokens.push(abbrMap[upper]);
+    } else if (/^sub-?front$/i.test(raw)) {
+      tokens.push('Subfront');
+    } else {
+      tokens.push(raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase());
+    }
+  }
+  return tokens.length > 0 ? tokens.join(' ') : null;
+}
+
+function formatConsolidatedName(
+  canonicalBase: string,
+  speciesSuffix: string,
+  rawBaseNames: Set<string>
+): string {
+  const qualifiers = Array.from(
+    new Set(
+      Array.from(rawBaseNames)
+        .map(extractPositionQualifier)
+        .filter((q): q is string => Boolean(q))
+    )
+  ).sort((a, b) => {
+    const ia = QUALIFIER_ORDER.indexOf(a.split(' ')[0]);
+    const ib = QUALIFIER_ORDER.indexOf(b.split(' ')[0]);
+    if (ia !== -1 && ib !== -1 && ia !== ib) return ia - ib;
+    return a.localeCompare(b);
+  });
+
+  if (qualifiers.length === 1) {
+    // All consolidated parts shared the same positional word (e.g. "Drawer 1 Front".."Drawer 3 Front");
+    // strip only part numbers so we preserve "Drawer Front" / "Drawer Box Back".
+    const firstRaw = Array.from(rawBaseNames)[0];
+    const withoutNumbers = firstRaw.replace(/(?:^|\s)#?\d+\b/g, ' ').replace(/\s+/g, ' ').trim();
+    return `${withoutNumbers || canonicalBase}${speciesSuffix}`;
+  }
+
+  if (qualifiers.length >= 2 && qualifiers.length <= 3) {
+    return `${canonicalBase} (${qualifiers.join(', ')})${speciesSuffix}`;
+  }
+  return `${canonicalBase}${speciesSuffix}`;
+}
+
+/**
+ * Strips positional/numbering qualifiers (Left/Right, FL/FR/BL/BR, Subfront/Front/Back/Rear,
+ * and part numbers like 1, 2, #3) so identical mirror/repeated parts consolidate cleanly in the cut list.
+ */
+function canonicalizeCutlistName(name: string): string {
+  const cleaned = name
+    .replace(/\b(FL|FR|BL|BR|RL|RR)\b/gi, '')
+    .replace(/\b(Left|Right|Inner|Outer|Upper|Lower|Middle|Center)\b/gi, '')
+    .replace(/\b(Sub-?Front|Front|Back|Rear)\b/gi, '')
+    .replace(/(?:^|\s)#?\d+\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned || name.trim();
+}
+
 /** Computes a grouped hardwood and plywood {@link CutListReport} from a furniture spec. */
 export function generateCutList(
   spec: FurnitureSpec,
   species: WoodSpecies = 'white_oak'
 ): CutListReport {
-  const partMap = new Map<string, CutPart>();
+  const partMap = new Map<
+    string,
+    CutPart & {
+      _rawNames: Set<string>;
+      _rawBaseNames: Set<string>;
+      _canonicalBase: string;
+      _speciesSuffix: string;
+    }
+  >();
   const defaultSpeciesName = getSpeciesDisplayName(species);
 
   spec.parts.forEach(part => {
@@ -106,9 +192,29 @@ export function generateCutList(
     const bfSingle = (thickness * width * length) / 144;
     const areaSingleSqFt = (width * length) / 144;
 
-    const cleanName = part.name ? part.name.trim() : cleanPartName(part.id, part.role);
+    const rawBaseName = part.name ? part.name.trim() : cleanPartName(part.id, part.role);
+    const normalizedName = (part.shape === 'gable'
+      ? rawBaseName
+      : rawBaseName
+          .replace(/\bSolid\s+Gable\s+Panels?\b/gi, 'Side Panel')
+          .replace(/\bGable\s+End\s+Panels?\b/gi, 'Side Panel')
+          .replace(/\bGable\s+(?=Panels?\b)/gi, '')
+          .replace(/\bGable\b/gi, 'Side')
+    )
+      .replace(/\bCorner\s+Gussets?\b/gi, 'Corner Brace')
+      .replace(/\bGussets?\b/gi, 'Corner Brace')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const baseName = normalizedName;
+    const hasCustomSpecies = Boolean(part.species && part.species !== species);
+    const speciesSuffix = hasCustomSpecies ? ` (${getWoodSpecies(part.species!).getShortName()})` : '';
+    const cleanName = `${baseName}${speciesSuffix}`;
+    const canonicalBase = canonicalizeCutlistName(baseName);
+    const canonicalName = `${canonicalBase}${speciesSuffix}`;
 
-    let materialName = part.material;
+    const isGenericMaterial = !part.material ||
+      /^\s*(\d+(?:\.\d+)?(?:\/\d+)?["']?\s*)?(solid\s+)?(hardwood|softwood|wood|lumber|plywood|sheet(\s*goods)?)\s*$/i.test(part.material);
+    let materialName = isGenericMaterial ? '' : part.material!;
     if (!materialName) {
       const partSpecies = part.species || species;
       const speciesDef = getWoodSpecies(partSpecies);
@@ -124,13 +230,22 @@ export function generateCutList(
       }
     }
 
-    const key = `${cleanName}_${thickness}_${width}_${length}_${materialName}_${isPlywood ? 'ply' : 'hard'}`;
+    const key = `${canonicalName}_${thickness}_${width}_${length}_${materialName}_${isPlywood ? 'ply' : 'hard'}`;
 
     if (partMap.has(key)) {
       const existing = partMap.get(key)!;
       existing.quantity += 1;
       existing.boardFeet = parseFloat((existing.boardFeet + bfSingle).toFixed(2));
       existing.areaSqFt = parseFloat((existing.areaSqFt + areaSingleSqFt).toFixed(2));
+      existing._rawNames.add(cleanName);
+      existing._rawBaseNames.add(baseName);
+      if (existing._rawNames.size > 1) {
+        existing.name = formatConsolidatedName(
+          existing._canonicalBase,
+          existing._speciesSuffix,
+          existing._rawBaseNames
+        );
+      }
     } else {
       partMap.set(key, {
         id: part.id,
@@ -144,12 +259,18 @@ export function generateCutList(
         material: materialName,
         boardFeet: parseFloat(bfSingle.toFixed(2)),
         isPlywood,
-        areaSqFt: parseFloat(areaSingleSqFt.toFixed(2))
+        areaSqFt: parseFloat(areaSingleSqFt.toFixed(2)),
+        _rawNames: new Set([cleanName]),
+        _rawBaseNames: new Set([baseName]),
+        _canonicalBase: canonicalBase,
+        _speciesSuffix: speciesSuffix,
       });
     }
   });
 
-  const allParts = Array.from(partMap.values());
+  const allParts: CutPart[] = Array.from(partMap.values()).map(
+    ({ _rawNames, _rawBaseNames, _canonicalBase, _speciesSuffix, ...item }) => item
+  );
   const hardwoodParts = allParts.filter(p => !p.isPlywood);
   const plywoodParts = allParts.filter(p => p.isPlywood);
 
@@ -161,19 +282,10 @@ export function generateCutList(
   const totalBoardFeet = parseFloat(hardwoodParts.reduce((acc, p) => acc + p.boardFeet, 0).toFixed(2));
   const estimatedBoardFeetWithWaste = parseFloat((totalBoardFeet * 1.20).toFixed(2)); // +20% rough lumber waste
 
-  // Group Solid Hardwood Lumber
+  // Group Solid Hardwood Lumber by final thickness and material
   const hardwoodGroupMap = new Map<string, HardwoodLumberGroup>();
   hardwoodParts.forEach(p => {
-    let nominal = '4/4 (1" Rough / 3/4" Net)';
-    if (p.thickness > 1.85) {
-      nominal = '10/4 - 12/4 (Thick Turning Stock)';
-    } else if (p.thickness > 1.35) {
-      nominal = '8/4 (2" Rough / 1-3/4" Net)';
-    } else if (p.thickness > 1.1) {
-      nominal = '6/4 (1-1/2" Rough / 1-1/4" Net)';
-    } else if (p.thickness > 0.8) {
-      nominal = '5/4 (1-1/4" Rough / 1" Net)';
-    }
+    const nominal = `${formatDim(p.thickness)}"`;
 
     const key = `${nominal}_${p.material}`;
     if (!hardwoodGroupMap.has(key)) {
@@ -315,14 +427,76 @@ export function exportCutListToCSV(report: CutListReport, modelName: string): st
   rows.push([]);
   rows.push(['"SUMMARY"']);
   rows.push(['"Total Parts"', '', '', report.totalPartsCount]);
-  rows.push(['"Solid Hardwood Parts (<=10" Width)"', '', '', report.hardwoodPartsCount]);
+  rows.push(['"Solid Hardwood Parts"', '', '', report.hardwoodPartsCount]);
   rows.push(['"Hardwood Net Board Feet"', '', '', '', '', '', '', '', report.totalBoardFeet]);
   rows.push(['"Hardwood Rough Purchase (+20% Waste)"', '', '', '', '', '', '', '', report.estimatedBoardFeetWithWaste]);
-  rows.push(['"Plywood Parts (>10" Width)"', '', '', report.plywoodPartsCount]);
+  rows.push(['"Plywood Sheet Parts"', '', '', report.plywoodPartsCount]);
   rows.push(['"Plywood Net Area (sq ft)"', '', '', '', '', '', '', '', '', report.totalPlywoodAreaSqFt]);
   rows.push(['"Standard 4x8 Plywood Sheets Needed"', '', '', '', '', '', '', '', '', `${report.totalPlywoodSheets} sheets`]);
 
   return [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+}
+
+const CATEGORY_ORDER = ['Top', 'Base and Frame', 'Pedestal', 'Doors', 'Drawers', 'Shelves', 'General'];
+
+/**
+ * Classifies a cut part into a logical furniture category for grouped display.
+ */
+export function getCutlistCategory(part: Pick<CutPart, 'name' | 'subassembly' | 'role'>): string {
+  const sub = (part.subassembly || '').toLowerCase();
+  const role = (part.role || '').toLowerCase();
+  const name = (part.name || '').toLowerCase();
+  const text = `${sub} ${role} ${name}`;
+
+  if (role.startsWith('drawer') || /\bdrawer\b/.test(name)) return 'Drawers';
+  if (/\bpedestal\b/.test(name)) return 'Pedestal';
+  if (/\bdrawer\b/.test(text)) return 'Drawers';
+  if (/\bpedestal\b/.test(text)) return 'Pedestal';
+  if (role === 'door' || /\bdoor\b/.test(text)) return 'Doors';
+  if (role === 'top' || role === 'top_panel' || role === 'top_frame' || /\b(tabletop|desktop|top panel|top)\b/.test(text)) return 'Top';
+  if (role === 'shelf' || role === 'shelf_front' || /\bshel(f|ves)\b/.test(text)) return 'Shelves';
+  if (
+    ['leg', 'foot', 'post', 'apron', 'stretcher', 'rail', 'stile', 'faceframe', 'divider', 'side', 'side_panel', 'end_panel', 'back', 'back_panel', 'bottom', 'toekick', 'cleat', 'support', 'brace', 'gusset'].includes(role) ||
+    /\b(leg|apron|stretcher|base|trestle|frame|rail|stile|divider|side|end panel|gable|back|bottom|cleat|support|brace|gusset|toekick)\b/.test(text)
+  ) {
+    return 'Base and Frame';
+  }
+
+  const rawSub = (part.subassembly || '').trim();
+  if (rawSub && !['general', 'main', 'default'].includes(rawSub.toLowerCase())) {
+    return rawSub
+      .replace(/[_-]+/g, ' ')
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+
+  return 'General';
+}
+
+/**
+ * Groups cut parts by logical category when a section spans multiple categories.
+ * If all parts belong to a single category, returns a single group with an empty category label.
+ */
+export function groupCutPartsByCategory(parts: CutPart[]): { category: string; parts: CutPart[] }[] {
+  if (parts.length === 0) return [];
+  const map = new Map<string, CutPart[]>();
+  for (const part of parts) {
+    const cat = getCutlistCategory(part);
+    const list = map.get(cat);
+    if (list) list.push(part);
+    else map.set(cat, [part]);
+  }
+  if (map.size <= 1) {
+    return [{ category: '', parts }];
+  }
+  const ordered = Array.from(map.entries()).sort(([a], [b]) => {
+    const ia = CATEGORY_ORDER.indexOf(a);
+    const ib = CATEGORY_ORDER.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return ia === CATEGORY_ORDER.length - 1 ? 1 : -1;
+    if (ib !== -1) return ib === CATEGORY_ORDER.length - 1 ? -1 : 1;
+    return a.localeCompare(b);
+  });
+  return ordered.map(([category, groupParts]) => ({ category, parts: groupParts }));
 }
 
 /**
@@ -344,62 +518,46 @@ export function exportCutListToMarkdown(
     day: 'numeric'
   });
 
-  // 1. Solid Hardwood Cutlist Table
-  let hardwoodTable = '';
-  if (report.hardwoodParts.length > 0) {
-    const rows = report.hardwoodParts.map(p => {
-      const dimStr = `${formatDim(p.thickness)}"x${formatDim(p.width)}"`;
-      const lenStr = `${formatDim(p.length)}${u}`;
-      return `| ${p.name.padEnd(24)} | ${String(p.quantity).padStart(3)} | ${dimStr.padStart(17)} | ${lenStr.padStart(9)} | ${p.material.padEnd(24)} | ${String(p.boardFeet.toFixed(2) + ' BF').padStart(9)} |`;
+  const hasBothMaterials = report.hardwoodParts.length > 0 && report.plywoodParts.length > 0;
+  const formatMdPartRows = (parts: CutPart[]) => {
+    const groups = groupCutPartsByCategory(parts);
+    return groups.map(group => {
+      const headerRow = group.category ? `| **${group.category}** | | | |\n` : '';
+      const itemRows = group.parts.map(p => {
+        const typeLabel = p.isPlywood ? 'Plywood' : 'Hardwood';
+        const nameWithType = hasBothMaterials ? `${p.name} (${typeLabel})` : p.name;
+        const dimStr = `${formatDim(p.thickness)}"x${formatDim(p.width)}"`;
+        const lenStr = `${formatDim(p.length)}${u}`;
+        return `| ${nameWithType.padEnd(36)} | ${String(p.quantity).padStart(3)} | ${dimStr.padStart(17)} | ${lenStr.padStart(9)} |`;
+      }).join('\n');
+      return `${headerRow}${itemRows}`;
     }).join('\n');
+  };
 
-    hardwoodTable = `### 1. Solid Hardwood Cut List (Components ≤ 10" Width)
+  let cutListTable = '';
+  if (report.parts.length > 0) {
+    const rows = formatMdPartRows(report.parts);
 
-| Part Name                | Qty | Thickness × Width | Length    | Material                 | Board Feet |
-|:-------------------------|:---:|:------------------|:----------|:-------------------------|:-----------|
+    cutListTable = `| Part Name                            | Qty | Thickness × Width | Length    |
+|:-------------------------------------|:---:|:------------------|:----------|
 ${rows}
-| **HARDWOOD TOTALS**       | **${report.hardwoodPartsCount}** |                   |           | **Net Board Footage**    | **${report.totalBoardFeet} BF** |
 `;
   } else {
-    hardwoodTable = `### 1. Solid Hardwood Cut List (Components ≤ 10" Width)
-*No solid hardwood parts in this specification.*
+    cutListTable = `*No parts in this specification.*
 `;
   }
 
-  // 2. Plywood Cutlist Table
-  let plywoodTable = '';
-  if (report.plywoodParts.length > 0) {
-    const rows = report.plywoodParts.map(p => {
-      const dimStr = `${formatDim(p.thickness)}"x${formatDim(p.width)}"`;
-      const lenStr = `${formatDim(p.length)}${u}`;
-      return `| ${p.name.padEnd(24)} | ${String(p.quantity).padStart(3)} | ${dimStr.padStart(17)} | ${lenStr.padStart(9)} | ${p.material.padEnd(26)} | ${String(p.areaSqFt.toFixed(2) + ' sq ft').padStart(11)} |`;
-    }).join('\n');
+  // 3. Consolidated Shopping List Table
+  const shoppingRows = [
+    ...report.hardwoodGroups.map(g =>
+      `| **${g.nominal}** | ${g.material} | **${g.recommendedBF.toFixed(1)} BF** | ${g.parts.slice(0, 3).join(', ')}${g.parts.length > 3 ? '...' : ''} |`
+    ),
+    ...report.plywoodGroups.map(g =>
+      `| **${formatDim(g.thickness)}${u}** | ${g.material} | **${g.sheetsNeeded} Sheet${g.sheetsNeeded > 1 ? 's' : ''}** | ${g.parts.slice(0, 3).join(', ')}${g.parts.length > 3 ? '...' : ''} |`
+    ),
+  ].join('\n');
 
-    plywoodTable = `### 2. Plywood & Sheet Goods Cut List (Components > 10" Width)
-
-> **Woodworking Standard:** Wide panels (> 10") are specified as plywood / sheet goods to prevent seasonal wood movement, cupping, and splitting.
-
-| Part Name                | Qty | Thickness × Width | Length    | Material / Veneer          | Net Area   |
-|:-------------------------|:---:|:------------------|:----------|:---------------------------|:-----------|
-${rows}
-| **PLYWOOD TOTALS**        | **${report.plywoodPartsCount}** |                   |           | **Total Net Area**         | **${report.totalPlywoodAreaSqFt} sq ft** |
-`;
-  } else {
-    plywoodTable = `### 2. Plywood & Sheet Goods Cut List (Components > 10" Width)
-*No sheet goods or components > 10" wide required for this piece.*
-`;
-  }
-
-  // 3. Shopping List Tables
-  const hardwoodShoppingRows = report.hardwoodGroups.map(g => {
-    return `| **${g.nominal}** | ${g.material} | ${g.netBF.toFixed(1)} BF | **${g.recommendedBF.toFixed(1)} BF** | ${g.parts.slice(0, 3).join(', ')}${g.parts.length > 3 ? '...' : ''} |`;
-  }).join('\n');
-
-  const plywoodShoppingRows = report.plywoodGroups.map(g => {
-    return `| **${g.thickness}${u} Sheet Goods** | ${g.material} | ${g.netAreaSqFt.toFixed(1)} sq ft | **${g.sheetsNeeded} Sheet${g.sheetsNeeded > 1 ? 's' : ''} (4' × 8')** | ${g.parts.slice(0, 3).join(', ')}${g.parts.length > 3 ? '...' : ''} |`;
-  }).join('\n');
-
-  return `# Woodworking Cut List & Shopping List
+  return `# Woodworking Cut List and Shopping List
 ## Project: ${spec.name}
 
 - **Date Generated:** ${dateStr}
@@ -410,34 +568,19 @@ ${rows}
 
 ---
 
-## Component Cut Lists
+## Component Cut List
 
-${hardwoodTable}
-
----
-
-${plywoodTable}
+${cutListTable}
 
 ---
 
-## Lumber Yard Shopping List (Buy List)
+## Lumber Yard Shopping List
 
-### A. Solid Hardwood Lumber (Milled from Rough Stock)
-Calculated with a standard **20% waste allowance** for knot avoidance, grain orientation, and jointer/planer surfacing:
+| Thickness             | Material                 | Quantity                       | Used For |
+|:----------------------|:-------------------------|:-------------------------------|:---------|
+${shoppingRows || '| *None* | - | - | - |'}
 
-| Stock / Thickness     | Material / Species       | Net Volume | Recommended Purchase (+20%) | Used For |
-|:----------------------|:-------------------------|:-----------|:-----------------------------|:---------|
-${hardwoodShoppingRows || '| *None* | - | - | - | - |'}
-
-**Hardwood Purchase Total:** ~**${report.estimatedBoardFeetWithWaste} BF** rough lumber (${report.totalBoardFeet} BF net).
-
-### B. Plywood Sheet Goods (Standard 4' × 8' Sheets)
-Calculated from standard **$4' \\times 8'$ sheets (32 sq ft per sheet)** with a **15% cutting & kerf yield allowance**:
-
-| Sheet Thickness       | Material / Veneer        | Net Area   | Standard 4' × 8' Sheets to Buy | Used For |
-|:----------------------|:-------------------------|:-----------|:-------------------------------|:---------|
-${plywoodShoppingRows || '| *None* | - | - | - | - |'}
-
-**Plywood Purchase Total:** **${report.totalPlywoodSheets} Sheet${report.totalPlywoodSheets !== 1 ? 's' : ''} (4' × 8')** (${report.totalPlywoodAreaSqFt} sq ft net area).
+- **Hardwood (+20% Waste):** ~**${report.estimatedBoardFeetWithWaste} BF**
+- **Plywood (4' × 8' Sheets):** **${report.totalPlywoodSheets} Sheet${report.totalPlywoodSheets !== 1 ? 's' : ''}**
 `;
 }

@@ -25,6 +25,7 @@ interface Viewport3DProps {
   onApplyPartFinish?: (partIds: string[], finish: WoodSpecies | 'default') => void;
   hideOverlays?: boolean;
   showDimensions?: boolean;
+  isExploded?: boolean;
   showRoom?: boolean;
   openGroupKeys?: string[];
   onToggleArticulatedGroups?: (groupKeys: string[]) => void;
@@ -50,6 +51,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   onApplyPartFinish,
   hideOverlays = true,
   showDimensions = false,
+  isExploded = false,
   showRoom = false,
   openGroupKeys = [],
   onToggleArticulatedGroups,
@@ -259,7 +261,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
             {/* Dynamic Furniture Geometry */}
             <FurnitureMesh
               parts={parts}
-              explodeFactor={0}
+              explodeFactor={isExploded ? 1 : 0}
               wireframe={wireframe}
               openGroupKeys={openGroupKeys}
               onToggleArticulatedGroups={onToggleArticulatedGroups}

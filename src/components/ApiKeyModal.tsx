@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Key, Check, X, ExternalLink, AlertCircle, Loader2, ShieldCheck } from 'lucide-react';
+import { useEscapeKey } from '../utils/useEscapeKey';
 import {
   getApiKey,
   setApiKey,
@@ -25,6 +26,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+  useEscapeKey(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -83,7 +85,10 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+    >
       <div
         className="relative w-full max-w-md bg-stone-900 border border-stone-800 text-stone-200 rounded-xl shadow-2xl p-6 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
@@ -106,7 +111,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
               {mode === 'studio' ? 'Studio Access' : 'Gemini API Key'}
             </h3>
             <p className="text-xs text-stone-400">
-              Powers AI furniture generation & conversational refinement
+              Powers AI furniture generation and conversational refinement
             </p>
           </div>
         </div>

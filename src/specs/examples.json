@@ -2,21 +2,21 @@
   {
     "id": "credenza",
     "specId": "credenza",
-    "title": "Mid-Century Credenza",
+    "title": "Mid-Century Walnut Credenza",
     "category": "Storage",
     "defaultSpecies": "walnut"
   },
   {
     "id": "table",
     "specId": "table",
-    "title": "Trestle Table",
+    "title": "White Oak Trestle Table",
     "category": "Tables",
     "defaultSpecies": "white_oak"
   },
   {
     "id": "bookshelf",
     "specId": "bookshelf",
-    "title": "Bookshelf",
+    "title": "Cherry Bookshelf",
     "category": "Shelving",
     "defaultSpecies": "white_oak"
   },
@@ -68,5 +68,19 @@
     "title": "Dovetailed Jewelry Box",
     "category": "Custom",
     "defaultSpecies": "walnut"
+  },
+  {
+    "id": "modern-maple-desk",
+    "specId": "modern_maple_desk",
+    "title": "Modern Maple Work Desk",
+    "category": "Custom",
+    "defaultSpecies": "maple"
+  },
+  {
+    "id": "cherry-shaker-table",
+    "specId": "cherry_shaker_table",
+    "title": "Cherry Shaker Table",
+    "category": "Custom",
+    "defaultSpecies": "cherry"
   }
 ]

@@ -6,6 +6,9 @@ export interface InternalPartDef extends PartDef {
   _customPolygon?: [number, number][];
   _customPlane?: 'xz' | 'yz';
   _roofCeilingFn?: (u: number) => number;
+  _dovetailPinEnd?: 'front' | 'back';
+  _dovetailFrontDepth?: number;
+  _dovetailBackDepth?: number;
 }
 
 /** Single axis-angle rotation around a Three.js-space pivot point. */

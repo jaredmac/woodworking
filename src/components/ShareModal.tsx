@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { FurnitureModel } from '../types/furniture';
 import { encodeModelToHash } from '../utils/urlState';
+import { useEscapeKey } from '../utils/useEscapeKey';
 import { Copy, Check, ExternalLink, X, Share2, ShieldCheck } from 'lucide-react';
 
 interface ShareModalProps {
@@ -17,10 +18,11 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   onClose,
   onOpenClientView
 }) => {
-  if (!isOpen) return null;
-
   const [copiedClient, setCopiedClient] = useState(false);
   const [copiedFull, setCopiedFull] = useState(false);
+  useEscapeKey(isOpen, onClose);
+
+  if (!isOpen) return null;
 
   const clientShareUrl = encodeModelToHash(model, true);
   const fullShareUrl = encodeModelToHash(model, false);
@@ -37,10 +39,24 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-      <div className="bg-stone-900 border border-stone-700 w-full max-w-lg rounded-2xl shadow-2xl p-6 text-stone-200">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative bg-stone-900 border border-stone-700 w-full max-w-lg rounded-2xl shadow-2xl p-6 text-stone-200"
+      >
+        <button
+          onClick={onClose}
+          aria-label="Close share dialog"
+          className="absolute top-4 right-4 p-1.5 text-stone-400 hover:text-white hover:bg-stone-800 rounded-lg transition cursor-pointer"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-stone-800">
+        <div className="flex items-center justify-between pb-4 pr-10 border-b border-stone-800">
           <div className="flex items-center space-x-2.5">
             <div className="w-8 h-8 rounded-lg bg-amber-600/20 text-amber-500 border border-amber-500/40 flex items-center justify-center">
               <Share2 className="w-4 h-4" />
@@ -50,12 +66,6 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               <p className="text-xs text-stone-400">Share with clients or collaborate with other woodworkers</p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 text-stone-400 hover:text-white hover:bg-stone-800 rounded-lg transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         {/* Content */}

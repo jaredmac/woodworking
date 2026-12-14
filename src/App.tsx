@@ -4,10 +4,10 @@ import { getPrimaryWoodSpecies, getPrimaryPaintFinishes, getWoodSpecies } from '
 import { Viewport3D } from './components/Viewport3D';
 import { downloadCanvasPng, downloadBlueprintFile } from './utils/export';
 import { specToScript } from './engine/dsl';
-import { listSavedModels, saveModelToLibrary, deleteSavedModel, SavedModelEntry } from './utils/savedModels';
+import { listSavedModels, saveModelToLibrary, deleteSavedModel, renameSavedModel, SavedModelEntry } from './utils/savedModels';
 import { encodeSharedPieceToHash, decodeSharedPieceFromHash, SharedCameraState } from './utils/urlState';
 import { BUILTIN_SPECS } from './specs';
-import { ChevronDown, ClipboardList, Trees, Paintbrush, FileText, Home, Ruler, Camera, SlidersHorizontal, X, Sparkles, Save, Share2, Check } from 'lucide-react';
+import { ChevronDown, ClipboardList, Trees, Paintbrush, FileText, Home, Layers, Ruler, Camera, SlidersHorizontal, X, Sparkles, Save, Share2, Check } from 'lucide-react';
 import { CutListModal } from './components/CutListModal';
 import { PhotorealModal } from './components/PhotorealModal';
 import { StartPage } from './components/StartPage';
@@ -35,6 +35,7 @@ export function App() {
   const [primarySpecies, setPrimarySpecies] = useState<WoodSpecies>(initialShared?.species || 'walnut');
   const [wireframe, setWireframe] = useState(false);
   const [showDimensions, setShowDimensions] = useState(false);
+  const [isExploded, setIsExploded] = useState(false);
   const [openGroupKeys, setOpenGroupKeys] = useState<string[]>([]);
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
   const [selectedPartIds, setSelectedPartIds] = useState<string[]>([]);
@@ -106,6 +107,7 @@ export function App() {
       } else if (event.state && event.state.page === 'model') {
         if (event.state.specId && BUILTIN_SPECS[event.state.specId]) {
           setSelectedSpecId(event.state.specId);
+          setSourceExampleId(event.state.specId);
           setSpec(BUILTIN_SPECS[event.state.specId]);
           setHistoryStack([]);
           setConversationHistory([]);
@@ -146,6 +148,7 @@ export function App() {
     setActiveSavedModelId(null);
     setInitialSharedCamera(null);
     setOpenGroupKeys([]);
+    setIsExploded(false);
     if (BUILTIN_SPECS[specId]) {
       setSpec(BUILTIN_SPECS[specId]);
       setSelectedPartId(null);
@@ -185,6 +188,7 @@ export function App() {
     setActiveSavedModelId(null);
     setInitialSharedCamera(null);
     setOpenGroupKeys([]);
+    setIsExploded(false);
     // Initialize fresh history stack for the new custom piece
     setHistoryStack([]);
 
@@ -372,7 +376,8 @@ export function App() {
       spec: targetSpec,
       species: targetSpecies,
       craftsmanNote: targetNote,
-      thumbnailDataUrl: thumb
+      thumbnailDataUrl: thumb,
+      sourceExampleId: sourceExampleId || undefined,
     });
     setActiveSavedModelId(saved.id);
     setSavedModels(listSavedModels());
@@ -408,7 +413,7 @@ export function App() {
 
   const handleSelectSavedModel = (entry: SavedModelEntry) => {
     setSelectedSpecId('custom');
-    setSourceExampleId(null);
+    setSourceExampleId(entry.sourceExampleId || null);
     setActiveSavedModelId(entry.id);
     setSpec(entry.spec);
     setPrimarySpecies(entry.species);
@@ -416,6 +421,7 @@ export function App() {
     setHistoryStack([]);
     setConversationHistory([]);
     setApiError(null);
+    setIsExploded(false);
     setShowStartPage(false);
     window.history.pushState({ page: 'model', specId: 'custom' }, '');
   };
@@ -425,6 +431,17 @@ export function App() {
     setSavedModels(next);
     if (activeSavedModelId === id) {
       setActiveSavedModelId(null);
+    }
+  };
+
+  const handleRenameSavedModel = (id: string, nextName: string) => {
+    const next = renameSavedModel(id, nextName);
+    setSavedModels(next);
+    if (activeSavedModelId === id) {
+      const trimmed = nextName.trim();
+      if (trimmed) {
+        setSpec(prev => ({ ...prev, name: trimmed }));
+      }
     }
   };
 
@@ -473,7 +490,7 @@ export function App() {
   };
 
   const handleSaveExampleToRepo = async () => {
-    if (!import.meta.env.DEV || !sourceExampleId || !BUILTIN_SPECS[sourceExampleId]) return;
+    if (!import.meta.env.DEV || !sourceExampleId) return;
     try {
       const res = await fetch('/__dev/save-example', {
         method: 'POST',
@@ -503,6 +520,28 @@ export function App() {
       setTimeout(() => setExampleSavedFlash(false), 2000);
     } catch (err: any) {
       setApiError(err?.message || 'Failed to save example file.');
+    }
+  };
+
+  const handleRenameExample = async (specId: string, nextTitle: string) => {
+    if (!import.meta.env.DEV) return;
+    const trimmed = nextTitle.trim();
+    if (!trimmed) return;
+    try {
+      const res = await fetch('/__dev/rename-example', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ specId, title: trimmed })
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      if (sourceExampleId === specId || selectedSpecId === specId) {
+        setSpec(prev => ({ ...prev, name: trimmed }));
+      }
+    } catch (err: any) {
+      setApiError(err?.message || 'Failed to rename example.');
     }
   };
 
@@ -551,18 +590,23 @@ export function App() {
         <div className="hidden sm:block h-4 w-px bg-stone-300/80" />
 
         {/* Studio Masthead Link (hidden on narrow mobile screens to avoid overlap) */}
-        <button
-          onClick={handleReturnHome}
-          className="hidden sm:block text-left group cursor-pointer focus:outline-none transition-all duration-150"
-          title="Return to Home Page"
-        >
-          <span className="font-serif tracking-[0.22em] text-xs uppercase font-semibold text-stone-900 group-hover:text-stone-600 block transition-colors">
+        <div className="hidden sm:block text-left">
+          <a
+            href="https://www.jaredmacdonald.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-serif tracking-[0.22em] text-xs uppercase font-semibold text-stone-900 hover:text-stone-600 hover:underline block transition-colors"
+          >
             Jared MacDonald Woodworking
-          </span>
-          <span className="text-[10px] tracking-[0.16em] uppercase text-stone-400 group-hover:text-stone-800 block mt-0.5 transition-colors">
+          </a>
+          <button
+            onClick={handleReturnHome}
+            className="text-[10px] tracking-[0.16em] uppercase text-stone-400 hover:text-stone-800 block mt-0.5 transition-colors cursor-pointer"
+            title="Return to Home Page"
+          >
             Furniture Modeling Tool
-          </span>
-        </button>
+          </button>
+        </div>
       </div>
 
       {/* Top Right Toolbar: Expanded on Desktop, Collapsible Tools Menu on Mobile */}
@@ -615,7 +659,20 @@ export function App() {
               <span className="text-[10px] font-mono">{showDimensions ? 'ON' : 'OFF'}</span>
             </button>
 
-            {import.meta.env.DEV && sourceExampleId && BUILTIN_SPECS[sourceExampleId] && (
+            <button
+              type="button"
+              onClick={() => setIsExploded(!isExploded)}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                isExploded
+                  ? 'bg-stone-900 text-white border-stone-900'
+                  : 'bg-stone-50/90 hover:bg-stone-100 text-stone-800 border-stone-200/90'
+              }`}
+            >
+              <span className="flex items-center space-x-2"><Layers className="w-3.5 h-3.5" /><span>Explode</span></span>
+              <span className="text-[10px] font-mono">{isExploded ? 'ON' : 'OFF'}</span>
+            </button>
+
+            {import.meta.env.DEV && sourceExampleId && (
               <button
                 type="button"
                 onClick={handleSaveExampleToRepo}
@@ -738,7 +795,18 @@ export function App() {
               <span className="text-[10px] font-mono">{showDimensions ? 'ON' : 'OFF'}</span>
             </button>
 
-            {import.meta.env.DEV && sourceExampleId && BUILTIN_SPECS[sourceExampleId] && (
+            <button
+              type="button"
+              onClick={() => { setIsExploded(!isExploded); setIsToolsMenuOpen(false); }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                isExploded ? 'bg-stone-900 text-white border-stone-900' : 'bg-stone-50 hover:bg-stone-100 text-stone-800 border-stone-200'
+              }`}
+            >
+              <span className="flex items-center space-x-2"><Layers className="w-3.5 h-3.5" /><span>Explode</span></span>
+              <span className="text-[10px] font-mono">{isExploded ? 'ON' : 'OFF'}</span>
+            </button>
+
+            {import.meta.env.DEV && sourceExampleId && (
               <button
                 type="button"
                 onClick={() => { handleSaveExampleToRepo(); setIsToolsMenuOpen(false); }}
@@ -821,6 +889,7 @@ export function App() {
         setSelectedPartIds={setSelectedPartIds}
         onApplyPartFinish={handleApplyPartFinish}
         showDimensions={showDimensions && !isCutListModalOpen && !isInitialCrafting}
+        isExploded={isExploded && !isInitialCrafting}
         showRoom={!isInitialCrafting}
         isCrafting={isInitialCrafting}
         isRefining={isProcessingPrompt && !isInitialCrafting}
@@ -890,7 +959,9 @@ export function App() {
           savedModels={savedModels}
           onSelectSavedModel={handleSelectSavedModel}
           onDeleteSavedModel={handleDeleteSavedModel}
+          onRenameSavedModel={handleRenameSavedModel}
           onPromoteSavedModel={import.meta.env.DEV ? handlePromoteSavedModel : undefined}
+          onRenameExample={import.meta.env.DEV ? handleRenameExample : undefined}
         />
       )}
 

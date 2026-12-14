@@ -1,15 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { WoodSpecies } from '../types/furniture';
 import { 
   ArrowUpRight,
   ArrowUpCircle,
   Box,
+  ExternalLink,
   Key,
+  Menu,
+  Pencil,
   Trash2
 } from 'lucide-react';
 import { getAllExampleThumbnails } from '../utils/thumbnailGenerator';
 import { hasApiKey } from '../agent/geminiAgent';
 import { SavedModelEntry } from '../utils/savedModels';
+import { AboutModal } from './AboutModal';
 import examplesManifest from '../specs/examples.json';
 
 interface ExamplePrompt {
@@ -32,7 +36,9 @@ interface StartPageProps {
   savedModels?: SavedModelEntry[];
   onSelectSavedModel?: (entry: SavedModelEntry) => void;
   onDeleteSavedModel?: (id: string) => void;
+  onRenameSavedModel?: (id: string, nextName: string) => void;
   onPromoteSavedModel?: (entry: SavedModelEntry) => void;
+  onRenameExample?: (specId: string, nextTitle: string) => void;
 }
 
 const ROTATING_PROMPT_IDEAS = [
@@ -55,11 +61,100 @@ export const StartPage: React.FC<StartPageProps> = ({
   savedModels = [],
   onSelectSavedModel,
   onDeleteSavedModel,
+  onRenameSavedModel,
   onPromoteSavedModel,
+  onRenameExample,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isPromptFocused, setIsPromptFocused] = useState(false);
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState('');
+  const [exampleTitleOverrides, setExampleTitleOverrides] = useState<Record<string, string>>({});
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setIsMenuOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [isMenuOpen]);
+
+  const renderEditableTitle = (
+    itemKey: string,
+    title: string,
+    onCommit?: (nextTitle: string) => void
+  ) => {
+    if (editingId === itemKey) {
+      return (
+        <input
+          type="text"
+          autoFocus
+          value={editingTitle}
+          onChange={(e) => setEditingTitle(e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              if (onCommit && editingTitle.trim()) {
+                onCommit(editingTitle.trim());
+              }
+              setEditingId(null);
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              setEditingId(null);
+            }
+          }}
+          onBlur={() => {
+            if (onCommit && editingTitle.trim()) {
+              onCommit(editingTitle.trim());
+            }
+            setEditingId(null);
+          }}
+          aria-label={`Rename ${title}`}
+          className="w-full font-serif text-2xl text-stone-900 bg-stone-50 border border-stone-300 rounded px-2 py-0.5 focus:outline-none focus:border-stone-900"
+        />
+      );
+    }
+
+    return (
+      <h3 className="font-serif text-2xl text-stone-900 group-hover:text-amber-950 transition-colors flex items-center justify-between gap-2">
+        <span className="truncate">{title}</span>
+        <span className="flex items-center gap-1.5 flex-shrink-0">
+          {onCommit && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setEditingId(itemKey);
+                setEditingTitle(title);
+              }}
+              title={`Rename ${title}`}
+              aria-label={`Rename ${title}`}
+              className="p-1 text-stone-400 hover:text-stone-900 hover:bg-stone-100 rounded opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+          )}
+          <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-stone-900 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+        </span>
+      </h3>
+    );
+  };
   const [placeholderVisible, setPlaceholderVisible] = useState(true);
   const [thumbnails, setThumbnails] = useState<Record<string, string>>({});
 
@@ -146,22 +241,77 @@ export const StartPage: React.FC<StartPageProps> = ({
       {/* Top Editorial Masthead */}
       <header className="w-full max-w-6xl px-8 py-8 flex items-center justify-between border-b border-stone-200/90">
         <div>
-          <span className="font-serif tracking-[0.22em] text-xs uppercase font-semibold text-stone-900 block">
+          <a
+            href="https://www.jaredmacdonald.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-serif tracking-[0.22em] text-xs uppercase font-semibold text-stone-900 hover:text-stone-600 hover:underline transition-colors block"
+          >
             Jared MacDonald Woodworking
-          </span>
+          </a>
         </div>
 
-        {onOpenApiKeyModal && (
+        <div className="flex items-center gap-2 flex-shrink-0">
           <button
             type="button"
-            onClick={onOpenApiKeyModal}
-            aria-label={hasApiKey() ? 'Gemini API Connected' : 'Connect Gemini API'}
-            className="relative p-2.5 bg-white hover:bg-stone-50 border border-stone-200 hover:border-stone-400 rounded-lg shadow-2xs transition-all duration-150 cursor-pointer flex-shrink-0"
-            title={hasApiKey() ? 'Gemini API Connected (click to configure)' : 'Connect Gemini API'}
+            onClick={() => {
+              setIsMenuOpen(false);
+              setIsAboutOpen(true);
+            }}
+            className="h-9 px-3.5 bg-white hover:bg-stone-50 border border-stone-200 hover:border-stone-400 rounded-lg shadow-2xs text-xs font-medium text-stone-700 hover:text-stone-900 transition-all duration-150 cursor-pointer"
           >
-            <Key className={`w-4 h-4 ${hasApiKey() ? 'text-emerald-600' : 'text-stone-400'}`} />
+            About
           </button>
-        )}
+
+          <div className="relative" ref={menuRef}>
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen((prev) => !prev)}
+              aria-label="Open menu"
+              aria-expanded={isMenuOpen}
+              className="h-9 w-9 bg-white hover:bg-stone-50 border border-stone-200 hover:border-stone-400 rounded-lg shadow-2xs transition-all duration-150 cursor-pointer flex items-center justify-center"
+              title="Menu"
+            >
+              <Menu className="w-4 h-4 text-stone-700" />
+            </button>
+
+            {isMenuOpen && (
+              <div className="absolute right-0 mt-2 w-64 bg-white border border-stone-200 rounded-xl shadow-lg py-1.5 z-50 text-left">
+                {onOpenApiKeyModal && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      onOpenApiKeyModal();
+                    }}
+                    className="w-full px-3.5 py-2.5 text-xs text-stone-800 hover:bg-stone-50 flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5 font-medium">
+                      <Key className={`w-3.5 h-3.5 ${hasApiKey() ? 'text-emerald-600' : 'text-stone-400'}`} />
+                      <span>Gemini API Key</span>
+                    </span>
+                    <span className={`text-[10px] font-mono uppercase ${hasApiKey() ? 'text-emerald-600' : 'text-stone-400'}`}>
+                      {hasApiKey() ? 'Connected' : 'Set Key'}
+                    </span>
+                  </button>
+                )}
+
+                <div className="my-1 border-t border-stone-100" />
+
+                <a
+                  href="https://www.jaredmacdonald.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setIsMenuOpen(false)}
+                  className="w-full px-3.5 py-2.5 text-xs text-stone-800 hover:bg-stone-50 flex items-center justify-between gap-2 font-medium transition-colors"
+                >
+                  <span>Jared MacDonald Woodworking</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-stone-400" />
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
       </header>
 
       {/* Hero Section */}
@@ -204,16 +354,13 @@ export const StartPage: React.FC<StartPageProps> = ({
           </div>
         </form>
 
-        {/* Saved Pieces Grid (when user has saved custom models) */}
+        {/* My Pieces Section */}
         {savedModels.length > 0 && onSelectSavedModel && (
           <div className="w-full mb-12">
             <div className="w-full flex items-baseline justify-between pb-3 mb-6 border-b border-stone-300/80">
               <h2 className="font-serif text-xl sm:text-2xl font-normal text-stone-900 tracking-tight">
-                Saved Pieces
+                My Pieces
               </h2>
-              <span className="text-[11px] font-mono text-stone-400 uppercase tracking-wider">
-                {savedModels.length} Saved
-              </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full text-left">
@@ -271,13 +418,14 @@ export const StartPage: React.FC<StartPageProps> = ({
                     </div>
 
                     <div className="mb-2 text-[10px] font-mono tracking-widest uppercase text-stone-500 font-medium">
-                      Saved · {new Date(entry.updatedAt).toLocaleDateString()}
+                      {new Date(entry.updatedAt).toLocaleDateString()}
                     </div>
 
-                    <h3 className="font-serif text-2xl text-stone-900 group-hover:text-amber-950 transition-colors flex items-center justify-between">
-                      <span className="truncate pr-2">{entry.name}</span>
-                      <ArrowUpRight className="w-4 h-4 flex-shrink-0 text-stone-400 group-hover:text-stone-900 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-                    </h3>
+                    {renderEditableTitle(
+                      `saved:${entry.id}`,
+                      entry.name,
+                      onRenameSavedModel ? (next) => onRenameSavedModel(entry.id, next) : undefined
+                    )}
                   </div>
                 </div>
               ))}
@@ -320,10 +468,16 @@ export const StartPage: React.FC<StartPageProps> = ({
                   </div>
 
                   {/* Title */}
-                  <h3 className="font-serif text-2xl text-stone-900 group-hover:text-amber-950 transition-colors flex items-center justify-between">
-                    <span>{example.title}</span>
-                    <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-stone-900 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-                  </h3>
+                  {renderEditableTitle(
+                    `example:${example.specId}`,
+                    exampleTitleOverrides[example.specId] ?? example.title,
+                    onRenameExample
+                      ? (next) => {
+                          setExampleTitleOverrides(prev => ({ ...prev, [example.specId]: next }));
+                          onRenameExample(example.specId, next);
+                        }
+                      : undefined
+                  )}
                 </div>
               </div>
             );
@@ -333,8 +487,17 @@ export const StartPage: React.FC<StartPageProps> = ({
 
       {/* Editorial Footer */}
       <footer className="w-full border-t border-stone-200/80 py-8 text-center text-[10px] tracking-[0.2em] uppercase text-stone-400 font-mono">
-        Jared MacDonald Woodworking · Furniture Modeling Tool
+        © Copyright{' '}
+        <a
+          href="https://www.jaredmacdonald.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hover:text-stone-700 hover:underline transition-colors"
+        >
+          Jared MacDonald Woodworking
+        </a>
       </footer>
+      <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
     </div>
   );
 };

@@ -8,7 +8,7 @@ export interface BoardOptions {
   chamfer?: number | [number, number, number, number];
   chamferEdge?: 'top' | 'bottom' | 'both';
   edgeProfile?: 'chamfer' | 'ogee';
-  joinery?: 'dovetail_tails' | 'dovetail_pins';
+  joinery?: 'dovetail_tails' | 'dovetail_pins' | 'box_tails' | 'box_pins';
   joineryDepth?: number;
   cornerRadius?: number;
   wallThickness?: number;

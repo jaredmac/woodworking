@@ -183,8 +183,22 @@ export function generateFurnitureGeometry(
     ) {
       const inferredEave = maxSideWallTopZ !== undefined ? maxSideWallTopZ - oz : undefined;
       geometry = createBoardWithFeaturesGeometry(part, inferredEave);
-    } else if (part.joinery === 'dovetail_tails' || part.joinery === 'dovetail_pins') {
-      geometry = createDovetailBoardGeometry(dimWidth, dimHeight, dimDepth, part.joinery, part.joineryDepth ?? 0.5);
+    } else if (
+      part.joinery === 'dovetail_tails' ||
+      part.joinery === 'dovetail_pins' ||
+      part.joinery === 'box_tails' ||
+      part.joinery === 'box_pins'
+    ) {
+      geometry = createDovetailBoardGeometry(
+        dimWidth,
+        dimHeight,
+        dimDepth,
+        part.joinery,
+        part.joineryDepth ?? 0.5,
+        part._dovetailPinEnd ?? 'back',
+        part._dovetailFrontDepth,
+        part._dovetailBackDepth
+      );
     } else if (part.shape === 'chamfer' && isAsymmetricPlanChamfer(part.chamfer)) {
       geometry = createChamferGeometry(sx, sy, sz, part.chamfer);
     } else if (part.shape === 'chamfer' || part.shape === 'ogee' || part.edgeProfile === 'ogee') {
@@ -276,7 +290,11 @@ export function generateFurnitureGeometry(
     let edgesGeometry: THREE.BufferGeometry | undefined;
     if (!isHardware) {
       const isOgee = part.shape === 'ogee' || part.edgeProfile === 'ogee';
-      const isDovetail = part.joinery === 'dovetail_tails' || part.joinery === 'dovetail_pins';
+      const isDovetail =
+        part.joinery === 'dovetail_tails' ||
+        part.joinery === 'dovetail_pins' ||
+        part.joinery === 'box_tails' ||
+        part.joinery === 'box_pins';
       const isChamfered = part.shape === 'chamfer' || (part.shape === 'cylinder' && Boolean(part.chamfer)) || isOgee;
       const hasCustomFeatures =
         Boolean(part._customPolygon) ||
