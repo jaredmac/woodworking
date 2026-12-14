@@ -13,7 +13,7 @@ import { PhotorealModal } from './components/PhotorealModal';
 import { StartPage } from './components/StartPage';
 import { RefinementBar } from './components/RefinementBar';
 import { ApiKeyModal } from './components/ApiKeyModal';
-import { generateFurnitureModel, refineFurnitureModel, consumeStudioInviteFromUrl, prewarmGeminiModels, generatePhotorealisticRoomRender } from './agent/geminiAgent';
+import { generateFurnitureModel, refineFurnitureModel, hasApiKey, prewarmGeminiModels, generatePhotorealisticRoomRender } from './agent/geminiAgent';
 
 interface HistoryEntry {
   spec: FurnitureSpec;
@@ -49,6 +49,7 @@ export function App() {
   const cameraGetterRef = useRef<(() => SharedCameraState | null) | null>(null);
   const [isToolsMenuOpen, setIsToolsMenuOpen] = useState(false);
   const viewportCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const pendingGeminiActionRef = useRef<(() => void) | null>(null);
   const [isCutListModalOpen, setIsCutListModalOpen] = useState(false);
   const [savedModels, setSavedModels] = useState<SavedModelEntry[]>(() => listSavedModels());
   const [activeSavedModelId, setActiveSavedModelId] = useState<string | null>(null);
@@ -81,13 +82,6 @@ export function App() {
   ]);
   const [conversationHistory, setConversationHistory] = useState<string[]>([]);
   const [historyStack, setHistoryStack] = useState<HistoryEntry[]>([]);
-
-  // Consume ?studio=PASSCODE invite links on first mount
-  useEffect(() => {
-    if (consumeStudioInviteFromUrl()) {
-      setApiKeyVersion(v => v + 1);
-    }
-  }, []);
 
   // Pre-warm Gemini model discovery cache on startup / key updates
   useEffect(() => {
@@ -176,6 +170,13 @@ export function App() {
    * Start generative flow from home screen prompt
    */
   const handleStartCustomPrompt = async (prompt: string) => {
+    if (!hasApiKey()) {
+      pendingGeminiActionRef.current = () => {
+        void handleStartCustomPrompt(prompt);
+      };
+      setIsApiKeyModalOpen(true);
+      return;
+    }
     setActivePrompt(prompt);
     setApiError(null);
     setIsInitialCrafting(true);
@@ -215,6 +216,13 @@ export function App() {
    * Refine current model from in-viewport bottom prompt bar
    */
   const handleRefine = async (refinementPrompt: string) => {
+    if (!hasApiKey()) {
+      pendingGeminiActionRef.current = () => {
+        void handleRefine(refinementPrompt);
+      };
+      setIsApiKeyModalOpen(true);
+      return;
+    }
     setActivePrompt(refinementPrompt);
     setApiError(null);
     setIsProcessingPrompt(true);
@@ -554,6 +562,13 @@ export function App() {
   const handlePhotorealRender = async (forceRegenerate = false) => {
     if (!forceRegenerate && renderedImageUrl) {
       setIsRenderModalOpen(true);
+      return;
+    }
+    if (!hasApiKey()) {
+      pendingGeminiActionRef.current = () => {
+        void handlePhotorealRender(forceRegenerate);
+      };
+      setIsApiKeyModalOpen(true);
       return;
     }
     if (!viewportCanvasRef.current) return;
@@ -968,10 +983,16 @@ export function App() {
       {/* Gemini API Key Modal (Rendered on top of everything) */}
       <ApiKeyModal
         isOpen={isApiKeyModalOpen}
-        onClose={() => setIsApiKeyModalOpen(false)}
+        onClose={() => {
+          pendingGeminiActionRef.current = null;
+          setIsApiKeyModalOpen(false);
+        }}
         onKeySaved={() => {
           setApiKeyVersion(v => v + 1);
           setApiError(null);
+          const pending = pendingGeminiActionRef.current;
+          pendingGeminiActionRef.current = null;
+          if (pending) pending();
         }}
       />
     </div>

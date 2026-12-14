@@ -34,6 +34,8 @@ function cleanUrl(u: string): string {
   return cleanKey(u).replace(/\/+$/, '');
 }
 
+const DEFAULT_STUDIO_PROXY_URL = 'https://woodworking-gemini-proxy.jaredmac-woodworking.workers.dev';
+
 /**
  * Returns the configured Studio Proxy (Cloudflare Worker) URL, if any.
  */
@@ -45,7 +47,8 @@ export function getStudioProxyUrl(): string {
   if (typeof __STUDIO_PROXY_URL__ !== 'undefined' && __STUDIO_PROXY_URL__) {
     return cleanUrl(__STUDIO_PROXY_URL__);
   }
-  return cleanUrl(((import.meta as any).env?.VITE_STUDIO_PROXY_URL as string) || '');
+  const envUrl = cleanUrl(((import.meta as any).env?.VITE_STUDIO_PROXY_URL as string) || '');
+  return envUrl || DEFAULT_STUDIO_PROXY_URL;
 }
 
 /**
@@ -73,22 +76,6 @@ export function setStudioPasscode(passcode: string): void {
       localStorage.removeItem(STUDIO_PASSCODE_KEY);
     }
   }
-}
-
-/**
- * Checks URL query (`?studio=PASSCODE`) on load, saves it to localStorage, and strips it from the URL.
- */
-export function consumeStudioInviteFromUrl(): boolean {
-  if (typeof window === 'undefined' || !window.location?.search) return false;
-  const params = new URLSearchParams(window.location.search);
-  const code = params.get('studio');
-  if (!code || !cleanKey(code)) return false;
-  setStudioPasscode(code);
-  params.delete('studio');
-  const nextSearch = params.toString();
-  const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash || ''}`;
-  window.history?.replaceState?.(window.history.state, '', nextUrl);
-  return true;
 }
 
 /**

@@ -1,11 +1,7 @@
 import React, { useState } from 'react';
-import { Key, Check, X, ExternalLink, AlertCircle, Loader2, ShieldCheck } from 'lucide-react';
+import { Check, X, AlertCircle, Loader2, ShieldCheck } from 'lucide-react';
 import { useEscapeKey } from '../utils/useEscapeKey';
 import {
-  getApiKey,
-  setApiKey,
-  testGeminiApiKey,
-  getStudioProxyUrl,
   getStudioPasscode,
   setStudioPasscode,
   testStudioPasscode
@@ -17,12 +13,9 @@ interface ApiKeyModalProps {
   onKeySaved?: () => void;
 }
 
-/** Modal dialog for entering and testing a Studio Passcode or personal Gemini API key. */
+/** Modal dialog for entering and verifying a Studio Passcode. */
 export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKeySaved }) => {
-  const hasProxy = Boolean(getStudioProxyUrl());
-  const [mode, setMode] = useState<'studio' | 'personal'>(() => (hasProxy && !getApiKey() ? 'studio' : 'personal'));
   const [passcodeInput, setPasscodeInput] = useState(getStudioPasscode());
-  const [keyInput, setKeyInput] = useState(getApiKey());
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
@@ -30,28 +23,28 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
 
   if (!isOpen) return null;
 
-  const activeValue = mode === 'studio' ? passcodeInput : keyInput;
-
   const handleTest = async () => {
-    if (!activeValue.trim()) return;
+    if (!passcodeInput.trim()) return;
     setIsTesting(true);
     setTestResult(null);
     try {
-      const res = mode === 'studio'
-        ? await testStudioPasscode(passcodeInput.trim())
-        : await testGeminiApiKey(keyInput.trim());
+      const res = await testStudioPasscode(passcodeInput.trim());
       if (res.valid) {
         setTestResult({
           success: true,
-          message: mode === 'studio'
-            ? `Studio passcode verified! Connected to ${res.modelName || 'Gemini 3.8 Flash'}.`
-            : `Valid Gemini API key! Connected to ${res.modelName || 'Gemini 3.8 Flash'}.`
+          message: 'Studio passcode verified! Ready to generate and refine.'
         });
       } else {
-        setTestResult({ success: false, message: res.error || 'Connection failed.' });
+        setTestResult({
+          success: false,
+          message: res.error || 'Studio passcode verification failed.'
+        });
       }
     } catch (err: any) {
-      setTestResult({ success: false, message: err?.message || 'Network test failed' });
+      setTestResult({
+        success: false,
+        message: err?.message || 'Verification failed due to a network error.'
+      });
     } finally {
       setIsTesting(false);
     }
@@ -59,27 +52,19 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    if (mode === 'studio') {
-      setStudioPasscode(passcodeInput.trim());
-    } else {
-      setApiKey(keyInput.trim());
-    }
+    setStudioPasscode(passcodeInput.trim());
     setSavedSuccess(true);
+    setTestResult(null);
     if (onKeySaved) onKeySaved();
     setTimeout(() => {
       setSavedSuccess(false);
       onClose();
-    }, 800);
+    }, 600);
   };
 
   const handleClear = () => {
-    if (mode === 'studio') {
-      setStudioPasscode('');
-      setPasscodeInput('');
-    } else {
-      setApiKey('');
-      setKeyInput('');
-    }
+    setStudioPasscode('');
+    setPasscodeInput('');
     setTestResult(null);
     if (onKeySaved) onKeySaved();
   };
@@ -87,137 +72,101 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-stone-900/40 backdrop-blur-sm"
     >
       <div
-        className="relative w-full max-w-md bg-stone-900 border border-stone-800 text-stone-200 rounded-xl shadow-2xl p-6 overflow-hidden"
+        className="relative w-full max-w-md bg-white border border-stone-200 text-stone-900 rounded-xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          onClick={onClose}
-          aria-label="Close modal"
-          className="absolute top-4 right-4 p-1.5 text-stone-400 hover:text-stone-100 hover:bg-stone-800 rounded-lg transition-colors cursor-pointer"
-        >
-          <X className="w-4 h-4" />
-        </button>
-
         {/* Header */}
-        <div className="flex items-center space-x-3 mb-4">
-          <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
-            {mode === 'studio' ? <ShieldCheck className="w-5 h-5" /> : <Key className="w-5 h-5" />}
+        <div className="p-4 sm:p-5 border-b border-stone-200 flex items-start justify-between gap-3 bg-[#faf9f5]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-800 flex-shrink-0">
+              <ShieldCheck className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-serif text-lg sm:text-xl font-normal text-stone-900">
+                Studio Passcode
+              </h3>
+              <p className="text-xs text-stone-500 font-sans mt-0.5">
+                Enter your passcode to generate and refine designs
+              </p>
+            </div>
           </div>
-          <div>
-            <h3 className="font-serif text-lg font-medium text-stone-100">
-              {mode === 'studio' ? 'Studio Access' : 'Gemini API Key'}
-            </h3>
-            <p className="text-xs text-stone-400">
-              Powers AI furniture generation and conversational refinement
-            </p>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="h-8 w-8 flex items-center justify-center text-stone-400 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition cursor-pointer flex-shrink-0"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
-        {/* Mode Switcher when Studio Proxy is configured */}
-        {hasProxy && (
-          <div className="grid grid-cols-2 gap-1 p-1 bg-stone-950 border border-stone-800 rounded-lg mb-4 text-xs">
-            <button
-              type="button"
-              onClick={() => { setMode('studio'); setTestResult(null); }}
-              className={`py-1.5 rounded-md font-medium transition-colors cursor-pointer ${
-                mode === 'studio' ? 'bg-stone-800 text-amber-300' : 'text-stone-400 hover:text-stone-200'
-              }`}
-            >
-              Studio Passcode
-            </button>
-            <button
-              type="button"
-              onClick={() => { setMode('personal'); setTestResult(null); }}
-              className={`py-1.5 rounded-md font-medium transition-colors cursor-pointer ${
-                mode === 'personal' ? 'bg-stone-800 text-amber-300' : 'text-stone-400 hover:text-stone-200'
-              }`}
-            >
-              Own Gemini Key
-            </button>
-          </div>
-        )}
-
-        <form onSubmit={handleSave} className="space-y-4">
+        <form onSubmit={handleSave} className="p-5 sm:p-6 space-y-4">
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="gemini-key-input" className="block text-xs font-mono uppercase tracking-wider text-stone-400">
-                {mode === 'studio' ? 'Studio Passcode' : 'Google AI Studio API Key'}
+              <label htmlFor="studio-passcode-input" className="block text-[11px] font-mono uppercase tracking-wider text-stone-500">
+                Passcode
               </label>
               <button
                 type="button"
                 onClick={handleTest}
-                disabled={isTesting || !activeValue.trim()}
-                className="text-xs text-amber-400 hover:text-amber-300 disabled:text-stone-600 font-medium inline-flex items-center gap-1 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                disabled={isTesting || !passcodeInput.trim()}
+                className="text-xs text-stone-700 hover:text-stone-900 disabled:text-stone-300 font-medium inline-flex items-center gap-1 transition-colors cursor-pointer disabled:cursor-not-allowed"
               >
                 {isTesting ? (
                   <>
                     <Loader2 className="w-3 h-3 animate-spin" />
-                    <span>Testing...</span>
+                    <span>Verifying...</span>
                   </>
                 ) : (
-                  <span>{mode === 'studio' ? 'Verify Passcode' : 'Test Key'}</span>
+                  <span>Verify Passcode</span>
                 )}
               </button>
             </div>
 
             <input
-              id="gemini-key-input"
+              id="studio-passcode-input"
               type="password"
-              value={activeValue}
+              autoFocus
+              value={passcodeInput}
               onChange={(e) => {
-                if (mode === 'studio') setPasscodeInput(e.target.value);
-                else setKeyInput(e.target.value);
+                setPasscodeInput(e.target.value);
                 setTestResult(null);
               }}
-              placeholder={mode === 'studio' ? 'Enter studio passcode...' : 'AIzaSy...'}
-              className="w-full px-3.5 py-2.5 bg-stone-950 border border-stone-700 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-lg text-base sm:text-sm font-mono text-stone-100 placeholder-stone-600 focus:outline-none transition-all"
+              placeholder="Enter studio passcode..."
+              className="w-full px-3.5 py-2.5 bg-white border border-stone-300 focus:border-stone-900 focus:ring-2 focus:ring-stone-900/15 rounded-lg text-base sm:text-sm font-mono text-stone-900 placeholder-stone-400 focus:outline-none transition-all"
             />
 
             {testResult && (
-              <div className={`mt-2 p-2.5 rounded-lg text-xs flex items-start space-x-2 ${
+              <div className={`mt-2.5 p-2.5 rounded-lg text-xs flex items-start space-x-2 border ${
                 testResult.success
-                  ? 'bg-emerald-950/60 border border-emerald-800 text-emerald-300'
-                  : 'bg-rose-950/60 border border-rose-800 text-rose-300'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-rose-50 border-rose-200 text-rose-800'
               }`}>
                 {testResult.success ? (
-                  <Check className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+                  <Check className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
                 ) : (
-                  <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" />
+                  <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
                 )}
                 <span className="leading-relaxed">{testResult.message}</span>
               </div>
             )}
 
-            {mode === 'studio' ? (
-              <p className="mt-2 text-[11px] text-stone-400 leading-relaxed">
-                Uses the studio's shared Gemini connection via secure proxy. Stored locally in your browser.
-              </p>
-            ) : (
-              <p className="mt-2 text-[11px] text-stone-400 leading-relaxed">
-                Stored locally in your browser. Get a free API key at{' '}
-                <a
-                  href="https://aistudio.google.com/app/apikey"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-amber-400 hover:underline inline-flex items-center gap-0.5"
-                >
-                  Google AI Studio <ExternalLink className="w-2.5 h-2.5 ml-0.5" />
-                </a>.
-              </p>
-            )}
+            <p className="mt-2 text-[11px] text-stone-500 leading-relaxed">
+              Stored locally in your browser so you only need to enter it once.
+            </p>
           </div>
 
           <div className="flex items-center justify-between pt-2">
-            {activeValue ? (
+            {passcodeInput ? (
               <button
                 type="button"
                 onClick={handleClear}
-                className="text-xs text-rose-400 hover:text-rose-300 transition-colors cursor-pointer"
+                className="text-xs text-rose-600 hover:text-rose-700 transition-colors cursor-pointer"
               >
-                {mode === 'studio' ? 'Clear Passcode' : 'Clear Key'}
+                Clear Passcode
               </button>
             ) : <span />}
 
@@ -225,13 +174,13 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-xs font-medium text-stone-400 hover:text-stone-200 hover:bg-stone-800 rounded-lg transition-colors cursor-pointer"
+                className="px-4 py-2 text-xs font-medium text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="flex items-center space-x-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-400 text-stone-950 font-medium text-xs rounded-lg shadow transition-all cursor-pointer"
+                className="flex items-center space-x-1.5 px-4 py-2 bg-stone-900 hover:bg-stone-800 text-white font-medium text-xs rounded-lg shadow-sm transition-all cursor-pointer"
               >
                 {savedSuccess ? (
                   <>
@@ -239,7 +188,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
                     <span>Saved!</span>
                   </>
                 ) : (
-                  <span>{mode === 'studio' ? 'Save Passcode' : 'Save Key'}</span>
+                  <span>Save Passcode</span>
                 )}
               </button>
             </div>

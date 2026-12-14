@@ -4,7 +4,7 @@
  *
  * Secrets (set via `npx wrangler secret put`):
  *   - GEMINI_API_KEY   (required)
- *   - STUDIO_PASSCODE  (optional; if set, requests must send matching X-Studio-Passcode header)
+ *   - STUDIO_PASSCODE  (required; requests must send matching X-Studio-Passcode header)
  */
 
 const ALLOWED_ORIGINS = new Set([
@@ -44,12 +44,13 @@ export default {
       return jsonResponse({ error: { message: 'Worker GEMINI_API_KEY secret is not configured.' } }, 500, request);
     }
 
-    // Verify studio passcode when configured
-    if (env.STUDIO_PASSCODE) {
-      const provided = (request.headers.get('X-Studio-Passcode') || '').trim();
-      if (!provided || provided !== env.STUDIO_PASSCODE.trim()) {
-        return jsonResponse({ error: { message: 'Invalid studio passcode.' } }, 401, request);
-      }
+    // Require studio passcode on every request (fail closed if misconfigured)
+    if (!env.STUDIO_PASSCODE) {
+      return jsonResponse({ error: { message: 'Worker STUDIO_PASSCODE secret is not configured.' } }, 500, request);
+    }
+    const provided = (request.headers.get('X-Studio-Passcode') || '').trim();
+    if (!provided || provided !== env.STUDIO_PASSCODE.trim()) {
+      return jsonResponse({ error: { message: 'Invalid studio passcode.' } }, 401, request);
     }
 
     const url = new URL(request.url);

@@ -288,10 +288,10 @@ export const StartPage: React.FC<StartPageProps> = ({
                   >
                     <span className="flex items-center gap-2.5 font-medium">
                       <Key className={`w-3.5 h-3.5 ${hasApiKey() ? 'text-emerald-600' : 'text-stone-400'}`} />
-                      <span>Gemini API Key</span>
+                      <span>Studio Passcode</span>
                     </span>
                     <span className={`text-[10px] font-mono uppercase ${hasApiKey() ? 'text-emerald-600' : 'text-stone-400'}`}>
-                      {hasApiKey() ? 'Connected' : 'Set Key'}
+                      {hasApiKey() ? 'Connected' : 'Enter Code'}
                     </span>
                   </button>
                 )}

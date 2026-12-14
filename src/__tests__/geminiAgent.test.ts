@@ -9,7 +9,6 @@ import {
   hasApiKey,
   setStudioPasscode,
   getStudioPasscode,
-  consumeStudioInviteFromUrl,
   testStudioPasscode,
   generateFurnitureModel,
   refineFurnitureModel,
@@ -155,25 +154,12 @@ test('geminiAgent: refineFurnitureModel and testGeminiApiKey handle success and 
   });
 });
 
-test('geminiAgent: Studio Proxy + passcode + ?studio= invite link route requests with X-Studio-Passcode', async () => {
+test('geminiAgent: Studio Proxy + passcode route requests with X-Studio-Passcode', async () => {
   await withMockBrowserEnv(async (calls) => {
     localStorage.setItem('studio_proxy_url', 'https://proxy.example.workers.dev/');
-    (globalThis as any).window.location = {
-      pathname: '/woodworking/',
-      search: '?studio=craft-2026',
-      hash: ''
-    };
-    (globalThis as any).window.history = {
-      state: null,
-      replaceState: (_s: any, _t: string, url: string) => {
-        (globalThis as any).window.location.search = url.includes('?') ? '?' + url.split('?')[1] : '';
-      }
-    };
-
-    assert.equal(consumeStudioInviteFromUrl(), true);
+    setStudioPasscode('craft-2026');
     assert.equal(getStudioPasscode(), 'craft-2026');
     assert.equal(hasApiKey(), true);
-    assert.equal((globalThis as any).window.location.search, '');
 
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
