@@ -48,8 +48,12 @@ export default {
     if (!env.STUDIO_PASSCODE) {
       return jsonResponse({ error: { message: 'Worker STUDIO_PASSCODE secret is not configured.' } }, 500, request);
     }
+    const validPasscodes = env.STUDIO_PASSCODE
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean);
     const provided = (request.headers.get('X-Studio-Passcode') || '').trim();
-    if (!provided || provided !== env.STUDIO_PASSCODE.trim()) {
+    if (!provided || !validPasscodes.includes(provided)) {
       return jsonResponse({ error: { message: 'Invalid studio passcode.' } }, 401, request);
     }
 
