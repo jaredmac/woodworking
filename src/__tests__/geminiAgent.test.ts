@@ -14,6 +14,13 @@ import {
   refineFurnitureModel,
   testGeminiApiKey
 } from '../agent/geminiAgent';
+import {
+  clearGeminiDebugEntries,
+  extractEnvelopeSections,
+  getGeminiDebugEntries,
+  isDebugModeEnabled,
+  recordGeminiDebugEntry
+} from '../utils/debugLog';
 
 function withMockBrowserEnv(fn: (calls: { url: string; body?: any }[]) => Promise<void>) {
   const prevWindow = (globalThis as any).window;
@@ -204,5 +211,48 @@ test('geminiAgent: Studio Proxy + passcode route requests with X-Studio-Passcode
 
     setStudioPasscode('');
     localStorage.removeItem('studio_proxy_url');
+  });
+});
+
+test('debugLog: extracts blueprint/script/meta sections and persists entries in debug mode', async () => {
+  await withMockBrowserEnv(async () => {
+    clearGeminiDebugEntries();
+    assert.equal(getGeminiDebugEntries().length, 0);
+
+    const sampleRaw = [
+      '===BLUEPRINT===',
+      'Overall: 48x24x30 desk',
+      '===SCRIPT===',
+      'const top = box({ x: 0, y: 0, z: 29, w: 48, d: 24, h: 1 });',
+      '===META===',
+      '{"species":"white_oak","craftsmanNote":"Clean desk."}'
+    ].join('\n');
+
+    const sections = extractEnvelopeSections(sampleRaw);
+    assert.equal(sections.blueprint, 'Overall: 48x24x30 desk');
+    assert.ok(sections.script?.includes('const top = box'));
+    assert.ok(sections.meta?.includes('"white_oak"'));
+
+    recordGeminiDebugEntry({
+      kind: 'generate',
+      model: 'gemini-2.5-flash',
+      prompt: 'a computer desk',
+      ...sections,
+      rawText: sampleRaw,
+      validationIssues: ['Minor warning']
+    });
+
+    const entries = getGeminiDebugEntries();
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].prompt, 'a computer desk');
+    assert.equal(entries[0].blueprint, 'Overall: 48x24x30 desk');
+    assert.deepEqual(entries[0].validationIssues, ['Minor warning']);
+
+    localStorage.setItem('woodworking_debug_mode', '1');
+    assert.equal(isDebugModeEnabled(), true);
+    localStorage.removeItem('woodworking_debug_mode');
+
+    clearGeminiDebugEntries();
+    assert.equal(getGeminiDebugEntries().length, 0);
   });
 });

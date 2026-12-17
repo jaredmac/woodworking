@@ -3,6 +3,7 @@ import { getPrimaryWoodSpecies, getPrimaryPaintFinishes, getWoodSpecies } from '
 import { cleanWoodworkingScript, evaluateWoodworkingScript, specToScript } from '../engine/dsl';
 import { validateFurnitureSpec } from '../engine/validator';
 import { cleanAndParseJSON, validateAndSanitizeSpec } from './specSanitizer';
+import { extractEnvelopeSections, recordGeminiDebugEntry } from '../utils/debugLog';
 import {
   applyChamferIntent,
   applyTaperIntent,
@@ -472,7 +473,7 @@ WOODWORKING SCRIPT DSL (Full JavaScript — write helper functions, variables, a
     - holes: [{ shape: "circle" | "rect" | "rounded_rect" | "arch", center: [u, v], radius?: number, size?: [w, h], cornerRadius?: number }] (local 2D [u, v] from bottom-left of face)
     - rotate: { axis: "x" | "y" | "z", deg: number, pivot: [x, y, z] } (around "z", +deg rotates +x toward +y in plan view)
     - grain: "x" | "y" | "z" (optional; defaults to longest board axis)
-    - kind: "wood" | "sheet" | "hardware" (optional)
+    - kind: "wood" | "sheet" | "hardware" (optional, default "wood"; set "sheet" explicitly for plywood/sheet goods such as 1/4" drawer bottoms, cabinet/pedestal back panels, and plywood carcase panels)
     - species: "${[...getPrimaryWoodSpecies(), ...getPrimaryPaintFinishes()].map(s => s.id).join(' | ')}" (optional per-part wood or paint finish override when only specific parts differ from the piece's main species!)
     - material: string (optional, e.g. "3/4 plywood", "brass")
 - cylinder(name, [sx, sy, sz], [x, y, z], opts?) // auto-orients along longest dimension (dowels, perches, round legs, round tops; supports chamfer + chamferEdge + edgeProfile: "ogee" too — keep shape "cylinder" when profiling a round top!)
@@ -485,6 +486,7 @@ STRUCTURAL STANDARDS:
 4. Use "box" by default for rectangular boards. Never invent separate trim boards for chamfers or separate cylinders for holes—use \`shape: "chamfer"\` or \`holes: [...]\`.
 5. All parts must touch/connect to neighboring parts or the floor cleanly. Every horizontal rail, apron, stretcher, or center support must span between and connect to supporting aprons, legs, or side panels at both ends—never leave a center support hanging solely from the underside of a tabletop.
 6. Interior corner braces bridging two perpendicular aprons or rails (clearing a corner leg) MUST be 4-point trapezoids via \`polygon(...)\` whose two mitered ends sit flush against the inner faces of BOTH perpendicular aprons/rails (not a 3-point triangle floating away from the aprons).
+7. Solid hardwood vs. sheet goods: mark plywood parts explicitly with \`kind: "sheet"\` (e.g., 1/4" drawer bottoms, cabinet/pedestal back panels, and plywood carcase panels/shelves when appropriate). Leave glued-up solid wood tops (tabletops, desktops), legs, aprons, rails, stiles, drawer fronts, and 1/2" drawer box sides/backs as solid hardwood (\`kind: "wood"\` or omitted) unless plywood is requested.
 
 OUTPUT FORMAT (Use these exact section markers — write raw, unescaped JavaScript inside ===SCRIPT===, NO markdown fences):
 ===BLUEPRINT===
@@ -632,6 +634,7 @@ async function callGemini(
         ...(cachedModels ? cachedModels.filter(m => m !== model && !unavailableModels.has(m)) : candidateModels.filter(m => m !== model && !unavailableModels.has(m)))
       ];
       cachedKey = auth.cacheId;
+      lastUsedGeminiModel = model;
 
       return rawText;
     } catch (err: any) {
@@ -661,6 +664,8 @@ function applyUnrequestedChamferGuard(spec: FurnitureSpec, promptText: string): 
   }
   return spec;
 }
+
+let lastUsedGeminiModel = '';
 
 async function evaluateAndRepairScriptEnvelope(
   rawResponse: string,
@@ -693,6 +698,15 @@ async function evaluateAndRepairScriptEnvelope(
   }
 
   let validation = spec ? validateFurnitureSpec(spec) : null;
+  recordGeminiDebugEntry({
+    kind: isInitialGeneration ? 'generate' : 'refine',
+    model: lastUsedGeminiModel || 'gemini',
+    prompt: originalPrompt,
+    ...extractEnvelopeSections(rawResponse),
+    rawText: rawResponse,
+    validationIssues: [...(validation?.errors || []), ...(validation?.warnings || [])],
+    error: evalError || undefined
+  });
   for (let repairAttempt = 0; repairAttempt < 1; repairAttempt++) {
     const needsRepair = Boolean(
       evalError ||
@@ -722,7 +736,18 @@ Return the corrected response using the exact ===BLUEPRINT=== / ===SCRIPT=== / =
 
     const repairedRaw = await callGemini(repairPrompt, { thinkingLevel: 'LOW' });
     const repairedParsed = parseScriptEnvelope(repairedRaw);
-    if (!repairedParsed?.script) break;
+    if (!repairedParsed?.script) {
+      recordGeminiDebugEntry({
+        kind: 'repair',
+        model: lastUsedGeminiModel || 'gemini',
+        prompt: originalPrompt,
+        ...extractEnvelopeSections(repairedRaw),
+        rawText: repairedRaw,
+        validationIssues: [],
+        error: 'Repair response did not contain a valid ===SCRIPT=== section'
+      });
+      break;
+    }
 
     scriptText = String(repairedParsed.script);
     try {
@@ -734,6 +759,15 @@ Return the corrected response using the exact ===BLUEPRINT=== / ===SCRIPT=== / =
       evalError = err2?.message || String(err2);
       validation = null;
     }
+    recordGeminiDebugEntry({
+      kind: 'repair',
+      model: lastUsedGeminiModel || 'gemini',
+      prompt: originalPrompt,
+      ...extractEnvelopeSections(repairedRaw),
+      rawText: repairedRaw,
+      validationIssues: [...(validation?.errors || []), ...(validation?.warnings || [])],
+      error: evalError || undefined
+    });
   }
 
   if (!spec) {

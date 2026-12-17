@@ -181,13 +181,11 @@ export function generateCutList(
     const width = parseFloat(sortedDims[1].toFixed(3));
     const length = parseFloat(sortedDims[2].toFixed(3));
 
-    // WOODWORKING RULE:
-    // Pieces wider than 10" are classified as Plywood (sheet goods).
-    // Pieces <= 10" wide are classified as Solid Hardwood.
+    // Follow the model's material classification: sheet/plywood only when explicitly marked in the spec
     const isExplicitPlywood = part.kind === 'sheet' ||
                               (part.material && part.material.toLowerCase().includes('plywood')) ||
                               (part.role && part.role.toLowerCase().includes('plywood'));
-    const isPlywood = width > 10.0 || Boolean(isExplicitPlywood);
+    const isPlywood = Boolean(isExplicitPlywood);
 
     const bfSingle = (thickness * width * length) / 144;
     const areaSingleSqFt = (width * length) / 144;
@@ -500,10 +498,8 @@ export function groupCutPartsByCategory(parts: CutPart[]): { category: string; p
 }
 
 /**
- * Generates a comprehensive, formatted Woodworking Cut List & Shopping List in Markdown,
- * adhering to fine woodworking rules:
- * - Pieces > 10" wide are classified as Plywood and broken down from standard 4' x 8' sheets.
- * - Pieces <= 10" wide are classified as Solid Hardwood measured in Board Feet (BF).
+ * Generates a formatted Woodworking Cut List and Shopping List in Markdown,
+ * respecting each part's model classification (sheet/plywood vs. solid hardwood).
  */
 export function exportCutListToMarkdown(
   spec: FurnitureSpec,

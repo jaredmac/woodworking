@@ -15,11 +15,13 @@ test('cutlist: classifies hardwood vs plywood, excludes hardware, and groups ide
     name: 'Test Sideboard',
     units: 'in',
     parts: [
-      // Two identical 2x2x28 legs -> grouped qty=2, solid hardwood (<= 10" wide)
+      // Two identical 2x2x28 legs -> grouped qty=2, solid hardwood
       { id: 'leg_fl', role: 'leg', origin: [0, 0, 0], size: [2, 2, 28] },
       { id: 'leg_fr', role: 'leg', origin: [20, 0, 0], size: [2, 2, 28] },
-      // Wide top 0.75 x 16 x 36 -> plywood (> 10" wide)
+      // Wide solid hardwood top 0.75 x 16 x 36 -> remains solid hardwood (model is truth, not width > 10")
       { id: 'top', role: 'top', origin: [0, 0, 28], size: [36, 16, 0.75] },
+      // Explicit plywood panel via kind: 'sheet'
+      { id: 'back', role: 'back_panel', kind: 'sheet', origin: [0, 15, 4], size: [36, 0.75, 24] },
       // Explicit plywood role even when narrow
       { id: 'cleat', role: 'plywood', origin: [0, 0, 27], size: [18, 4, 0.75] },
       // Hardware / glazing excluded from lumber cut list
@@ -30,15 +32,18 @@ test('cutlist: classifies hardwood vs plywood, excludes hardware, and groups ide
 
   const report = generateCutList(spec, 'walnut');
 
-  assert.equal(report.totalPartsCount, 4, 'Hardware/glazing must be excluded');
-  assert.equal(report.hardwoodPartsCount, 2);
+  assert.equal(report.totalPartsCount, 5, 'Hardware/glazing must be excluded');
+  assert.equal(report.hardwoodPartsCount, 3);
   assert.equal(report.plywoodPartsCount, 2);
-  assert.equal(report.hardwoodParts.length, 1, 'Identical legs should be grouped into one entry');
-  assert.equal(report.hardwoodParts[0].quantity, 2);
-  assert.match(report.hardwoodParts[0].material, /Walnut/);
+  assert.equal(report.hardwoodParts.length, 2, 'Identical legs grouped + wide solid top');
+  const legs = report.hardwoodParts.find(p => p.name === 'Leg');
+  const top = report.hardwoodParts.find(p => p.name === 'Top');
+  assert.equal(legs?.quantity, 2);
+  assert.ok(top, 'Wide solid top without kind: "sheet" should stay in solid hardwood');
+  assert.match(legs!.material, /Walnut/);
 
-  // Net BF for two 2x2x28 legs = 2 * (2 * 2 * 28 / 144) = 1.555... -> 1.56
-  assert.ok(Math.abs(report.totalBoardFeet - 1.56) < 0.02);
+  // Net BF for two 2x2x28 legs + 0.75x16x36 top = 1.555... + 3.0 = 4.56
+  assert.ok(Math.abs(report.totalBoardFeet - 4.56) < 0.02);
   assert.ok(report.estimatedBoardFeetWithWaste >= report.totalBoardFeet * 1.19);
   assert.equal(report.totalPlywoodSheets, 1);
   assert.ok(report.hardwoodGroups.length >= 1);
@@ -59,6 +64,7 @@ test('cutlist: CSV and Markdown exporters include parts, totals, and shopping li
     units: 'in',
     parts: [
       { id: 'seat', role: 'top', origin: [0, 0, 17], size: [48, 14, 1.5] },
+      { id: 'shelf', role: 'shelf', kind: 'sheet', origin: [2, 2, 6], size: [44, 12, 0.75] },
       { id: 'leg_1', role: 'leg', origin: [2, 2, 0], size: [2, 2, 17] }
     ]
   };
@@ -138,7 +144,7 @@ test('cutlist: groupCutPartsByCategory groups multi-category parts and skips hea
       { id: 'top', name: 'Desktop', role: 'top', origin: [0, 0, 29], size: [60, 28, 1] },
       { id: 'ped_side', name: 'Pedestal Side', subassembly: 'pedestal', role: 'side', origin: [0, 0, 0], size: [0.75, 24, 29] },
       { id: 'drw_front', name: 'Drawer Front', subassembly: 'drawer', role: 'drawer_front', origin: [2, 0, 20], size: [16, 0.75, 6] },
-      { id: 'drw_bottom', name: 'Drawer Bottom', subassembly: 'drawer', role: 'drawer_bottom', origin: [2.5, 0.5, 20.25], size: [15, 18, 0.25] },
+      { id: 'drw_bottom', name: 'Drawer Bottom', subassembly: 'drawer', role: 'drawer_bottom', kind: 'sheet', origin: [2.5, 0.5, 20.25], size: [15, 18, 0.25] },
       { id: 'leg', name: 'Leg', role: 'leg', origin: [56, 0, 0], size: [2, 2, 29] }
     ]
   };

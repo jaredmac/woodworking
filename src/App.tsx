@@ -7,12 +7,14 @@ import { specToScript } from './engine/dsl';
 import { listSavedModels, saveModelToLibrary, deleteSavedModel, renameSavedModel, SavedModelEntry } from './utils/savedModels';
 import { encodeSharedPieceToHash, decodeSharedPieceFromHash, SharedCameraState } from './utils/urlState';
 import { BUILTIN_SPECS } from './specs';
-import { ChevronDown, ClipboardList, Trees, Paintbrush, FileText, Home, Layers, Ruler, Camera, SlidersHorizontal, X, Sparkles, Save, Share2, Check } from 'lucide-react';
+import { ChevronDown, ClipboardList, Trees, Paintbrush, FileText, Home, Layers, Ruler, Camera, SlidersHorizontal, X, Sparkles, Save, Share2, Check, Terminal } from 'lucide-react';
 import { CutListModal } from './components/CutListModal';
 import { PhotorealModal } from './components/PhotorealModal';
 import { StartPage } from './components/StartPage';
 import { RefinementBar } from './components/RefinementBar';
 import { ApiKeyModal } from './components/ApiKeyModal';
+import { DebugLogModal } from './components/DebugLogModal';
+import { isDebugModeEnabled } from './utils/debugLog';
 import { generateFurnitureModel, refineFurnitureModel, hasApiKey, prewarmGeminiModels, generatePhotorealisticRoomRender } from './agent/geminiAgent';
 
 interface HistoryEntry {
@@ -51,6 +53,8 @@ export function App() {
   const viewportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const pendingGeminiActionRef = useRef<(() => void) | null>(null);
   const [isCutListModalOpen, setIsCutListModalOpen] = useState(false);
+  const [isDebugMode] = useState(() => Boolean(import.meta.env.DEV) || isDebugModeEnabled());
+  const [isDebugModalOpen, setIsDebugModalOpen] = useState(false);
   const [savedModels, setSavedModels] = useState<SavedModelEntry[]>(() => listSavedModels());
   const [activeSavedModelId, setActiveSavedModelId] = useState<string | null>(null);
   const [exampleSavedFlash, setExampleSavedFlash] = useState(false);
@@ -698,6 +702,18 @@ export function App() {
                 <span>{exampleSavedFlash ? 'Example Updated!' : 'Update Example'}</span>
               </button>
             )}
+
+            {isDebugMode && (
+              <button
+                type="button"
+                onClick={() => setIsDebugModalOpen(true)}
+                className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50/90 hover:bg-stone-100 text-stone-800 border border-stone-200/90 rounded-lg text-xs font-medium transition-all cursor-pointer"
+                title="Inspect saved Gemini responses (Debug mode)"
+              >
+                <Terminal className="w-3.5 h-3.5 text-stone-500" />
+                <span>Gemini Debug</span>
+              </button>
+            )}
           </div>
 
           {/* End-of-Workflow Outputs */}
@@ -829,6 +845,17 @@ export function App() {
               >
                 <Save className="w-3.5 h-3.5 text-amber-700" />
                 <span>{exampleSavedFlash ? 'Example Updated!' : 'Update Example'}</span>
+              </button>
+            )}
+
+            {isDebugMode && (
+              <button
+                type="button"
+                onClick={() => { setIsDebugModalOpen(true); setIsToolsMenuOpen(false); }}
+                className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+              >
+                <Terminal className="w-3.5 h-3.5 text-stone-500" />
+                <span>Gemini Debug</span>
               </button>
             )}
 
@@ -977,6 +1004,14 @@ export function App() {
           onRenameSavedModel={handleRenameSavedModel}
           onPromoteSavedModel={import.meta.env.DEV ? handlePromoteSavedModel : undefined}
           onRenameExample={import.meta.env.DEV ? handleRenameExample : undefined}
+        />
+      )}
+
+      {/* Gemini Debug Log Modal (Debug mode only) */}
+      {isDebugMode && (
+        <DebugLogModal
+          isOpen={isDebugModalOpen}
+          onClose={() => setIsDebugModalOpen(false)}
         />
       )}
 

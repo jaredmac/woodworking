@@ -349,7 +349,7 @@ test('polygon supports vertical open triangles via extrudeAxis x/y and cutouts',
 test('per-part species overrides work in DSL, cut list, 3D geometry, and script round-trip', () => {
   const spec = evaluateWoodworkingScript(`
     project("Two-Tone Nightstand");
-    board("Carcase Side", [1, 16, 24], [0, 0, 4]);
+    board("Carcase Side", [1, 16, 24], [0, 0, 4], { kind: "sheet" });
     board("Drawer Front", [18, 0.75, 7], [1, 0, 18], { species: "maple" });
     board("Leg FL", [1.5, 1.5, 4], [0, 0, 0], { species: "maple" });
   `);
