@@ -224,6 +224,8 @@ export function applyTaperIntent(parts: PartDef[], intent: TaperIntent): RuleRes
     legs.forEach(p => {
       p.taper = 0;
       delete p.taperEnd;
+      delete p.taperLength;
+      delete p.taperFaces;
       if (p.shape === 'gable') p.shape = 'box';
     });
     return {

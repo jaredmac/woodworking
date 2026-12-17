@@ -63,7 +63,7 @@ export function validateAndSanitizeSpec(spec: any, baseSpec?: FurnitureSpec): vo
       : (basePart ? [...basePart.size] : [1, 1, 1]);
 
     const rawShape = p.shape || basePart?.shape;
-    const validShapes = ['box', 'cylinder', 'chamfer', 'rounded', 'profile', 'gable', 'arch'];
+    const validShapes = ['box', 'cylinder', 'sphere', 'chamfer', 'rounded', 'profile', 'gable', 'arch'];
     const isLegPart = role === 'leg' || id.toLowerCase().includes('leg');
     const resolvedShape = validShapes.includes(rawShape) ? rawShape : 'box';
     const part: PartDef = {
@@ -84,6 +84,15 @@ export function validateAndSanitizeSpec(spec: any, baseSpec?: FurnitureSpec): vo
       part.taper = Math.max(0.35, Math.min(0.85, tVal));
       const rawTaperEnd = p.taperEnd || basePart?.taperEnd;
       part.taperEnd = rawTaperEnd === 'top' ? 'top' : 'bottom';
+      const rawTaperLen = p.taperLength !== undefined ? p.taperLength : basePart?.taperLength;
+      if (rawTaperLen !== undefined && Number.isFinite(Number(rawTaperLen)) && Number(rawTaperLen) > 0) {
+        part.taperLength = Number(rawTaperLen);
+      }
+      const rawTaperFaces = Array.isArray(p.taperFaces) ? p.taperFaces : basePart?.taperFaces;
+      if (Array.isArray(rawTaperFaces) && rawTaperFaces.length > 0) {
+        const cleaned = rawTaperFaces.filter((f: any) => f === '+x' || f === '-x' || f === '+y' || f === '-y');
+        if (cleaned.length > 0) part.taperFaces = cleaned;
+      }
     }
 
     if (p.eaveHeight !== undefined) part.eaveHeight = Number(p.eaveHeight);

@@ -165,25 +165,37 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
           </section>
 
           {/* About the Maker */}
-          <section className="pt-4 border-t border-stone-200 space-y-3">
+          <section className="pt-5 border-t border-stone-200 space-y-3">
             <h4 className="font-mono text-xs uppercase tracking-wider text-stone-900 font-semibold">
               About the Maker
             </h4>
-            <p>
-              <strong>Jared MacDonald</strong> is a Boston-area woodworker with roughly 20 years of experience building custom furniture, built-ins, outdoor projects, and heirloom pieces meant to last for generations. Influenced by Shaker, Japanese, and mid-century modern traditions, his work centers on clean, simple designs crafted from high-quality materials.
-            </p>
-            <p className="text-xs text-stone-500">
-              This modeling tool grew out of his commission workflow—iterating from rough sketches and proportions to shop-ready joinery and cut lists. Visit{' '}
-              <a
-                href="https://www.jaredmacdonald.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-stone-900 underline hover:text-amber-900 transition-colors"
-              >
-                jaredmacdonald.com
-              </a>{' '}
-              to see his portfolio and custom work.
-            </p>
+            <div className="flex flex-col sm:flex-row items-start gap-4 sm:gap-5">
+              <img
+                src={`${BASE}about/jared.png`}
+                alt="Jared MacDonald"
+                className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover border border-stone-200 shadow-xs flex-shrink-0"
+              />
+              <div className="space-y-2.5 min-w-0">
+                <p>
+                  <strong>Jared MacDonald</strong> is a Boston-area woodworker with roughly 20 years of experience building custom furniture, built-ins, outdoor projects, and heirloom pieces meant to last for generations. Influenced by Shaker, Japanese, and mid-century modern traditions, his work centers on clean, simple designs crafted from high-quality materials.
+                </p>
+                <p className="text-xs text-stone-500">
+                  This modeling tool grew out of his commission workflow—iterating from rough sketches and proportions to shop-ready joinery and cut lists. Visit{' '}
+                  <a
+                    href="https://www.jaredmacdonald.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-stone-900 underline hover:text-amber-900 transition-colors"
+                  >
+                    jaredmacdonald.com
+                  </a>{' '}
+                  to see his portfolio and custom work.
+                </p>
+                <p className="text-xs text-stone-400">
+                  Privacy note: During beta testing, this app logs anonymous usage events (feature usage and error counts) using a random browser ID. No prompts, project names, designs, or personal information are collected.
+                </p>
+              </div>
+            </div>
           </section>
         </div>
       </div>

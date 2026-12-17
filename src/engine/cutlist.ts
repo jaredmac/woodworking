@@ -165,11 +165,11 @@ export function generateCutList(
   const defaultSpeciesName = getSpeciesDisplayName(species);
 
   spec.parts.forEach(part => {
-    // Exclude hardware / glazing (acrylic, brass) from wood / sheet goods
+    // Exclude hardware / glazing (glass, acrylic, brass) from wood / sheet goods
     if (
       part.kind === 'hardware' ||
       part.role === 'glazing' ||
-      part.material === 'acrylic' ||
+      /\b(glass|acrylic|plexiglass|glazing)\b/i.test(part.material || '') ||
       part.material === 'brass'
     ) {
       return;

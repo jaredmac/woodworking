@@ -1,0 +1,485 @@
+{
+  "name": "Dovetailed Jewelry Box",
+  "units": "in",
+  "material": [
+    {
+      "name": "brass",
+      "kind": "hardware",
+      "color": [
+        0.85,
+        0.72,
+        0.35
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "carcase_bottom_panel",
+      "name": "Bottom Panel",
+      "subassembly": "Carcase",
+      "origin": [
+        0.25,
+        0.25,
+        0.125
+      ],
+      "size": [
+        11.5,
+        8,
+        0.25
+      ],
+      "shape": "box",
+      "kind": "sheet"
+    },
+    {
+      "id": "carcase_carcase_front",
+      "name": "Carcase Front",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        12,
+        0.5,
+        3.375
+      ],
+      "shape": "box",
+      "grain": "x",
+      "joinery": "dovetail_pins"
+    },
+    {
+      "id": "carcase_carcase_back",
+      "name": "Carcase Back",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        8,
+        0
+      ],
+      "size": [
+        12,
+        0.5,
+        3.375
+      ],
+      "shape": "box",
+      "grain": "x",
+      "joinery": "dovetail_pins"
+    },
+    {
+      "id": "carcase_carcase_left_side",
+      "name": "Carcase Left Side",
+      "subassembly": "Carcase",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.5,
+        8.5,
+        3.375
+      ],
+      "shape": "box",
+      "grain": "y",
+      "joinery": "dovetail_tails"
+    },
+    {
+      "id": "carcase_carcase_right_side",
+      "name": "Carcase Right Side",
+      "subassembly": "Carcase",
+      "origin": [
+        11.5,
+        0,
+        0
+      ],
+      "size": [
+        0.5,
+        8.5,
+        3.375
+      ],
+      "shape": "box",
+      "grain": "y",
+      "joinery": "dovetail_tails"
+    },
+    {
+      "id": "carcase_front_tray_ledge",
+      "name": "Front Tray Ledge",
+      "subassembly": "Carcase",
+      "origin": [
+        0.5,
+        0.5,
+        0.375
+      ],
+      "size": [
+        11,
+        0.25,
+        1.625
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "carcase_back_tray_ledge",
+      "name": "Back Tray Ledge",
+      "subassembly": "Carcase",
+      "origin": [
+        0.5,
+        7.75,
+        0.375
+      ],
+      "size": [
+        11,
+        0.25,
+        1.625
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "carcase_left_tray_ledge",
+      "name": "Left Tray Ledge",
+      "subassembly": "Carcase",
+      "origin": [
+        0.5,
+        0.75,
+        0.375
+      ],
+      "size": [
+        0.25,
+        7,
+        1.625
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "carcase_right_tray_ledge",
+      "name": "Right Tray Ledge",
+      "subassembly": "Carcase",
+      "origin": [
+        11.25,
+        0.75,
+        0.375
+      ],
+      "size": [
+        0.25,
+        7,
+        1.625
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "lift_out_tray_tray_bottom",
+      "name": "Tray Bottom",
+      "subassembly": "Lift-Out Tray",
+      "origin": [
+        0.8125,
+        0.8125,
+        2
+      ],
+      "size": [
+        10.375,
+        6.875,
+        0.125
+      ],
+      "shape": "box",
+      "kind": "sheet",
+      "species": "maple"
+    },
+    {
+      "id": "lift_out_tray_tray_front",
+      "name": "Tray Front",
+      "subassembly": "Lift-Out Tray",
+      "origin": [
+        0.8125,
+        0.8125,
+        2.125
+      ],
+      "size": [
+        10.375,
+        0.25,
+        1.125
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "lift_out_tray_tray_back",
+      "name": "Tray Back",
+      "subassembly": "Lift-Out Tray",
+      "origin": [
+        0.8125,
+        7.4375,
+        2.125
+      ],
+      "size": [
+        10.375,
+        0.25,
+        1.125
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "lift_out_tray_tray_left",
+      "name": "Tray Left",
+      "subassembly": "Lift-Out Tray",
+      "origin": [
+        0.8125,
+        1.0625,
+        2.125
+      ],
+      "size": [
+        0.25,
+        6.375,
+        1.125
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "lift_out_tray_tray_right",
+      "name": "Tray Right",
+      "subassembly": "Lift-Out Tray",
+      "origin": [
+        10.9375,
+        1.0625,
+        2.125
+      ],
+      "size": [
+        0.25,
+        6.375,
+        1.125
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "lift_out_tray_tray_divider_long",
+      "name": "Tray Divider Long",
+      "subassembly": "Lift-Out Tray",
+      "origin": [
+        1.0625,
+        4.125,
+        2.125
+      ],
+      "size": [
+        9.875,
+        0.25,
+        1
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "lift_out_tray_tray_divider_cross_left",
+      "name": "Tray Divider Cross Left",
+      "subassembly": "Lift-Out Tray",
+      "origin": [
+        5.875,
+        1.0625,
+        2.125
+      ],
+      "size": [
+        0.25,
+        3.0625,
+        1
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "lift_out_tray_tray_divider_cross_right",
+      "name": "Tray Divider Cross Right",
+      "subassembly": "Lift-Out Tray",
+      "origin": [
+        5.875,
+        4.375,
+        2.125
+      ],
+      "size": [
+        0.25,
+        3.0625,
+        1
+      ],
+      "shape": "box",
+      "species": "maple"
+    },
+    {
+      "id": "carcase_hinges_left_carcase_hinge_leaf",
+      "name": "Left Carcase Hinge Leaf",
+      "subassembly": "Carcase Hinges",
+      "origin": [
+        1.75,
+        8.25,
+        3.3125
+      ],
+      "size": [
+        1.25,
+        0.25,
+        0.0625
+      ],
+      "shape": "box",
+      "material": "brass"
+    },
+    {
+      "id": "carcase_hinges_right_carcase_hinge_leaf",
+      "name": "Right Carcase Hinge Leaf",
+      "subassembly": "Carcase Hinges",
+      "origin": [
+        9,
+        8.25,
+        3.3125
+      ],
+      "size": [
+        1.25,
+        0.25,
+        0.0625
+      ],
+      "shape": "box",
+      "material": "brass"
+    },
+    {
+      "id": "hinged_lid_assembly_lid_front",
+      "name": "Lid Front",
+      "subassembly": "Hinged Lid Assembly",
+      "origin": [
+        0,
+        0,
+        3.375
+      ],
+      "size": [
+        12,
+        0.5,
+        0.875
+      ],
+      "shape": "box",
+      "grain": "x",
+      "joinery": "dovetail_pins"
+    },
+    {
+      "id": "hinged_lid_assembly_lid_back",
+      "name": "Lid Back",
+      "subassembly": "Hinged Lid Assembly",
+      "origin": [
+        0,
+        8,
+        3.375
+      ],
+      "size": [
+        12,
+        0.5,
+        0.875
+      ],
+      "shape": "box",
+      "grain": "x",
+      "joinery": "dovetail_pins"
+    },
+    {
+      "id": "hinged_lid_assembly_lid_left_side",
+      "name": "Lid Left Side",
+      "subassembly": "Hinged Lid Assembly",
+      "origin": [
+        0,
+        0,
+        3.375
+      ],
+      "size": [
+        0.5,
+        8.5,
+        0.875
+      ],
+      "shape": "box",
+      "grain": "y",
+      "joinery": "dovetail_tails"
+    },
+    {
+      "id": "hinged_lid_assembly_lid_right_side",
+      "name": "Lid Right Side",
+      "subassembly": "Hinged Lid Assembly",
+      "origin": [
+        11.5,
+        0,
+        3.375
+      ],
+      "size": [
+        0.5,
+        8.5,
+        0.875
+      ],
+      "shape": "box",
+      "grain": "y",
+      "joinery": "dovetail_tails"
+    },
+    {
+      "id": "hinged_lid_assembly_lid_top_panel",
+      "name": "Lid Top Panel",
+      "subassembly": "Hinged Lid Assembly",
+      "origin": [
+        0.25,
+        0.25,
+        3.875
+      ],
+      "size": [
+        11.5,
+        8,
+        0.25
+      ],
+      "shape": "box",
+      "kind": "sheet"
+    },
+    {
+      "id": "hinged_lid_assembly_brass_lid_pull",
+      "name": "Brass Lid Pull",
+      "subassembly": "Hinged Lid Assembly",
+      "origin": [
+        5.25,
+        0.0625,
+        4.25
+      ],
+      "size": [
+        1.5,
+        0.375,
+        0.1875
+      ],
+      "shape": "box",
+      "material": "brass"
+    },
+    {
+      "id": "hinged_lid_assembly_left_lid_hinge_leaf",
+      "name": "Left Lid Hinge Leaf",
+      "subassembly": "Hinged Lid Assembly",
+      "origin": [
+        1.75,
+        8.25,
+        3.375
+      ],
+      "size": [
+        1.25,
+        0.25,
+        0.0625
+      ],
+      "shape": "box",
+      "material": "brass"
+    },
+    {
+      "id": "hinged_lid_assembly_right_lid_hinge_leaf",
+      "name": "Right Lid Hinge Leaf",
+      "subassembly": "Hinged Lid Assembly",
+      "origin": [
+        9,
+        8.25,
+        3.375
+      ],
+      "size": [
+        1.25,
+        0.25,
+        0.0625
+      ],
+      "shape": "box",
+      "material": "brass"
+    }
+  ]
+}

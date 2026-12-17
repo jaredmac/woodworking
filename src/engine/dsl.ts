@@ -1,10 +1,14 @@
-import { FurnitureSpec, HoleDef, MaterialDef, PartDef, RotateDef, UnitType, WoodSpecies } from '../types/furniture';
+import { FurnitureSpec, HoleDef, MaterialDef, PartDef, RotateDef, TaperFace, UnitType, WoodSpecies } from '../types/furniture';
+
+const VALID_TAPER_FACES = new Set<TaperFace>(['+x', '-x', '+y', '-y']);
 
 export interface BoardOptions {
   subassembly?: string;
   shape?: PartDef['shape'];
   taper?: number;
   taperEnd?: 'bottom' | 'top';
+  taperLength?: number;
+  taperFaces?: TaperFace[];
   chamfer?: number | [number, number, number, number];
   chamferEdge?: 'top' | 'bottom' | 'both';
   edgeProfile?: 'chamfer' | 'ogee';
@@ -207,6 +211,13 @@ export function evaluateWoodworkingScript(
 
     if (opts.taper !== undefined) part.taper = Number(opts.taper);
     if (opts.taperEnd) part.taperEnd = opts.taperEnd;
+    if (opts.taperLength !== undefined && Number.isFinite(Number(opts.taperLength)) && Number(opts.taperLength) > 0) {
+      part.taperLength = Number(opts.taperLength);
+    }
+    if (Array.isArray(opts.taperFaces) && opts.taperFaces.length > 0) {
+      const cleaned = opts.taperFaces.filter((f): f is TaperFace => VALID_TAPER_FACES.has(f));
+      if (cleaned.length > 0) part.taperFaces = cleaned;
+    }
     if (opts.chamfer !== undefined) part.chamfer = opts.chamfer;
     if (opts.chamferEdge) part.chamferEdge = opts.chamferEdge;
     if (opts.edgeProfile) part.edgeProfile = opts.edgeProfile;
@@ -240,6 +251,13 @@ export function evaluateWoodworkingScript(
   ) => addPart('cylinder', name, size, origin, { ...opts, shape: 'cylinder' });
 
   const dowel = cylinder;
+
+  const sphere = (
+    name: string,
+    size: [number, number, number],
+    origin: [number, number, number],
+    opts?: BoardOptions
+  ) => addPart('sphere', name, size, origin, { ...opts, shape: 'sphere' });
 
   const polygon = (
     name: string,
@@ -334,6 +352,7 @@ export function evaluateWoodworkingScript(
     'box',
     'cylinder',
     'dowel',
+    'sphere',
     'polygon',
     'material',
     'window',
@@ -359,6 +378,7 @@ export function evaluateWoodworkingScript(
     box,
     cylinder,
     dowel,
+    sphere,
     polygon,
     material,
     undefined,
@@ -445,6 +465,8 @@ export function specToScript(spec: FurnitureSpec): string {
       if (p.extrudeAxis) opts.extrudeAxis = p.extrudeAxis;
       if (p.taper !== undefined) opts.taper = p.taper;
       if (p.taperEnd) opts.taperEnd = p.taperEnd;
+      if (p.taperLength !== undefined) opts.taperLength = p.taperLength;
+      if (Array.isArray(p.taperFaces) && p.taperFaces.length > 0) opts.taperFaces = p.taperFaces;
       if (p.eaveHeight !== undefined) opts.eaveHeight = p.eaveHeight;
       if (p.holes && p.holes.length > 0) opts.holes = p.holes;
       if (p.rotate) opts.rotate = p.rotate;
@@ -475,7 +497,7 @@ export function specToScript(spec: FurnitureSpec): string {
         const polyOptStr = Object.keys(polyOpts).length > 0 ? `, ${JSON.stringify(polyOpts)}` : '';
         lines.push(`  polygon(${JSON.stringify(displayName)}, ${JSON.stringify(worldPts)}, ${fmtNum(depthStart)}, ${fmtNum(thickness)}${polyOptStr});`);
       } else {
-        const fn = p.shape === 'cylinder' ? 'cylinder' : 'board';
+        const fn = p.shape === 'cylinder' ? 'cylinder' : p.shape === 'sphere' ? 'sphere' : 'board';
         lines.push(`  ${fn}(${JSON.stringify(displayName)}, ${fmtVec(p.size)}, ${fmtVec(p.origin)}${optStr});`);
       }
     }

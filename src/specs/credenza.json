@@ -1,867 +1,351 @@
 {
-  "name": "Mid-Century Walnut Credenza",
+  "name": "Simple Table with Tapered Legs",
   "units": "in",
   "material": [
     {
       "name": "hardwood",
-      "thickness": 1,
-      "color": [
-        0.68,
-        0.48,
-        0.3
-      ]
-    },
-    {
-      "name": "box_stock",
-      "thickness": 0.5,
-      "color": [
-        0.72,
-        0.52,
-        0.34
-      ]
-    },
-    {
-      "name": "3/4 plywood",
-      "thickness": 0.75,
-      "color": [
-        0.74,
-        0.56,
-        0.38
-      ]
-    },
-    {
-      "name": "1/4 plywood",
-      "thickness": 0.25,
-      "color": [
-        0.72,
-        0.54,
-        0.36
-      ]
-    },
-    {
-      "name": "brass",
-      "kind": "hardware",
-      "color": [
-        0.8,
-        0.64,
-        0.3
-      ]
+      "thickness": 0.75
     }
   ],
   "parts": [
     {
-      "id": "leg_leg_front_left",
-      "name": "Leg Front Left",
-      "subassembly": "leg",
+      "id": "desktop",
+      "name": "Desktop",
       "origin": [
         0,
-        0,
-        0
-      ],
-      "size": [
-        1,
-        1,
-        30
-      ],
-      "shape": "box"
-    },
-    {
-      "id": "leg_leg_rear_left",
-      "name": "Leg Rear Left",
-      "subassembly": "leg",
-      "origin": [
-        0,
-        17,
-        0
-      ],
-      "size": [
-        1,
-        1,
-        30
-      ],
-      "shape": "box"
-    },
-    {
-      "id": "leg_leg_front_right",
-      "name": "Leg Front Right",
-      "subassembly": "leg",
-      "origin": [
-        59,
-        0,
-        0
-      ],
-      "size": [
-        1,
-        1,
-        30
-      ],
-      "shape": "box"
-    },
-    {
-      "id": "leg_leg_rear_right",
-      "name": "Leg Rear Right",
-      "subassembly": "leg",
-      "origin": [
-        59,
-        17,
-        0
-      ],
-      "size": [
-        1,
-        1,
-        30
-      ],
-      "shape": "box"
-    },
-    {
-      "id": "top_frame_top_rail_left",
-      "name": "Top Rail Left",
-      "subassembly": "top_frame",
-      "origin": [
-        0,
-        1,
-        29
-      ],
-      "size": [
-        1,
-        16,
-        1
-      ],
-      "shape": "box"
-    },
-    {
-      "id": "top_frame_top_rail_right",
-      "name": "Top Rail Right",
-      "subassembly": "top_frame",
-      "origin": [
-        59,
-        1,
-        29
-      ],
-      "size": [
-        1,
-        16,
-        1
-      ],
-      "shape": "box"
-    },
-    {
-      "id": "top_frame_top_rail_front",
-      "name": "Top Rail Front",
-      "subassembly": "top_frame",
-      "origin": [
-        1,
         0,
         29
       ],
       "size": [
-        58,
-        1,
-        1
-      ],
-      "shape": "box"
-    },
-    {
-      "id": "top_frame_top_rail_back",
-      "name": "Top Rail Back",
-      "subassembly": "top_frame",
-      "origin": [
-        1,
-        17,
-        29
-      ],
-      "size": [
-        58,
-        1,
-        1
-      ],
-      "shape": "box"
-    },
-    {
-      "id": "rail_bottom_rail_left",
-      "name": "Bottom Rail Left",
-      "subassembly": "rail",
-      "origin": [
-        0,
-        1,
-        4
-      ],
-      "size": [
-        1,
-        16,
-        1
-      ],
-      "shape": "box"
-    },
-    {
-      "id": "rail_bottom_rail_right",
-      "name": "Bottom Rail Right",
-      "subassembly": "rail",
-      "origin": [
-        59,
-        1,
-        4
-      ],
-      "size": [
-        1,
-        16,
-        1
-      ],
-      "shape": "box"
-    },
-    {
-      "id": "rail_bottom_rail_front",
-      "name": "Bottom Rail Front",
-      "subassembly": "rail",
-      "origin": [
-        1,
-        0,
-        4
-      ],
-      "size": [
-        58,
-        1,
-        1
-      ],
-      "shape": "box"
-    },
-    {
-      "id": "rail_bottom_rail_back",
-      "name": "Bottom Rail Back",
-      "subassembly": "rail",
-      "origin": [
-        1,
-        17,
-        4
-      ],
-      "size": [
-        58,
-        1,
-        1
-      ],
-      "shape": "box"
-    },
-    {
-      "id": "rail_shelf_rail_front",
-      "name": "Shelf Rail Front",
-      "subassembly": "rail",
-      "origin": [
+        60,
         28,
-        0,
-        16.375
-      ],
-      "size": [
-        31,
-        1,
         1
       ],
       "shape": "box"
     },
     {
-      "id": "stile_drawer_stile",
-      "name": "Drawer Stile",
-      "subassembly": "stile",
+      "id": "base_frame_front_left_leg",
+      "name": "Front Left Leg",
+      "subassembly": "Base Frame",
       "origin": [
-        27,
-        0,
-        5
+        1.75,
+        1.5,
+        0
       ],
       "size": [
-        1,
-        1,
-        24
+        2.25,
+        2.25,
+        29
+      ],
+      "shape": "box",
+      "taper": 0.5555555555555556,
+      "taperEnd": "bottom",
+      "taperLength": 25,
+      "taperFaces": [
+        "+x",
+        "+y"
+      ]
+    },
+    {
+      "id": "base_frame_front_right_leg",
+      "name": "Front Right Leg",
+      "subassembly": "Base Frame",
+      "origin": [
+        56,
+        1.5,
+        0
+      ],
+      "size": [
+        2.25,
+        2.25,
+        29
+      ],
+      "shape": "box",
+      "taper": 0.5555555555555556,
+      "taperEnd": "bottom",
+      "taperLength": 25,
+      "taperFaces": [
+        "-x",
+        "+y"
+      ]
+    },
+    {
+      "id": "base_frame_back_left_leg",
+      "name": "Back Left Leg",
+      "subassembly": "Base Frame",
+      "origin": [
+        1.75,
+        24.75,
+        0
+      ],
+      "size": [
+        2.25,
+        2.25,
+        29
+      ],
+      "shape": "box",
+      "taper": 0.5555555555555556,
+      "taperEnd": "bottom",
+      "taperLength": 25,
+      "taperFaces": [
+        "+x",
+        "-y"
+      ]
+    },
+    {
+      "id": "base_frame_back_right_leg",
+      "name": "Back Right Leg",
+      "subassembly": "Base Frame",
+      "origin": [
+        56,
+        24.75,
+        0
+      ],
+      "size": [
+        2.25,
+        2.25,
+        29
+      ],
+      "shape": "box",
+      "taper": 0.5555555555555556,
+      "taperEnd": "bottom",
+      "taperLength": 25,
+      "taperFaces": [
+        "-x",
+        "-y"
+      ]
+    },
+    {
+      "id": "base_frame_front_apron",
+      "name": "Front Apron",
+      "subassembly": "Base Frame",
+      "origin": [
+        4,
+        1.75,
+        25
+      ],
+      "size": [
+        52,
+        0.75,
+        4
       ],
       "shape": "box"
     },
     {
-      "id": "side_panel_left_panel",
-      "name": "Left Panel",
-      "subassembly": "side_panel",
+      "id": "base_frame_back_apron",
+      "name": "Back Apron",
+      "subassembly": "Base Frame",
       "origin": [
-        0.125,
-        1,
-        5
-      ],
-      "size": [
-        0.75,
-        16,
-        24
-      ],
-      "shape": "box",
-      "material": "3/4 plywood"
-    },
-    {
-      "id": "side_panel_right_panel",
-      "name": "Right Panel",
-      "subassembly": "side_panel",
-      "origin": [
-        59.125,
-        1,
-        5
-      ],
-      "size": [
-        0.75,
-        16,
-        24
-      ],
-      "shape": "box",
-      "material": "3/4 plywood"
-    },
-    {
-      "id": "bottom_case_bottom",
-      "name": "Case Bottom",
-      "subassembly": "bottom",
-      "origin": [
-        1,
-        1,
-        4.25
-      ],
-      "size": [
-        58,
-        16,
-        0.75
-      ],
-      "shape": "box",
-      "material": "3/4 plywood"
-    },
-    {
-      "id": "divider_divider",
-      "name": "Divider",
-      "subassembly": "divider",
-      "origin": [
-        27,
-        1,
-        5
-      ],
-      "size": [
-        0.75,
-        16,
-        24
-      ],
-      "shape": "box",
-      "material": "3/4 plywood"
-    },
-    {
-      "id": "back_back",
-      "name": "Back",
-      "subassembly": "back",
-      "origin": [
-        1,
-        17,
-        5
-      ],
-      "size": [
-        58,
-        0.25,
-        24
-      ],
-      "shape": "box",
-      "material": "1/4 plywood"
-    },
-    {
-      "id": "shelf_shelf",
-      "name": "Shelf",
-      "subassembly": "shelf",
-      "origin": [
-        27.75,
-        1,
-        16.625
-      ],
-      "size": [
-        31.25,
-        16,
-        0.75
-      ],
-      "shape": "box",
-      "material": "3/4 plywood"
-    },
-    {
-      "id": "top_panel_top_panel",
-      "name": "Top Panel",
-      "subassembly": "top_panel",
-      "origin": [
-        1,
-        1,
-        29.25
-      ],
-      "size": [
-        58,
-        16,
-        0.75
-      ],
-      "shape": "box",
-      "material": "3/4 plywood"
-    },
-    {
-      "id": "drawer_1_drawer_front_1",
-      "name": "Drawer Front 1",
-      "subassembly": "drawer_1",
-      "origin": [
-        1.125,
-        0.125,
-        5.125
-      ],
-      "size": [
-        25.75,
-        0.75,
-        7.8333
-      ],
-      "shape": "box",
-      "material": "hardwood"
-    },
-    {
-      "id": "drawer_1_drawer_subfront_1",
-      "name": "Drawer Subfront 1",
-      "subassembly": "drawer_1",
-      "origin": [
-        2,
-        0.875,
-        5.665
-      ],
-      "size": [
-        24,
-        0.5,
-        6.75
-      ],
-      "shape": "box",
-      "material": "box_stock",
-      "joinery": "box_pins"
-    },
-    {
-      "id": "drawer_1_drawer_back_1",
-      "name": "Drawer Back 1",
-      "subassembly": "drawer_1",
-      "origin": [
-        2,
-        15.375,
-        5.665
-      ],
-      "size": [
-        24,
-        0.5,
-        6.75
-      ],
-      "shape": "box",
-      "material": "box_stock",
-      "joinery": "box_pins"
-    },
-    {
-      "id": "drawer_1_drawer_side_left_1",
-      "name": "Drawer Side Left 1",
-      "subassembly": "drawer_1",
-      "origin": [
-        1.5,
-        0.875,
-        5.665
-      ],
-      "size": [
-        0.5,
-        15,
-        6.75
-      ],
-      "shape": "box",
-      "material": "box_stock",
-      "joinery": "box_tails"
-    },
-    {
-      "id": "drawer_1_drawer_side_right_1",
-      "name": "Drawer Side Right 1",
-      "subassembly": "drawer_1",
-      "origin": [
+        4,
         26,
-        0.875,
-        5.665
+        25
       ],
       "size": [
-        0.5,
-        15,
-        6.75
+        52,
+        0.75,
+        4
       ],
-      "shape": "box",
-      "material": "box_stock",
-      "joinery": "box_tails"
+      "shape": "box"
     },
     {
-      "id": "drawer_1_drawer_bottom_1",
-      "name": "Drawer Bottom 1",
-      "subassembly": "drawer_1",
+      "id": "base_frame_left_apron",
+      "name": "Left Apron",
+      "subassembly": "Base Frame",
       "origin": [
-        1.75,
-        1.125,
-        5.915
+        2,
+        3.75,
+        25
       ],
       "size": [
-        24.5,
-        14.5,
-        0.25
+        0.75,
+        21,
+        4
       ],
-      "shape": "box",
-      "material": "1/4 plywood"
+      "shape": "box"
     },
     {
-      "id": "drawer_1_pull_1_bar",
-      "name": "Pull 1 Bar",
-      "subassembly": "drawer_1",
+      "id": "base_frame_right_apron",
+      "name": "Right Apron",
+      "subassembly": "Base Frame",
       "origin": [
-        11,
-        -0.875,
-        8.7917
+        57.25,
+        3.75,
+        25
+      ],
+      "size": [
+        0.75,
+        21,
+        4
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "base_frame_left_center_cleat",
+      "name": "Left Center Cleat",
+      "subassembly": "Base Frame",
+      "origin": [
+        20.395,
+        2.5,
+        26.5
+      ],
+      "size": [
+        0.75,
+        23.5,
+        2.5
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "base_frame_right_center_cleat",
+      "name": "Right Center Cleat",
+      "subassembly": "Base Frame",
+      "origin": [
+        39.605000000000004,
+        2.5,
+        26.5
+      ],
+      "size": [
+        0.75,
+        23.5,
+        2.5
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "corner_braces_front_left_corner_brace",
+      "name": "Front Left Corner Brace",
+      "subassembly": "Corner Braces",
+      "origin": [
+        2.75,
+        2.5,
+        26
       ],
       "size": [
         6,
-        0.5,
-        0.5
+        6,
+        2.5
       ],
-      "shape": "box",
-      "material": "brass"
+      "shape": "profile",
+      "profile": [
+        [
+          2.75,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          0,
+          2.75
+        ]
+      ]
     },
     {
-      "id": "drawer_1_pull_1_post_l",
-      "name": "Pull 1 Post L",
-      "subassembly": "drawer_1",
+      "id": "corner_braces_front_right_corner_brace",
+      "name": "Front Right Corner Brace",
+      "subassembly": "Corner Braces",
       "origin": [
-        11.25,
-        -0.375,
-        8.7917
-      ],
-      "size": [
-        0.5,
-        0.5,
-        0.5
-      ],
-      "shape": "box",
-      "material": "brass"
-    },
-    {
-      "id": "drawer_1_pull_1_post_r",
-      "name": "Pull 1 Post R",
-      "subassembly": "drawer_1",
-      "origin": [
-        16.25,
-        -0.375,
-        8.7917
-      ],
-      "size": [
-        0.5,
-        0.5,
-        0.5
-      ],
-      "shape": "box",
-      "material": "brass"
-    },
-    {
-      "id": "drawer_2_drawer_front_2",
-      "name": "Drawer Front 2",
-      "subassembly": "drawer_2",
-      "origin": [
-        1.125,
-        0.125,
-        13.0833
-      ],
-      "size": [
-        25.75,
-        0.75,
-        7.8333
-      ],
-      "shape": "box",
-      "material": "hardwood"
-    },
-    {
-      "id": "drawer_2_drawer_subfront_2",
-      "name": "Drawer Subfront 2",
-      "subassembly": "drawer_2",
-      "origin": [
-        2,
-        0.875,
-        13.6233
-      ],
-      "size": [
-        24,
-        0.5,
-        6.75
-      ],
-      "shape": "box",
-      "material": "box_stock",
-      "joinery": "box_pins"
-    },
-    {
-      "id": "drawer_2_drawer_back_2",
-      "name": "Drawer Back 2",
-      "subassembly": "drawer_2",
-      "origin": [
-        2,
-        15.375,
-        13.6233
-      ],
-      "size": [
-        24,
-        0.5,
-        6.75
-      ],
-      "shape": "box",
-      "material": "box_stock",
-      "joinery": "box_pins"
-    },
-    {
-      "id": "drawer_2_drawer_side_left_2",
-      "name": "Drawer Side Left 2",
-      "subassembly": "drawer_2",
-      "origin": [
-        1.5,
-        0.875,
-        13.6233
-      ],
-      "size": [
-        0.5,
-        15,
-        6.75
-      ],
-      "shape": "box",
-      "material": "box_stock",
-      "joinery": "box_tails"
-    },
-    {
-      "id": "drawer_2_drawer_side_right_2",
-      "name": "Drawer Side Right 2",
-      "subassembly": "drawer_2",
-      "origin": [
-        26,
-        0.875,
-        13.6233
-      ],
-      "size": [
-        0.5,
-        15,
-        6.75
-      ],
-      "shape": "box",
-      "material": "box_stock",
-      "joinery": "box_tails"
-    },
-    {
-      "id": "drawer_2_drawer_bottom_2",
-      "name": "Drawer Bottom 2",
-      "subassembly": "drawer_2",
-      "origin": [
-        1.75,
-        1.125,
-        13.8733
-      ],
-      "size": [
-        24.5,
-        14.5,
-        0.25
-      ],
-      "shape": "box",
-      "material": "1/4 plywood"
-    },
-    {
-      "id": "drawer_2_pull_2_bar",
-      "name": "Pull 2 Bar",
-      "subassembly": "drawer_2",
-      "origin": [
-        11,
-        -0.875,
-        16.75
+        51.25,
+        2.5,
+        26
       ],
       "size": [
         6,
-        0.5,
-        0.5
+        6,
+        2.5
       ],
-      "shape": "box",
-      "material": "brass"
+      "shape": "profile",
+      "profile": [
+        [
+          3.25,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          6,
+          2.75
+        ]
+      ]
     },
     {
-      "id": "drawer_2_pull_2_post_l",
-      "name": "Pull 2 Post L",
-      "subassembly": "drawer_2",
+      "id": "corner_braces_back_left_corner_brace",
+      "name": "Back Left Corner Brace",
+      "subassembly": "Corner Braces",
       "origin": [
-        11.25,
-        -0.375,
-        16.75
-      ],
-      "size": [
-        0.5,
-        0.5,
-        0.5
-      ],
-      "shape": "box",
-      "material": "brass"
-    },
-    {
-      "id": "drawer_2_pull_2_post_r",
-      "name": "Pull 2 Post R",
-      "subassembly": "drawer_2",
-      "origin": [
-        16.25,
-        -0.375,
-        16.75
-      ],
-      "size": [
-        0.5,
-        0.5,
-        0.5
-      ],
-      "shape": "box",
-      "material": "brass"
-    },
-    {
-      "id": "drawer_3_drawer_front_3",
-      "name": "Drawer Front 3",
-      "subassembly": "drawer_3",
-      "origin": [
-        1.125,
-        0.125,
-        21.0417
-      ],
-      "size": [
-        25.75,
-        0.75,
-        7.8333
-      ],
-      "shape": "box",
-      "material": "hardwood"
-    },
-    {
-      "id": "drawer_3_drawer_subfront_3",
-      "name": "Drawer Subfront 3",
-      "subassembly": "drawer_3",
-      "origin": [
-        2,
-        0.875,
-        21.581699999999998
-      ],
-      "size": [
-        24,
-        0.5,
-        6.75
-      ],
-      "shape": "box",
-      "material": "box_stock",
-      "joinery": "box_pins"
-    },
-    {
-      "id": "drawer_3_drawer_back_3",
-      "name": "Drawer Back 3",
-      "subassembly": "drawer_3",
-      "origin": [
-        2,
-        15.375,
-        21.581699999999998
-      ],
-      "size": [
-        24,
-        0.5,
-        6.75
-      ],
-      "shape": "box",
-      "material": "box_stock",
-      "joinery": "box_pins"
-    },
-    {
-      "id": "drawer_3_drawer_side_left_3",
-      "name": "Drawer Side Left 3",
-      "subassembly": "drawer_3",
-      "origin": [
-        1.5,
-        0.875,
-        21.581699999999998
-      ],
-      "size": [
-        0.5,
-        15,
-        6.75
-      ],
-      "shape": "box",
-      "material": "box_stock",
-      "joinery": "box_tails"
-    },
-    {
-      "id": "drawer_3_drawer_side_right_3",
-      "name": "Drawer Side Right 3",
-      "subassembly": "drawer_3",
-      "origin": [
-        26,
-        0.875,
-        21.581699999999998
-      ],
-      "size": [
-        0.5,
-        15,
-        6.75
-      ],
-      "shape": "box",
-      "material": "box_stock",
-      "joinery": "box_tails"
-    },
-    {
-      "id": "drawer_3_drawer_bottom_3",
-      "name": "Drawer Bottom 3",
-      "subassembly": "drawer_3",
-      "origin": [
-        1.75,
-        1.125,
-        21.831699999999998
-      ],
-      "size": [
-        24.5,
-        14.5,
-        0.25
-      ],
-      "shape": "box",
-      "material": "1/4 plywood"
-    },
-    {
-      "id": "drawer_3_pull_3_bar",
-      "name": "Pull 3 Bar",
-      "subassembly": "drawer_3",
-      "origin": [
-        11,
-        -0.875,
-        24.708399999999997
+        2.75,
+        20,
+        26
       ],
       "size": [
         6,
-        0.5,
-        0.5
+        6,
+        2.5
       ],
-      "shape": "box",
-      "material": "brass"
+      "shape": "profile",
+      "profile": [
+        [
+          2.75,
+          6
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          3.25
+        ]
+      ]
     },
     {
-      "id": "drawer_3_pull_3_post_l",
-      "name": "Pull 3 Post L",
-      "subassembly": "drawer_3",
+      "id": "corner_braces_back_right_corner_brace",
+      "name": "Back Right Corner Brace",
+      "subassembly": "Corner Braces",
       "origin": [
-        11.25,
-        -0.375,
-        24.708399999999997
+        51.25,
+        20,
+        26
       ],
       "size": [
-        0.5,
-        0.5,
-        0.5
+        6,
+        6,
+        2.5
       ],
-      "shape": "box",
-      "material": "brass"
-    },
-    {
-      "id": "drawer_3_pull_3_post_r",
-      "name": "Pull 3 Post R",
-      "subassembly": "drawer_3",
-      "origin": [
-        16.25,
-        -0.375,
-        24.708399999999997
-      ],
-      "size": [
-        0.5,
-        0.5,
-        0.5
-      ],
-      "shape": "box",
-      "material": "brass"
+      "shape": "profile",
+      "profile": [
+        [
+          3.25,
+          6
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          3.25
+        ]
+      ]
     }
   ]
 }

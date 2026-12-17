@@ -2,7 +2,7 @@
   {
     "id": "credenza",
     "specId": "credenza",
-    "title": "Mid-Century Walnut Credenza",
+    "title": "Simple Table with Tapered Legs",
     "category": "Storage",
     "defaultSpecies": "walnut"
   },
@@ -63,13 +63,6 @@
     "defaultSpecies": "white_oak"
   },
   {
-    "id": "dovetailed-jewelry-box",
-    "specId": "dovetailed_jewelry_box",
-    "title": "Dovetailed Jewelry Box",
-    "category": "Custom",
-    "defaultSpecies": "walnut"
-  },
-  {
     "id": "modern-maple-desk",
     "specId": "modern_maple_desk",
     "title": "Modern Maple Work Desk",
@@ -82,5 +75,26 @@
     "title": "Cherry Shaker Table",
     "category": "Custom",
     "defaultSpecies": "cherry"
+  },
+  {
+    "id": "walnut-credenza",
+    "specId": "walnut_credenza",
+    "title": "Walnut Credenza",
+    "category": "Custom",
+    "defaultSpecies": "walnut"
+  },
+  {
+    "id": "dovetailed-jewelry-box-2",
+    "specId": "dovetailed_jewelry_box_2",
+    "title": "Dovetailed Jewelry Box",
+    "category": "Custom",
+    "defaultSpecies": "walnut"
+  },
+  {
+    "id": "glass-top-coffee-table",
+    "specId": "glass_top_coffee_table",
+    "title": "Glass Top Coffee Table",
+    "category": "Custom",
+    "defaultSpecies": "walnut"
   }
 ]

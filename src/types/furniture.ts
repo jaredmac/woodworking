@@ -34,6 +34,8 @@ export interface HoleDef {
 }
 
 /** Single structural or hardware component within a {@link FurnitureSpec}. */
+export type TaperFace = '+x' | '-x' | '+y' | '-y';
+
 export interface PartDef {
   id: string;
   name?: string;
@@ -41,12 +43,14 @@ export interface PartDef {
   role?: string;
   origin: [number, number, number]; // [minX, minY, minZ] in spec units (where Z is vertical elevation)
   size: [number, number, number];   // [sizeX, sizeY, sizeZ]
-  shape?: 'box' | 'cylinder' | 'chamfer' | 'ogee' | 'rounded' | 'profile' | 'gable' | 'arch';
+  shape?: 'box' | 'cylinder' | 'sphere' | 'chamfer' | 'ogee' | 'rounded' | 'profile' | 'gable' | 'arch';
   grain?: 'x' | 'y' | 'z';
   kind?: 'wood' | 'sheet' | 'hardware';
   species?: WoodSpecies;
   taper?: number;
   taperEnd?: 'bottom' | 'top';
+  taperLength?: number;
+  taperFaces?: TaperFace[];
   chamfer?: number | [number, number, number, number];
   chamferEdge?: 'top' | 'bottom' | 'both';
   edgeProfile?: 'chamfer' | 'ogee';

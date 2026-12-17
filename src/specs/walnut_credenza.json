@@ -1,0 +1,710 @@
+{
+  "name": "Walnut Credenza",
+  "units": "in",
+  "material": [
+    {
+      "name": "brass",
+      "kind": "hardware",
+      "color": [
+        0.82,
+        0.68,
+        0.28
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "left_side_left_side_front_stile_leg",
+      "name": "Left Side Front Stile / Leg",
+      "subassembly": "Left Side",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.75,
+        1,
+        28
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "left_side_left_side_rear_stile_leg",
+      "name": "Left Side Rear Stile / Leg",
+      "subassembly": "Left Side",
+      "origin": [
+        0,
+        17,
+        0
+      ],
+      "size": [
+        0.75,
+        1,
+        28
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "left_side_left_side_bottom_rail",
+      "name": "Left Side Bottom Rail",
+      "subassembly": "Left Side",
+      "origin": [
+        0,
+        1,
+        5.5
+      ],
+      "size": [
+        0.75,
+        16,
+        1
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "left_side_left_side_top_rail",
+      "name": "Left Side Top Rail",
+      "subassembly": "Left Side",
+      "origin": [
+        0,
+        1,
+        27.25
+      ],
+      "size": [
+        0.75,
+        16,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "left_side_left_side_panel",
+      "name": "Left Side Panel",
+      "subassembly": "Left Side",
+      "origin": [
+        0.25,
+        1,
+        6.5
+      ],
+      "size": [
+        0.25,
+        16,
+        20.75
+      ],
+      "shape": "box",
+      "kind": "sheet"
+    },
+    {
+      "id": "right_side_right_side_front_stile_leg",
+      "name": "Right Side Front Stile / Leg",
+      "subassembly": "Right Side",
+      "origin": [
+        53.25,
+        0,
+        0
+      ],
+      "size": [
+        0.75,
+        1,
+        28
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_side_right_side_rear_stile_leg",
+      "name": "Right Side Rear Stile / Leg",
+      "subassembly": "Right Side",
+      "origin": [
+        53.25,
+        17,
+        0
+      ],
+      "size": [
+        0.75,
+        1,
+        28
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_side_right_side_bottom_rail",
+      "name": "Right Side Bottom Rail",
+      "subassembly": "Right Side",
+      "origin": [
+        53.25,
+        1,
+        5.5
+      ],
+      "size": [
+        0.75,
+        16,
+        1
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_side_right_side_top_rail",
+      "name": "Right Side Top Rail",
+      "subassembly": "Right Side",
+      "origin": [
+        53.25,
+        1,
+        27.25
+      ],
+      "size": [
+        0.75,
+        16,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_side_right_side_panel",
+      "name": "Right Side Panel",
+      "subassembly": "Right Side",
+      "origin": [
+        53.5,
+        1,
+        6.5
+      ],
+      "size": [
+        0.25,
+        16,
+        20.75
+      ],
+      "shape": "box",
+      "kind": "sheet"
+    },
+    {
+      "id": "carcase_carcase_bottom",
+      "name": "Carcase Bottom",
+      "subassembly": "Carcase",
+      "origin": [
+        0.75,
+        0.75,
+        5.5
+      ],
+      "size": [
+        52.5,
+        16.5,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "carcase_front_bottom_frame_rail",
+      "name": "Front Bottom Frame Rail",
+      "subassembly": "Carcase",
+      "origin": [
+        0.75,
+        0,
+        5.5
+      ],
+      "size": [
+        52.5,
+        0.75,
+        1
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "carcase_back_bottom_frame_rail",
+      "name": "Back Bottom Frame Rail",
+      "subassembly": "Carcase",
+      "origin": [
+        0.75,
+        17.25,
+        5.5
+      ],
+      "size": [
+        52.5,
+        0.75,
+        1
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "carcase_front_top_frame_rail",
+      "name": "Front Top Frame Rail",
+      "subassembly": "Carcase",
+      "origin": [
+        0.75,
+        0,
+        27.25
+      ],
+      "size": [
+        52.5,
+        1,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "carcase_back_top_frame_rail",
+      "name": "Back Top Frame Rail",
+      "subassembly": "Carcase",
+      "origin": [
+        0.75,
+        17,
+        27.25
+      ],
+      "size": [
+        52.5,
+        1,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "carcase_embedded_credenza_top",
+      "name": "Embedded Credenza Top",
+      "subassembly": "Carcase",
+      "origin": [
+        0.75,
+        1,
+        27.25
+      ],
+      "size": [
+        52.5,
+        16,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "carcase_center_divider_front_frame",
+      "name": "Center Divider Front Frame",
+      "subassembly": "Carcase",
+      "origin": [
+        18.75,
+        0,
+        6.5
+      ],
+      "size": [
+        1,
+        0.75,
+        20.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "carcase_center_partition",
+      "name": "Center Partition",
+      "subassembly": "Carcase",
+      "origin": [
+        18.875,
+        0.75,
+        6.5
+      ],
+      "size": [
+        0.75,
+        16.75,
+        20.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "carcase_back_panel",
+      "name": "Back Panel",
+      "subassembly": "Carcase",
+      "origin": [
+        0.75,
+        16.75,
+        6.5
+      ],
+      "size": [
+        52.5,
+        0.5,
+        20.75
+      ],
+      "shape": "box",
+      "kind": "sheet"
+    },
+    {
+      "id": "right_bay_shelf_front_frame_rail",
+      "name": "Shelf Front Frame Rail",
+      "subassembly": "Right Bay",
+      "origin": [
+        19.75,
+        0.125,
+        16.375
+      ],
+      "size": [
+        33.5,
+        0.75,
+        1
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "right_bay_right_adjustable_shelf",
+      "name": "Right Adjustable Shelf",
+      "subassembly": "Right Bay",
+      "origin": [
+        19.75,
+        0.875,
+        16.5
+      ],
+      "size": [
+        33.5,
+        15.875,
+        0.75
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "bottom_drawer_bottom_drawer_front",
+      "name": "Bottom Drawer Front",
+      "subassembly": "Bottom Drawer",
+      "origin": [
+        0.8125,
+        0.125,
+        6.5625
+      ],
+      "size": [
+        17.875,
+        0.75,
+        6.833333333333333
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "bottom_drawer_bottom_drawer_left_side",
+      "name": "Bottom Drawer Left Side",
+      "subassembly": "Bottom Drawer",
+      "origin": [
+        1.1875,
+        0.875,
+        6.9375
+      ],
+      "size": [
+        0.5,
+        15.875,
+        6.083333333333333
+      ],
+      "shape": "box",
+      "joinery": "dovetail_tails"
+    },
+    {
+      "id": "bottom_drawer_bottom_drawer_right_side",
+      "name": "Bottom Drawer Right Side",
+      "subassembly": "Bottom Drawer",
+      "origin": [
+        17.8125,
+        0.875,
+        6.9375
+      ],
+      "size": [
+        0.5,
+        15.875,
+        6.083333333333333
+      ],
+      "shape": "box",
+      "joinery": "dovetail_tails"
+    },
+    {
+      "id": "bottom_drawer_bottom_drawer_sub_front",
+      "name": "Bottom Drawer Sub Front",
+      "subassembly": "Bottom Drawer",
+      "origin": [
+        1.6875,
+        0.875,
+        6.9375
+      ],
+      "size": [
+        16.125,
+        0.5,
+        6.083333333333333
+      ],
+      "shape": "box",
+      "joinery": "dovetail_pins"
+    },
+    {
+      "id": "bottom_drawer_bottom_drawer_back",
+      "name": "Bottom Drawer Back",
+      "subassembly": "Bottom Drawer",
+      "origin": [
+        1.6875,
+        16.25,
+        6.9375
+      ],
+      "size": [
+        16.125,
+        0.5,
+        6.083333333333333
+      ],
+      "shape": "box",
+      "joinery": "dovetail_pins"
+    },
+    {
+      "id": "bottom_drawer_bottom_drawer_bottom",
+      "name": "Bottom Drawer Bottom",
+      "subassembly": "Bottom Drawer",
+      "origin": [
+        1.6875,
+        1.375,
+        7.3125
+      ],
+      "size": [
+        16.125,
+        15.375,
+        0.25
+      ],
+      "shape": "box",
+      "kind": "sheet"
+    },
+    {
+      "id": "bottom_drawer_bottom_drawer_pull",
+      "name": "Bottom Drawer Pull",
+      "subassembly": "Bottom Drawer",
+      "origin": [
+        7.75,
+        -0.625,
+        9.791666666666666
+      ],
+      "size": [
+        4,
+        0.375,
+        0.375
+      ],
+      "shape": "cylinder",
+      "material": "brass"
+    },
+    {
+      "id": "middle_drawer_middle_drawer_front",
+      "name": "Middle Drawer Front",
+      "subassembly": "Middle Drawer",
+      "origin": [
+        0.8125,
+        0.125,
+        13.458333333333332
+      ],
+      "size": [
+        17.875,
+        0.75,
+        6.833333333333333
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "middle_drawer_middle_drawer_left_side",
+      "name": "Middle Drawer Left Side",
+      "subassembly": "Middle Drawer",
+      "origin": [
+        1.1875,
+        0.875,
+        13.833333333333332
+      ],
+      "size": [
+        0.5,
+        15.875,
+        6.083333333333333
+      ],
+      "shape": "box",
+      "joinery": "dovetail_tails"
+    },
+    {
+      "id": "middle_drawer_middle_drawer_right_side",
+      "name": "Middle Drawer Right Side",
+      "subassembly": "Middle Drawer",
+      "origin": [
+        17.8125,
+        0.875,
+        13.833333333333332
+      ],
+      "size": [
+        0.5,
+        15.875,
+        6.083333333333333
+      ],
+      "shape": "box",
+      "joinery": "dovetail_tails"
+    },
+    {
+      "id": "middle_drawer_middle_drawer_sub_front",
+      "name": "Middle Drawer Sub Front",
+      "subassembly": "Middle Drawer",
+      "origin": [
+        1.6875,
+        0.875,
+        13.833333333333332
+      ],
+      "size": [
+        16.125,
+        0.5,
+        6.083333333333333
+      ],
+      "shape": "box",
+      "joinery": "dovetail_pins"
+    },
+    {
+      "id": "middle_drawer_middle_drawer_back",
+      "name": "Middle Drawer Back",
+      "subassembly": "Middle Drawer",
+      "origin": [
+        1.6875,
+        16.25,
+        13.833333333333332
+      ],
+      "size": [
+        16.125,
+        0.5,
+        6.083333333333333
+      ],
+      "shape": "box",
+      "joinery": "dovetail_pins"
+    },
+    {
+      "id": "middle_drawer_middle_drawer_bottom",
+      "name": "Middle Drawer Bottom",
+      "subassembly": "Middle Drawer",
+      "origin": [
+        1.6875,
+        1.375,
+        14.208333333333332
+      ],
+      "size": [
+        16.125,
+        15.375,
+        0.25
+      ],
+      "shape": "box",
+      "kind": "sheet"
+    },
+    {
+      "id": "middle_drawer_middle_drawer_pull",
+      "name": "Middle Drawer Pull",
+      "subassembly": "Middle Drawer",
+      "origin": [
+        7.75,
+        -0.625,
+        16.6875
+      ],
+      "size": [
+        4,
+        0.375,
+        0.375
+      ],
+      "shape": "cylinder",
+      "material": "brass"
+    },
+    {
+      "id": "top_drawer_top_drawer_front",
+      "name": "Top Drawer Front",
+      "subassembly": "Top Drawer",
+      "origin": [
+        0.8125,
+        0.125,
+        20.354166666666664
+      ],
+      "size": [
+        17.875,
+        0.75,
+        6.833333333333333
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "top_drawer_top_drawer_left_side",
+      "name": "Top Drawer Left Side",
+      "subassembly": "Top Drawer",
+      "origin": [
+        1.1875,
+        0.875,
+        20.729166666666664
+      ],
+      "size": [
+        0.5,
+        15.875,
+        6.083333333333333
+      ],
+      "shape": "box",
+      "joinery": "dovetail_tails"
+    },
+    {
+      "id": "top_drawer_top_drawer_right_side",
+      "name": "Top Drawer Right Side",
+      "subassembly": "Top Drawer",
+      "origin": [
+        17.8125,
+        0.875,
+        20.729166666666664
+      ],
+      "size": [
+        0.5,
+        15.875,
+        6.083333333333333
+      ],
+      "shape": "box",
+      "joinery": "dovetail_tails"
+    },
+    {
+      "id": "top_drawer_top_drawer_sub_front",
+      "name": "Top Drawer Sub Front",
+      "subassembly": "Top Drawer",
+      "origin": [
+        1.6875,
+        0.875,
+        20.729166666666664
+      ],
+      "size": [
+        16.125,
+        0.5,
+        6.083333333333333
+      ],
+      "shape": "box",
+      "joinery": "dovetail_pins"
+    },
+    {
+      "id": "top_drawer_top_drawer_back",
+      "name": "Top Drawer Back",
+      "subassembly": "Top Drawer",
+      "origin": [
+        1.6875,
+        16.25,
+        20.729166666666664
+      ],
+      "size": [
+        16.125,
+        0.5,
+        6.083333333333333
+      ],
+      "shape": "box",
+      "joinery": "dovetail_pins"
+    },
+    {
+      "id": "top_drawer_top_drawer_bottom",
+      "name": "Top Drawer Bottom",
+      "subassembly": "Top Drawer",
+      "origin": [
+        1.6875,
+        1.375,
+        21.104166666666664
+      ],
+      "size": [
+        16.125,
+        15.375,
+        0.25
+      ],
+      "shape": "box",
+      "kind": "sheet"
+    },
+    {
+      "id": "top_drawer_top_drawer_pull",
+      "name": "Top Drawer Pull",
+      "subassembly": "Top Drawer",
+      "origin": [
+        7.75,
+        -0.625,
+        23.583333333333332
+      ],
+      "size": [
+        4,
+        0.375,
+        0.375
+      ],
+      "shape": "cylinder",
+      "material": "brass"
+    }
+  ]
+}

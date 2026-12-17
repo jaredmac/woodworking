@@ -170,6 +170,10 @@ export function generateFurnitureGeometry(
         }
       }
       applyWoodUVs(geometry);
+    } else if (part.shape === 'sphere') {
+      geometry = new THREE.SphereGeometry(0.5, 28, 20);
+      geometry.scale(dimWidth, dimHeight, dimDepth);
+      applyWoodUVs(geometry);
     } else if (part.shape === 'profile' || part.segments) {
       const extrudeDepth = part.extrudeAxis === 'x' ? sx : part.extrudeAxis === 'y' ? sy : sz;
       geometry = createProfileOrSegmentsGeometry(part, extrudeDepth);
@@ -205,7 +209,7 @@ export function generateFurnitureGeometry(
       const profileKind = part.shape === 'ogee' || part.edgeProfile === 'ogee' ? 'ogee' : 'chamfer';
       geometry = createPerimeterChamferBoxGeometry(dimWidth, dimHeight, dimDepth, part.chamfer, part.taper, part.chamferEdge, part.taperEnd, profileKind);
     } else {
-      geometry = createWoodBoxGeometry(dimWidth, dimHeight, dimDepth, part.taper, part.taperEnd);
+      geometry = createWoodBoxGeometry(dimWidth, dimHeight, dimDepth, part.taper, part.taperEnd, part.taperLength, part.taperFaces);
     }
 
     // Mirror X-asymmetric geometry so spec x=0 (left edge) maps to viewer-left (+X from -Z camera)
@@ -216,6 +220,7 @@ export function generateFurnitureGeometry(
       (Array.isArray(part.holes) && part.holes.length > 0) ||
       (part.shape === 'chamfer' && isAsymmetricPlanChamfer(part.chamfer));
     if (needsXMirror) {
+      geometry = geometry.clone();
       geometry.scale(-1, 1, 1);
       flipWindingOrder(geometry);
       geometry.computeVertexNormals();
@@ -253,7 +258,10 @@ export function generateFurnitureGeometry(
 
     // Material & Hardware properties
     const matDef = part.material ? materialsMap.get(part.material) : undefined;
-    const isHardware = part.kind === 'hardware' || matDef?.kind === 'hardware';
+    const isGlazing =
+      part.role === 'glazing' ||
+      /\b(glass|acrylic|plexiglass|glazing)\b/i.test(part.material || '');
+    const isHardware = part.kind === 'hardware' || matDef?.kind === 'hardware' || isGlazing;
     let hardwareColor: string | undefined;
     let opacity = 1.0;
     let transparent = false;
@@ -261,12 +269,17 @@ export function generateFurnitureGeometry(
     let roughness = 0.55;
 
     if (isHardware) {
-      if (matDef?.name === 'acrylic' || part.role === 'glazing') {
+      if (isGlazing) {
         transparent = true;
-        opacity = 0.45;
-        roughness = 0.1;
-        metalness = 0.1;
-        hardwareColor = '#a8d5e5';
+        opacity = 0.38;
+        roughness = 0.08;
+        metalness = 0.12;
+        if (matDef?.color) {
+          const [r, g, b] = matDef.color;
+          hardwareColor = `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})`;
+        } else {
+          hardwareColor = '#bfe3f0';
+        }
       } else if (matDef?.name === 'brass') {
         metalness = 0.85;
         roughness = 0.25;
@@ -283,12 +296,12 @@ export function generateFurnitureGeometry(
     const isExplicitPlywood = part.kind === 'sheet' ||
                               (part.material && part.material.toLowerCase().includes('plywood')) || 
                               (part.role && part.role.toLowerCase().includes('plywood'));
-    const isNonWood = isHardware || part.role === 'glazing' || part.material === 'acrylic' || part.material === 'brass';
+    const isNonWood = isHardware || isGlazing || part.material === 'brass';
     const isPlywood = !isNonWood && (pieceWidth > 10.0 || Boolean(isExplicitPlywood));
 
     // Precompute / cache edge outline geometry
     let edgesGeometry: THREE.BufferGeometry | undefined;
-    if (!isHardware) {
+    if ((!isHardware || isGlazing) && part.shape !== 'sphere') {
       const isOgee = part.shape === 'ogee' || part.edgeProfile === 'ogee';
       const isDovetail =
         part.joinery === 'dovetail_tails' ||

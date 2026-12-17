@@ -1,0 +1,459 @@
+{
+  "name": "Glass Top Coffee Table",
+  "units": "in",
+  "material": [
+    {
+      "name": "glass",
+      "kind": "hardware",
+      "color": [
+        210,
+        230,
+        235
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "base_assembly_leg_1",
+      "name": "Leg 1",
+      "subassembly": "Base Assembly",
+      "origin": [
+        1.25,
+        1.25,
+        0
+      ],
+      "size": [
+        2,
+        2,
+        17
+      ],
+      "shape": "box",
+      "taper": 0.7,
+      "taperEnd": "bottom",
+      "taperLength": 12,
+      "taperFaces": [
+        "+x",
+        "+y"
+      ]
+    },
+    {
+      "id": "base_assembly_leg_2",
+      "name": "Leg 2",
+      "subassembly": "Base Assembly",
+      "origin": [
+        38.75,
+        1.25,
+        0
+      ],
+      "size": [
+        2,
+        2,
+        17
+      ],
+      "shape": "box",
+      "taper": 0.7,
+      "taperEnd": "bottom",
+      "taperLength": 12,
+      "taperFaces": [
+        "-x",
+        "+y"
+      ]
+    },
+    {
+      "id": "base_assembly_leg_3",
+      "name": "Leg 3",
+      "subassembly": "Base Assembly",
+      "origin": [
+        1.25,
+        20.75,
+        0
+      ],
+      "size": [
+        2,
+        2,
+        17
+      ],
+      "shape": "box",
+      "taper": 0.7,
+      "taperEnd": "bottom",
+      "taperLength": 12,
+      "taperFaces": [
+        "+x",
+        "-y"
+      ]
+    },
+    {
+      "id": "base_assembly_leg_4",
+      "name": "Leg 4",
+      "subassembly": "Base Assembly",
+      "origin": [
+        38.75,
+        20.75,
+        0
+      ],
+      "size": [
+        2,
+        2,
+        17
+      ],
+      "shape": "box",
+      "taper": 0.7,
+      "taperEnd": "bottom",
+      "taperLength": 12,
+      "taperFaces": [
+        "-x",
+        "-y"
+      ]
+    },
+    {
+      "id": "base_assembly_front_apron",
+      "name": "Front Apron",
+      "subassembly": "Base Assembly",
+      "origin": [
+        3.25,
+        1.5,
+        13.5
+      ],
+      "size": [
+        35.5,
+        0.75,
+        3.5
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "base_assembly_back_apron",
+      "name": "Back Apron",
+      "subassembly": "Base Assembly",
+      "origin": [
+        3.25,
+        21.75,
+        13.5
+      ],
+      "size": [
+        35.5,
+        0.75,
+        3.5
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "base_assembly_left_side_apron",
+      "name": "Left Side Apron",
+      "subassembly": "Base Assembly",
+      "origin": [
+        1.5,
+        3.25,
+        13.5
+      ],
+      "size": [
+        0.75,
+        17.5,
+        3.5
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "base_assembly_right_side_apron",
+      "name": "Right Side Apron",
+      "subassembly": "Base Assembly",
+      "origin": [
+        39.75,
+        3.25,
+        13.5
+      ],
+      "size": [
+        0.75,
+        17.5,
+        3.5
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "base_assembly_corner_brace_front_left",
+      "name": "Corner Brace Front-Left",
+      "subassembly": "Base Assembly",
+      "origin": [
+        2.25,
+        2.25,
+        14.5
+      ],
+      "size": [
+        4.75,
+        4.75,
+        2
+      ],
+      "shape": "profile",
+      "profile": [
+        [
+          2,
+          0
+        ],
+        [
+          4.75,
+          0
+        ],
+        [
+          0,
+          4.75
+        ],
+        [
+          0,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "base_assembly_corner_brace_front_right",
+      "name": "Corner Brace Front-Right",
+      "subassembly": "Base Assembly",
+      "origin": [
+        35,
+        2.25,
+        14.5
+      ],
+      "size": [
+        4.75,
+        4.75,
+        2
+      ],
+      "shape": "profile",
+      "profile": [
+        [
+          2.75,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          4.75,
+          4.75
+        ],
+        [
+          4.75,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "base_assembly_corner_brace_rear_left",
+      "name": "Corner Brace Rear-Left",
+      "subassembly": "Base Assembly",
+      "origin": [
+        2.25,
+        17,
+        14.5
+      ],
+      "size": [
+        4.75,
+        4.75,
+        2
+      ],
+      "shape": "profile",
+      "profile": [
+        [
+          2,
+          4.75
+        ],
+        [
+          4.75,
+          4.75
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          2.75
+        ]
+      ]
+    },
+    {
+      "id": "base_assembly_corner_brace_rear_right",
+      "name": "Corner Brace Rear-Right",
+      "subassembly": "Base Assembly",
+      "origin": [
+        35,
+        17,
+        14.5
+      ],
+      "size": [
+        4.75,
+        4.75,
+        2
+      ],
+      "shape": "profile",
+      "profile": [
+        [
+          2.75,
+          4.75
+        ],
+        [
+          0,
+          4.75
+        ],
+        [
+          4.75,
+          0
+        ],
+        [
+          4.75,
+          2.75
+        ]
+      ]
+    },
+    {
+      "id": "tabletop_frame_top_frame_front_rail",
+      "name": "Top Frame Front Rail",
+      "subassembly": "Tabletop Frame",
+      "origin": [
+        0,
+        0,
+        17
+      ],
+      "size": [
+        42,
+        3.5,
+        1
+      ],
+      "shape": "box",
+      "grain": "x"
+    },
+    {
+      "id": "tabletop_frame_top_frame_back_rail",
+      "name": "Top Frame Back Rail",
+      "subassembly": "Tabletop Frame",
+      "origin": [
+        0,
+        20.5,
+        17
+      ],
+      "size": [
+        42,
+        3.5,
+        1
+      ],
+      "shape": "box",
+      "grain": "x"
+    },
+    {
+      "id": "tabletop_frame_top_frame_left_stile",
+      "name": "Top Frame Left Stile",
+      "subassembly": "Tabletop Frame",
+      "origin": [
+        0,
+        3.5,
+        17
+      ],
+      "size": [
+        3.5,
+        17,
+        1
+      ],
+      "shape": "box",
+      "grain": "y"
+    },
+    {
+      "id": "tabletop_frame_top_frame_right_stile",
+      "name": "Top Frame Right Stile",
+      "subassembly": "Tabletop Frame",
+      "origin": [
+        38.5,
+        3.5,
+        17
+      ],
+      "size": [
+        3.5,
+        17,
+        1
+      ],
+      "shape": "box",
+      "grain": "y"
+    },
+    {
+      "id": "tabletop_frame_glass_support_cleat_front",
+      "name": "Glass Support Cleat Front",
+      "subassembly": "Tabletop Frame",
+      "origin": [
+        3.5,
+        3.5,
+        17
+      ],
+      "size": [
+        35,
+        0.5,
+        0.625
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "tabletop_frame_glass_support_cleat_back",
+      "name": "Glass Support Cleat Back",
+      "subassembly": "Tabletop Frame",
+      "origin": [
+        3.5,
+        20,
+        17
+      ],
+      "size": [
+        35,
+        0.5,
+        0.625
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "tabletop_frame_glass_support_cleat_left",
+      "name": "Glass Support Cleat Left",
+      "subassembly": "Tabletop Frame",
+      "origin": [
+        3.5,
+        4,
+        17
+      ],
+      "size": [
+        0.5,
+        16,
+        0.625
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "tabletop_frame_glass_support_cleat_right",
+      "name": "Glass Support Cleat Right",
+      "subassembly": "Tabletop Frame",
+      "origin": [
+        38,
+        4,
+        17
+      ],
+      "size": [
+        0.5,
+        16,
+        0.625
+      ],
+      "shape": "box"
+    },
+    {
+      "id": "glass_top_insert_tempered_glass_top",
+      "name": "Tempered Glass Top",
+      "subassembly": "Glass Top Insert",
+      "origin": [
+        3.0625,
+        3.0625,
+        17.625
+      ],
+      "size": [
+        35.875,
+        17.875,
+        0.375
+      ],
+      "shape": "box",
+      "kind": "hardware",
+      "material": "glass"
+    }
+  ]
+}

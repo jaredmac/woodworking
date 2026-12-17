@@ -7,9 +7,11 @@ import spec_5 from './corner_shelf.json';
 import spec_6 from './modern_open_tunnel_side_table.json';
 import spec_7 from './shaker_platform_bed.json';
 import spec_8 from './shaker_writing_desk.json';
-import spec_9 from './dovetailed_jewelry_box.json';
-import spec_10 from './modern_maple_desk.json';
-import spec_11 from './cherry_shaker_table.json';
+import spec_9 from './modern_maple_desk.json';
+import spec_10 from './cherry_shaker_table.json';
+import spec_11 from './walnut_credenza.json';
+import spec_12 from './dovetailed_jewelry_box_2.json';
+import spec_13 from './glass_top_coffee_table.json';
 import examplesList from './examples.json';
 import { FurnitureSpec } from '../types/furniture';
 
@@ -24,9 +26,11 @@ export const BUILTIN_SPECS: Record<string, FurnitureSpec> = {
   'modern_open_tunnel_side_table': spec_6 as unknown as FurnitureSpec,
   'shaker_platform_bed': spec_7 as unknown as FurnitureSpec,
   'shaker_writing_desk': spec_8 as unknown as FurnitureSpec,
-  'dovetailed_jewelry_box': spec_9 as unknown as FurnitureSpec,
-  'modern_maple_desk': spec_10 as unknown as FurnitureSpec,
-  'cherry_shaker_table': spec_11 as unknown as FurnitureSpec,
+  'modern_maple_desk': spec_9 as unknown as FurnitureSpec,
+  'cherry_shaker_table': spec_10 as unknown as FurnitureSpec,
+  'walnut_credenza': spec_11 as unknown as FurnitureSpec,
+  'dovetailed_jewelry_box_2': spec_12 as unknown as FurnitureSpec,
+  'glass_top_coffee_table': spec_13 as unknown as FurnitureSpec,
 };
 
 /** Ordered list of built-in starter templates shown in the UI. */

@@ -21,6 +21,12 @@ import {
   isDebugModeEnabled,
   recordGeminiDebugEntry
 } from '../utils/debugLog';
+import {
+  getAnalyticsUserId,
+  resetAnalyticsSessionForTests,
+  trackAppOpenedOnce,
+  trackEvent
+} from '../analytics';
 
 function withMockBrowserEnv(fn: (calls: { url: string; body?: any }[]) => Promise<void>) {
   const prevWindow = (globalThis as any).window;
@@ -254,5 +260,63 @@ test('debugLog: extracts blueprint/script/meta sections and persists entries in 
 
     clearGeminiDebugEntries();
     assert.equal(getGeminiDebugEntries().length, 0);
+  });
+});
+
+test('analytics: persists anonymous user_id, requires passcode, deduplicates app_opened, and handles errors safely', async () => {
+  await withMockBrowserEnv(async (calls) => {
+    resetAnalyticsSessionForTests();
+    localStorage.setItem('studio_proxy_url', 'https://proxy.example.workers.dev/');
+
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const headers = (init?.headers || {}) as Record<string, string>;
+      calls.push({ url, body: { headers, body: init?.body ? JSON.parse(String(init.body)) : undefined } });
+      if (calls.length === 3) {
+        throw new Error('Network offline');
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }) as typeof fetch;
+
+    const uid1 = getAnalyticsUserId();
+    const uid2 = getAnalyticsUserId();
+    assert.ok(uid1.length > 8);
+    assert.equal(uid1, uid2, 'Anonymous user ID should persist across calls');
+
+    // Before passcode is entered: no network call should be made
+    trackAppOpenedOnce();
+    await trackEvent('cut_list_opened', 'credenza');
+    assert.equal(calls.length, 0, 'Should not send analytics before studio passcode is set');
+
+    // Once passcode is entered: trackAppOpenedOnce fires once and subsequent calls are deduplicated
+    setStudioPasscode('boxjoint');
+    trackAppOpenedOnce();
+    trackAppOpenedOnce();
+    await new Promise(r => setTimeout(r, 10));
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, 'https://proxy.example.workers.dev/analytics');
+    assert.equal(calls[0].body.headers['X-Studio-Passcode'], 'boxjoint');
+    assert.deepEqual(calls[0].body.body, {
+      user_id: uid1,
+      event_type: 'app_opened',
+      project_id: null
+    });
+
+    // Event with project_id
+    await trackEvent('project_generated', 'saved_123');
+    assert.equal(calls.length, 2);
+    assert.deepEqual(calls[1].body.body, {
+      user_id: uid1,
+      event_type: 'project_generated',
+      project_id: 'saved_123'
+    });
+
+    // Network failure must not throw
+    await trackEvent('render_generated', 'saved_123');
+    assert.equal(calls.length, 3);
+
+    setStudioPasscode('');
+    localStorage.removeItem('studio_proxy_url');
+    resetAnalyticsSessionForTests();
   });
 });

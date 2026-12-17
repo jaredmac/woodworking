@@ -214,6 +214,57 @@ function saveExamplePlugin(): Plugin {
           res.end(JSON.stringify({ error: err?.message || 'Failed to promote example' }));
         }
       });
+
+      server.middlewares.use('/__dev/delete-example', async (req, res, next) => {
+        if (req.method !== 'POST') {
+          next();
+          return;
+        }
+        try {
+          const { specId } = await readJsonBody(req);
+          if (typeof specId !== 'string' || !/^[a-z0-9_]+$/.test(specId)) {
+            res.statusCode = 400;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: `Invalid example id: ${specId}` }));
+            return;
+          }
+
+          const specsDir = path.resolve(process.cwd(), 'src', 'specs');
+          const examplesPath = path.join(specsDir, 'examples.json');
+          if (!fs.existsSync(examplesPath)) {
+            res.statusCode = 404;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: 'examples.json not found' }));
+            return;
+          }
+
+          const manifest = JSON.parse(fs.readFileSync(examplesPath, 'utf-8'));
+          if (!Array.isArray(manifest) || !manifest.some((e: any) => e.specId === specId)) {
+            res.statusCode = 404;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: `Example not found: ${specId}` }));
+            return;
+          }
+
+          const nextManifest = manifest.filter((e: any) => e.specId !== specId);
+          fs.writeFileSync(examplesPath, JSON.stringify(nextManifest, null, 2) + '\n', 'utf-8');
+
+          const specPath = path.join(specsDir, `${specId}.json`);
+          if (fs.existsSync(specPath)) {
+            fs.unlinkSync(specPath);
+          }
+
+          regenerateSpecsIndex(specsDir, nextManifest);
+
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ ok: true, specId }));
+        } catch (err: any) {
+          res.statusCode = 500;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ error: err?.message || 'Failed to delete example' }));
+        }
+      });
     }
   };
 }

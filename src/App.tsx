@@ -15,6 +15,8 @@ import { RefinementBar } from './components/RefinementBar';
 import { ApiKeyModal } from './components/ApiKeyModal';
 import { DebugLogModal } from './components/DebugLogModal';
 import { isDebugModeEnabled } from './utils/debugLog';
+import { analyzePartDeletion, DeleteAnalysis } from './utils/partDeletion';
+import { trackAppOpenedOnce, trackEvent } from './analytics';
 import { generateFurnitureModel, refineFurnitureModel, hasApiKey, prewarmGeminiModels, generatePhotorealisticRoomRender } from './agent/geminiAgent';
 
 interface HistoryEntry {
@@ -86,11 +88,16 @@ export function App() {
   ]);
   const [conversationHistory, setConversationHistory] = useState<string[]>([]);
   const [historyStack, setHistoryStack] = useState<HistoryEntry[]>([]);
+  const [pendingDelete, setPendingDelete] = useState<DeleteAnalysis | null>(null);
 
-  // Pre-warm Gemini model discovery cache on startup / key updates
+  // Pre-warm Gemini model discovery cache on startup / key updates & track app open once
   useEffect(() => {
     prewarmGeminiModels();
   }, [apiKeyVersion]);
+
+  useEffect(() => {
+    trackAppOpenedOnce();
+  }, []);
 
   // Synchronize with browser Back / Forward buttons (PopState API)
   useEffect(() => {
@@ -206,10 +213,12 @@ export function App() {
       setSuggestedFollowUps(result.suggestedFollowUps);
       setSelectedSpecId('custom');
       setConversationHistory([`User: ${prompt}`, `Craftsman: ${result.craftsmanNote}`]);
-      persistSavedModel(result.spec, result.species, result.craftsmanNote, null);
+      const savedId = persistSavedModel(result.spec, result.species, result.craftsmanNote, null);
+      void trackEvent('project_generated', savedId);
     } catch (err: any) {
       console.error('Error generating model:', err);
       setApiError(err?.message || 'Unable to connect to Gemini AI. Please try again.');
+      void trackEvent('ai_error', activeSavedModelId || sourceExampleId || null);
     } finally {
       setIsInitialCrafting(false);
       setIsProcessingPrompt(false);
@@ -259,10 +268,12 @@ export function App() {
         `User: ${refinementPrompt}`,
         `Craftsman: ${result.craftsmanNote}`
       ]);
-      persistSavedModel(result.spec, result.species, result.craftsmanNote);
+      const savedId = persistSavedModel(result.spec, result.species, result.craftsmanNote);
+      void trackEvent('project_refined', savedId);
     } catch (err: any) {
       console.error('Error refining model:', err);
       setApiError(err?.message || 'Unable to connect to Gemini AI. Please try again.');
+      void trackEvent('ai_error', activeSavedModelId || sourceExampleId || null);
     } finally {
       setIsProcessingPrompt(false);
     }
@@ -285,6 +296,97 @@ export function App() {
     }
   };
 
+  const commitPartDeletion = (analysis: DeleteAnalysis) => {
+    setHistoryStack(prev => [
+      ...prev.slice(-9),
+      {
+        spec,
+        species: primarySpecies,
+        craftsmanNote,
+        suggestedFollowUps,
+        activePrompt
+      }
+    ]);
+    setSpec(analysis.nextSpec);
+    setSelectedPartId(null);
+    setSelectedPartIds([]);
+    setConversationHistory(prev => [
+      ...prev,
+      `User removed: ${analysis.removedNames.join(', ')}`
+    ]);
+    setCraftsmanNote(`Removed ${analysis.removedNames.join(', ')}.`);
+    if (activeSavedModelId !== null) {
+      persistSavedModel(analysis.nextSpec, primarySpecies, `Removed ${analysis.removedNames.join(', ')}.`);
+    }
+  };
+
+  const handleDeleteSelectedParts = () => {
+    const activeIds =
+      selectedPartIds.length > 0
+        ? selectedPartIds
+        : selectedPartId
+        ? [selectedPartId]
+        : [];
+    if (activeIds.length === 0) return;
+    const analysis = analyzePartDeletion(spec, activeIds);
+    if (!analysis) return;
+    if (analysis.requiresConfirmation) {
+      setPendingDelete(analysis);
+    } else {
+      commitPartDeletion(analysis);
+    }
+  };
+
+  // Global keyboard shortcuts: Delete/Backspace removes selected parts, Ctrl/Cmd+Z undoes
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (pendingDelete) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          setPendingDelete(null);
+        }
+        return;
+      }
+
+      if (
+        showStartPage ||
+        isCutListModalOpen ||
+        isRenderModalOpen ||
+        isApiKeyModalOpen ||
+        isDebugModalOpen ||
+        isProcessingPrompt ||
+        isInitialCrafting
+      ) {
+        return;
+      }
+
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+
+      if ((e.key === 'Delete' || e.key === 'Backspace') && (selectedPartIds.length > 0 || selectedPartId)) {
+        e.preventDefault();
+        handleDeleteSelectedParts();
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && historyStack.length > 0) {
+        e.preventDefault();
+        handleUndo();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  });
+
   const handleReturnHome = () => {
     setShowStartPage(true);
     if (window.history.state && window.history.state.page === 'model') {
@@ -297,12 +399,14 @@ export function App() {
     downloadCanvasPng(viewportCanvasRef.current, spec.name);
     setPhotoDownloaded(true);
     setTimeout(() => setPhotoDownloaded(false), 2000);
+    void trackEvent('project_exported', activeSavedModelId || sourceExampleId || null);
   };
 
   const handleExportBlueprint = () => {
     downloadBlueprintFile(spec);
     setBlueprintDownloaded(true);
     setTimeout(() => setBlueprintDownloaded(false), 2000);
+    void trackEvent('project_exported', activeSavedModelId || sourceExampleId || null);
   };
 
   const handleToggleArticulatedGroups = (keys: string[]) => {
@@ -393,6 +497,8 @@ export function App() {
     });
     setActiveSavedModelId(saved.id);
     setSavedModels(listSavedModels());
+    void trackEvent('project_saved', saved.id);
+    return saved.id;
   };
 
   const handlePrimarySpeciesChange = (nextSpecies: WoodSpecies) => {
@@ -557,6 +663,26 @@ export function App() {
     }
   };
 
+  const handleDeleteExample = async (specId: string) => {
+    if (!import.meta.env.DEV) return;
+    try {
+      const res = await fetch('/__dev/delete-example', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ specId })
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      if (sourceExampleId === specId) {
+        setSourceExampleId(null);
+      }
+    } catch (err: any) {
+      setApiError(err?.message || 'Failed to delete example.');
+    }
+  };
+
   // Clear cached photoreal render whenever the piece or finish changes
   useEffect(() => {
     setRenderedImageUrl(null);
@@ -585,8 +711,10 @@ export function App() {
       const result = await generatePhotorealisticRoomRender(snapshot, spec.name, primarySpecies);
       setRenderedImageUrl(result.imageUrl);
       setRenderedModelUsed(result.modelUsed);
+      void trackEvent('render_generated', activeSavedModelId || sourceExampleId || null);
     } catch (err: any) {
       setRenderError(err?.message || 'Failed to generate photorealistic render.');
+      void trackEvent('ai_error', activeSavedModelId || sourceExampleId || null);
     } finally {
       setIsRenderingPhoto(false);
     }
@@ -680,7 +808,11 @@ export function App() {
 
             <button
               type="button"
-              onClick={() => setIsExploded(!isExploded)}
+              onClick={() => {
+                const next = !isExploded;
+                setIsExploded(next);
+                if (next) void trackEvent('exploded_view_opened', activeSavedModelId || sourceExampleId || null);
+              }}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
                 isExploded
                   ? 'bg-stone-900 text-white border-stone-900'
@@ -723,7 +855,10 @@ export function App() {
             </span>
             <button
               type="button"
-              onClick={() => setIsCutListModalOpen(true)}
+              onClick={() => {
+                setIsCutListModalOpen(true);
+                void trackEvent('cut_list_opened', activeSavedModelId || sourceExampleId || null);
+              }}
               className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50/90 hover:bg-stone-100 text-stone-800 border border-stone-200/90 rounded-lg text-xs font-medium transition-all cursor-pointer"
             >
               <ClipboardList className="w-3.5 h-3.5 text-stone-500" />
@@ -828,7 +963,12 @@ export function App() {
 
             <button
               type="button"
-              onClick={() => { setIsExploded(!isExploded); setIsToolsMenuOpen(false); }}
+              onClick={() => {
+                const next = !isExploded;
+                setIsExploded(next);
+                setIsToolsMenuOpen(false);
+                if (next) void trackEvent('exploded_view_opened', activeSavedModelId || sourceExampleId || null);
+              }}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                 isExploded ? 'bg-stone-900 text-white border-stone-900' : 'bg-stone-50 hover:bg-stone-100 text-stone-800 border-stone-200'
               }`}
@@ -866,7 +1006,11 @@ export function App() {
 
             <button
               type="button"
-              onClick={() => { setIsCutListModalOpen(true); setIsToolsMenuOpen(false); }}
+              onClick={() => {
+                setIsCutListModalOpen(true);
+                setIsToolsMenuOpen(false);
+                void trackEvent('cut_list_opened', activeSavedModelId || sourceExampleId || null);
+              }}
               className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
             >
               <ClipboardList className="w-3.5 h-3.5 text-stone-500" />
@@ -930,6 +1074,7 @@ export function App() {
         selectedPartIds={selectedPartIds}
         setSelectedPartIds={setSelectedPartIds}
         onApplyPartFinish={handleApplyPartFinish}
+        onDeleteSelected={handleDeleteSelectedParts}
         showDimensions={showDimensions && !isCutListModalOpen && !isInitialCrafting}
         isExploded={isExploded && !isInitialCrafting}
         showRoom={!isInitialCrafting}
@@ -973,6 +1118,8 @@ export function App() {
         species={primarySpecies}
         isOpen={isCutListModalOpen}
         onClose={() => setIsCutListModalOpen(false)}
+        onShoppingListOpened={() => void trackEvent('shopping_list_opened', activeSavedModelId || sourceExampleId || null)}
+        onExported={() => void trackEvent('project_exported', activeSavedModelId || sourceExampleId || null)}
       />
 
       {/* Nano Banana Photorealistic Render Modal */}
@@ -1004,7 +1151,52 @@ export function App() {
           onRenameSavedModel={handleRenameSavedModel}
           onPromoteSavedModel={import.meta.env.DEV ? handlePromoteSavedModel : undefined}
           onRenameExample={import.meta.env.DEV ? handleRenameExample : undefined}
+          onDeleteExample={import.meta.env.DEV ? handleDeleteExample : undefined}
         />
+      )}
+
+      {/* Structural Delete Warning Modal */}
+      {pendingDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4"
+          onClick={() => setPendingDelete(null)}
+        >
+          <div
+            className="w-full max-w-md bg-[#faf9f5] border border-stone-200 rounded-2xl shadow-xl p-6 text-stone-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="font-serif text-lg font-semibold text-stone-900">
+              Delete structural {pendingDelete.removedParts.length === 1 ? 'part' : 'parts'}?
+            </h3>
+            <p className="text-xs text-stone-600 mt-1.5 leading-relaxed">
+              Deleting{' '}
+              <span className="font-medium text-stone-900">
+                {pendingDelete.removedNames.join(', ')}
+              </span>{' '}
+              may leave the design structurally incomplete, so it may be regenerated or re-anchored on your next edit.
+            </p>
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingDelete(null)}
+                className="px-3.5 py-2 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const toCommit = pendingDelete;
+                  setPendingDelete(null);
+                  commitPartDeletion(toCommit);
+                }}
+                className="px-3.5 py-2 rounded-lg text-xs font-medium bg-red-600 hover:bg-red-700 text-white transition-colors cursor-pointer"
+              >
+                Delete Anyway
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Gemini Debug Log Modal (Debug mode only) */}
@@ -1025,6 +1217,7 @@ export function App() {
         onKeySaved={() => {
           setApiKeyVersion(v => v + 1);
           setApiError(null);
+          trackAppOpenedOnce();
           const pending = pendingGeminiActionRef.current;
           pendingGeminiActionRef.current = null;
           if (pending) pending();

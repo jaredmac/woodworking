@@ -84,6 +84,8 @@ export const FurnitureMesh: React.FC<FurnitureMeshProps> = ({
         group.position.set(spec.slideX * p, 0, 0);
       } else if (spec.kind === 'door_hinged') {
         group.rotation.set(0, spec.swingRad * p, 0);
+      } else if (spec.kind === 'lid_hinged') {
+        group.rotation.set(spec.swingRad * p, 0, 0);
       }
     });
   });
@@ -128,7 +130,10 @@ export const FurnitureMesh: React.FC<FurnitureMeshProps> = ({
               receiveShadow
               onClick={(e) => {
                 e.stopPropagation();
-                onSelectPart(part.id, e.shiftKey);
+                onSelectPart(
+                  part.id,
+                  Boolean(e.shiftKey || e.ctrlKey || e.metaKey || e.nativeEvent?.ctrlKey || e.nativeEvent?.metaKey)
+                );
               }}
             >
               {part.isHardware ? (
@@ -138,6 +143,7 @@ export const FurnitureMesh: React.FC<FurnitureMeshProps> = ({
                   roughness={part.roughness ?? 0.25}
                   transparent={part.transparent ?? false}
                   opacity={part.opacity ?? 1.0}
+                  depthWrite={!part.transparent}
                   wireframe={wireframe}
                   emissive={isSelected ? '#2563eb' : '#000000'}
                   emissiveIntensity={isSelected ? 0.35 : 0}
@@ -161,8 +167,8 @@ export const FurnitureMesh: React.FC<FurnitureMeshProps> = ({
               )}
             </mesh>
 
-            {/* Subtle chamfer edge outline for craftsman presentation */}
-            {!part.isHardware && part.edgesGeometry && !isSelected && (
+            {/* Subtle edge outline for craftsman presentation */}
+            {(!part.isHardware || part.transparent) && part.edgesGeometry && !isSelected && (
               <lineSegments geometry={part.edgesGeometry}>
                 <lineBasicMaterial
                   color="#000000"
@@ -206,6 +212,7 @@ export const FurnitureMesh: React.FC<FurnitureMeshProps> = ({
               if (artSpec.kind === 'drawer') el.position.set(0, 0, artSpec.slideZ * p);
               else if (artSpec.kind === 'door_sliding') el.position.set(artSpec.slideX * p, 0, 0);
               else if (artSpec.kind === 'door_hinged') el.rotation.set(0, artSpec.swingRad * p, 0);
+              else if (artSpec.kind === 'lid_hinged') el.rotation.set(artSpec.swingRad * p, 0, 0);
             } else {
               articulatedRefs.current.delete(part.id);
             }
@@ -245,6 +252,17 @@ export const FurnitureMesh: React.FC<FurnitureMeshProps> = ({
               <group position={[artSpec.hingeX, 0, artSpec.hingeZ]}>
                 <group ref={bindRef}>
                   <group position={[-artSpec.hingeX, 0, -artSpec.hingeZ]}>
+                    {node}
+                    {inlineButton}
+                  </group>
+                </group>
+              </group>
+            );
+          } else if (artSpec.kind === 'lid_hinged') {
+            node = (
+              <group position={[0, artSpec.hingeY, artSpec.hingeZ]}>
+                <group ref={bindRef}>
+                  <group position={[0, -artSpec.hingeY, -artSpec.hingeZ]}>
                     {node}
                     {inlineButton}
                   </group>

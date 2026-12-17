@@ -10,10 +10,19 @@ interface CutListModalProps {
   species?: WoodSpecies;
   isOpen: boolean;
   onClose: () => void;
+  onShoppingListOpened?: () => void;
+  onExported?: () => void;
 }
 
 /** Modal displaying the grouped hardwood, plywood, and shopping cut list with CSV/Markdown export. */
-export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'white_oak', isOpen, onClose }) => {
+export const CutListModal: React.FC<CutListModalProps> = ({
+  model,
+  species = 'white_oak',
+  isOpen,
+  onClose,
+  onShoppingListOpened,
+  onExported,
+}) => {
   const [activeTab, setActiveTab] = useState<'cutlist' | 'shopping'>('cutlist');
   useEscapeKey(isOpen, onClose);
 
@@ -26,16 +35,19 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
     const csvData = exportCutListToCSV(report, model.name);
     const filename = `${model.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}-cutlist.csv`;
     downloadCsvFile(csvData, filename);
+    onExported?.();
   };
 
   const handleExportMarkdown = () => {
     const markdown = exportCutListToMarkdown(model, species);
     const filename = `${model.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-cutlist.md`;
     downloadMarkdownFile(markdown, filename);
+    onExported?.();
   };
 
   const handlePrint = () => {
     window.print();
+    onExported?.();
   };
 
   const renderPartTable = (parts: CutPart[]) => {
@@ -156,7 +168,12 @@ export const CutListModal: React.FC<CutListModalProps> = ({ model, species = 'wh
             Cut List
           </button>
           <button
-            onClick={() => setActiveTab('shopping')}
+            onClick={() => {
+              if (activeTab !== 'shopping') {
+                setActiveTab('shopping');
+                onShoppingListOpened?.();
+              }
+            }}
             className={`flex-shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-md font-medium transition cursor-pointer ${
               activeTab === 'shopping'
                 ? 'bg-stone-900 text-white'

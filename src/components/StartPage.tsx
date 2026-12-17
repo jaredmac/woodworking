@@ -39,6 +39,7 @@ interface StartPageProps {
   onRenameSavedModel?: (id: string, nextName: string) => void;
   onPromoteSavedModel?: (entry: SavedModelEntry) => void;
   onRenameExample?: (specId: string, nextTitle: string) => void;
+  onDeleteExample?: (specId: string) => void;
 }
 
 const ROTATING_PROMPT_IDEAS = [
@@ -64,6 +65,7 @@ export const StartPage: React.FC<StartPageProps> = ({
   onRenameSavedModel,
   onPromoteSavedModel,
   onRenameExample,
+  onDeleteExample,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isPromptFocused, setIsPromptFocused] = useState(false);
@@ -71,6 +73,7 @@ export const StartPage: React.FC<StartPageProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [exampleTitleOverrides, setExampleTitleOverrides] = useState<Record<string, string>>({});
+  const [deletedExampleIds, setDeletedExampleIds] = useState<Record<string, boolean>>({});
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -442,7 +445,7 @@ export const StartPage: React.FC<StartPageProps> = ({
 
         {/* Examples Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full text-left">
-          {filteredPrompts.map((example) => {
+          {filteredPrompts.filter(ex => !deletedExampleIds[ex.specId]).map((example) => {
             const thumbnail = thumbnails[example.specId];
             return (
               <div
@@ -464,6 +467,24 @@ export const StartPage: React.FC<StartPageProps> = ({
                         <Box className="w-5 h-5 animate-pulse opacity-40 text-stone-500" />
                         <span className="text-[9px] font-mono uppercase tracking-widest text-stone-400">Rendering 3D Model…</span>
                       </div>
+                    )}
+                    {import.meta.env.DEV && onDeleteExample && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const title = exampleTitleOverrides[example.specId] ?? example.title;
+                          if (window.confirm(`Delete example "${title}" from the repo?`)) {
+                            setDeletedExampleIds(prev => ({ ...prev, [example.specId]: true }));
+                            onDeleteExample(example.specId);
+                          }
+                        }}
+                        title="Delete example (localhost dev only)"
+                        aria-label={`Delete example ${example.title}`}
+                        className="absolute top-2.5 right-2.5 p-1.5 bg-white/90 hover:bg-red-50 text-stone-400 hover:text-red-600 border border-stone-200 hover:border-red-200 rounded-md opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     )}
                   </div>
 

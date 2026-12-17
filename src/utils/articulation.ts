@@ -3,7 +3,8 @@ import { PartMeshDef } from '../engine/generator';
 export type ArticulationTransform =
   | { groupKey: string; category: 'drawer'; kind: 'drawer'; slideZ: number; anchor: [number, number, number] }
   | { groupKey: string; category: 'door'; kind: 'door_hinged'; hingeX: number; hingeZ: number; swingRad: number; anchor: [number, number, number] }
-  | { groupKey: string; category: 'door'; kind: 'door_sliding'; slideX: number; anchor: [number, number, number] };
+  | { groupKey: string; category: 'door'; kind: 'door_sliding'; slideX: number; anchor: [number, number, number] }
+  | { groupKey: string; category: 'lid'; kind: 'lid_hinged'; hingeY: number; hingeZ: number; swingRad: number; anchor: [number, number, number] };
 
 const NON_ARTICULATED_RE = /\b(rail|divider|stile|frame|carcase|cabinet|opening|bay|guide|runner|slide_rail|cleat|support|apron|leg|post|top|tabletop|desktop|shelf|back_panel)\b/i;
 
@@ -25,6 +26,15 @@ function isDoorPart(p: { name?: string; subassembly?: string; role?: string }): 
   return /\bdoor\b/i.test(sub) || /\bdoor\b/i.test(name);
 }
 
+function isLidPart(p: { name?: string; subassembly?: string; role?: string }): boolean {
+  const sub = p.subassembly || '';
+  const name = p.name || '';
+  if (NON_ARTICULATED_RE.test(name) && !/\blid\b/i.test(name)) {
+    return false;
+  }
+  return /\blid\b/i.test(sub) || /\blid\b/i.test(name);
+}
+
 function isHardwarePull(p: PartMeshDef): boolean {
   return p.isHardware || /\b(pull|knob|handle|bar|post)\b/i.test(p.name) || p.role === 'pull';
 }
@@ -33,7 +43,7 @@ function isHardwarePull(p: PartMeshDef): boolean {
  * Returns true if the parts contain any drawers or doors that can open/close.
  */
 export function hasArticulatedParts(parts: { name?: string; subassembly?: string; role?: string }[]): boolean {
-  return parts.some((p) => isDrawerPart(p) || isDoorPart(p));
+  return parts.some((p) => isDrawerPart(p) || isDoorPart(p) || isLidPart(p));
 }
 
 /**
@@ -47,7 +57,7 @@ export function computePartArticulations(parts: PartMeshDef[]): Map<string, Arti
 
   type GroupEntry = {
     key: string;
-    kind: 'drawer' | 'door';
+    kind: 'drawer' | 'door' | 'lid';
     isSliding: boolean;
     parts: PartMeshDef[];
   };
@@ -55,13 +65,15 @@ export function computePartArticulations(parts: PartMeshDef[]): Map<string, Arti
   const groups = new Map<string, GroupEntry>();
   const assignedIds = new Set<string>();
 
-  // 1. Group explicit drawer and door parts by subassembly or individual index/name
+  // 1. Group explicit drawer and door structural parts (skip hardware pulls/knobs so they don't skew door/drawer bounds)
   parts.forEach((p) => {
+    if (isHardwarePull(p)) return;
     const drawer = isDrawerPart(p);
     const door = !drawer && isDoorPart(p);
-    if (!drawer && !door) return;
+    const lid = !drawer && !door && isLidPart(p);
+    if (!drawer && !door && !lid) return;
 
-    const kind = drawer ? 'drawer' : 'door';
+    const kind = drawer ? 'drawer' : door ? 'door' : 'lid';
     const sub = p.subassembly?.trim();
     const key = sub ? `sub:${kind}:${sub}` : `part:${kind}:${p.id}`;
     const isSliding = kind === 'door' && /\bslid(ing|e)\b/i.test(`${sub || ''} ${p.name} ${p.role}`);
@@ -142,6 +154,16 @@ export function computePartArticulations(parts: PartMeshDef[]): Map<string, Arti
     if (g.kind === 'drawer') {
       const slideDist = b.d > 3 ? Math.min(Math.max(b.d * 0.68, 5), 14) : 8.5;
       spec = { groupKey: g.key, category: 'drawer', kind: 'drawer', slideZ: -slideDist, anchor };
+    } else if (g.kind === 'lid') {
+      spec = {
+        groupKey: g.key,
+        category: 'lid',
+        kind: 'lid_hinged',
+        hingeY: b.minY,
+        hingeZ: b.maxZ,
+        swingRad: 1.45,
+        anchor,
+      };
     } else if (g.isSliding) {
       // Viewer's left is +X, viewer's right is -X
       const dir = b.cx >= 0 ? -1 : 1;

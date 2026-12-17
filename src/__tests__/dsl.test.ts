@@ -8,6 +8,7 @@ import { generateCutList } from '../engine/cutlist';
 import { generateFurnitureGeometry as generate3DModel } from '../engine/generator';
 import { hasArticulatedParts, computePartArticulations } from '../utils/articulation';
 import { computeExplodeOffsets } from '../utils/explode';
+import { analyzePartDeletion } from '../utils/partDeletion';
 
 test('evaluateWoodworkingScript executes reusable helper functions and group offsets without roles', () => {
   const script = `
@@ -565,4 +566,176 @@ test('computeExplodeOffsets separates top, legs, and drawer parts without pushin
     const [, dy] = offsets.get(p.id)!;
     assert.ok(p.position[1] + dy >= 0, `${p.name} must remain above floor`);
   }
+});
+
+test('analyzePartDeletion allows instant delete for optional parts and warns for structural parts', () => {
+  const spec = evaluateWoodworkingScript(`
+    project("Table With Braces");
+    box("Top", [48, 24, 1], [0, 0, 29]);
+    box("Front Left Leg", [2, 2, 29], [1, 1, 0]);
+    box("Front Right Leg", [2, 2, 29], [45, 1, 0]);
+    box("Back Left Leg", [2, 2, 29], [1, 21, 0]);
+    box("Back Right Leg", [2, 2, 29], [45, 21, 0]);
+    box("Front Apron", [42, 0.75, 4], [3, 1.25, 25]);
+    box("Left Apron", [0.75, 18, 4], [1.25, 3, 25]);
+    polygon("Front Left Corner Brace", [[4, 2], [6.5, 2], [2, 6.5], [2, 4]], 25, 3.5);
+  `);
+
+  const brace = spec.parts.find(p => p.name === 'Front Left Corner Brace')!;
+  const braceDelete = analyzePartDeletion(spec, [brace.id])!;
+  assert.equal(braceDelete.requiresConfirmation, false);
+  assert.equal(braceDelete.nextSpec.parts.length, spec.parts.length - 1);
+
+  const leg = spec.parts.find(p => p.name === 'Front Left Leg')!;
+  const legDelete = analyzePartDeletion(spec, [leg.id])!;
+  assert.equal(legDelete.requiresConfirmation, true);
+  assert.ok(legDelete.reasons.length > 0);
+});
+
+test('partial taper (taperLength) and face-selective taper (taperFaces) build accurate 3D geometry and round-trip DSL', () => {
+  const spec = evaluateWoodworkingScript(`
+    project("Tapered Leg Table");
+    box("Top", [48, 24, 1], [0, 0, 29]);
+    box("Front Left Leg", [2, 2, 29], [1, 1, 0], {
+      taper: 0.5,
+      taperEnd: "bottom",
+      taperLength: 22,
+      taperFaces: ["+x", "+y"]
+    });
+    box("Back Right Leg", [2, 2, 29], [45, 21, 0], {
+      taper: 0.5,
+      taperEnd: "bottom",
+      taperLength: 22,
+      taperFaces: ["-x", "-y"]
+    });
+  `);
+
+  const fl = spec.parts.find(p => p.name === 'Front Left Leg')!;
+  assert.equal(fl.taperLength, 22);
+  assert.deepEqual(fl.taperFaces, ['+x', '+y']);
+
+  const rtScript = specToScript({ ...spec, sourceScript: undefined });
+  assert.ok(rtScript.includes('taperLength'));
+  assert.ok(rtScript.includes('taperFaces'));
+  const rtSpec = evaluateWoodworkingScript(rtScript);
+  assert.deepEqual(rtSpec.parts.find(p => p.name === 'Front Left Leg')!.taperFaces, ['+x', '+y']);
+
+  const { parts } = generate3DModel(spec, 'walnut');
+  const flMesh = parts.find(p => p.name === 'Front Left Leg')!;
+  const pos = flMesh.geometry.attributes.position;
+
+  // Check vertex spans at bottom (y = -14.5), transition (y = -14.5 + 22 = +7.5), and top (y = +14.5)
+  const xsAt = (targetY: number) => {
+    const vals: number[] = [];
+    for (let i = 0; i < pos.count; i++) {
+      if (Math.abs(pos.getY(i) - targetY) < 0.05) vals.push(pos.getX(i));
+    }
+    return { min: Math.min(...vals), max: Math.max(...vals), span: Math.max(...vals) - Math.min(...vals) };
+  };
+
+  const botX = xsAt(-14.5);
+  const transX = xsAt(7.5);
+  const topX = xsAt(14.5);
+
+  // Top and transition stay at full 2.0" width
+  assert.ok(Math.abs(topX.span - 2.0) < 0.01);
+  assert.ok(Math.abs(transX.span - 2.0) < 0.01);
+  // Bottom narrows to 0.5 * 2.0 = 1.0"
+  assert.ok(Math.abs(botX.span - 1.0) < 0.01);
+  // Front-Left Leg tapers "+x" (inside face, mirrored to Three.js -X), so outer face (+1.0 in Three.js) stays vertical!
+  assert.ok(Math.abs(botX.max - topX.max) < 0.01, `Outer face of Front Left Leg should stay flush: topMax=${topX.max}, botMax=${botX.max}`);
+
+  // Re-running generate3DModel must not double-flip cached geometry or leave stale edgesGeometry
+  const { parts: partsSecondRun } = generate3DModel(spec, 'walnut');
+  const flMesh2 = partsSecondRun.find(p => p.name === 'Front Left Leg')!;
+  const pos2 = flMesh2.geometry.attributes.position;
+  const bot2Vals: number[] = [];
+  for (let i = 0; i < pos2.count; i++) {
+    if (Math.abs(pos2.getY(i) - (-14.5)) < 0.05) bot2Vals.push(pos2.getX(i));
+  }
+  assert.ok(Math.abs(Math.max(...bot2Vals) - topX.max) < 0.01, 'Second render must not flip cached tapered leg geometry');
+  assert.ok(flMesh2.edgesGeometry, 'Tapered leg should have edgesGeometry');
+  const edgePos = flMesh2.edgesGeometry!.attributes.position;
+  const edgeBotVals: number[] = [];
+  for (let i = 0; i < edgePos.count; i++) {
+    if (Math.abs(edgePos.getY(i) - (-14.5)) < 0.05) edgeBotVals.push(edgePos.getX(i));
+  }
+  assert.ok(Math.abs(Math.max(...edgeBotVals) - topX.max) < 0.01, 'edgesGeometry outer face must align with tapered mesh');
+  assert.ok(Math.abs((Math.max(...edgeBotVals) - Math.min(...edgeBotVals)) - 1.0) < 0.01, 'edgesGeometry bottom span must match 1.0" tapered foot');
+});
+
+test('sphere primitive creates spherical hardware knobs and round-trips DSL', () => {
+  const spec = evaluateWoodworkingScript(`
+    project("Cabinet With Knob");
+    box("Cabinet Door", [18, 0.75, 24], [0, 0, 0]);
+    sphere("Door Knob", [1.125, 1.125, 1.125], [15.5, -1.125, 12], { kind: "hardware", material: "brass" });
+  `);
+  const knob = spec.parts.find(p => p.name === 'Door Knob')!;
+  assert.equal(knob.shape, 'sphere');
+
+  const rtScript = specToScript({ ...spec, sourceScript: undefined });
+  assert.ok(rtScript.includes('sphere("Door Knob"'));
+
+  const { parts } = generate3DModel(spec, 'walnut');
+  const knobMesh = parts.find(p => p.name === 'Door Knob')!;
+  assert.equal(knobMesh.isHardware, true);
+  assert.equal(knobMesh.edgesGeometry, undefined);
+  knobMesh.geometry.computeBoundingBox();
+  const bb = knobMesh.geometry.boundingBox!;
+  assert.ok(Math.abs((bb.max.x - bb.min.x) - 1.125) < 0.02);
+  assert.ok(Math.abs((bb.max.y - bb.min.y) - 1.125) < 0.02);
+  assert.ok(Math.abs((bb.max.z - bb.min.z) - 1.125) < 0.02);
+});
+
+test('hinged door pivot stays at door leaf front face even when knob hardware shares its subassembly', () => {
+  const spec = evaluateWoodworkingScript(`
+    project("Vanity Cabinet");
+    box("Face Frame Left Stile", [1.75, 0.75, 31], [0, -0.75, 3.5]);
+    group("Door Leaf", [1.84, -0.75, 5.1], () => {
+      board("Door Left Stile", [2, 0.75, 27.5], [0, 0, 0]);
+      board("Door Right Stile", [2, 0.75, 27.5], [18.3, 0, 0]);
+      cylinder("Door Knob Stem", [0.4, 0.35, 0.4], [19.1, -0.35, 13.5], { kind: "hardware" });
+      sphere("Door Knob", [1.125, 1.125, 1.125], [18.7, -1.475, 13.1], { kind: "hardware" });
+    });
+  `);
+  const { parts } = generate3DModel(spec, 'walnut');
+  const map = computePartArticulations(parts);
+  const doorStile = parts.find(p => p.name === 'Door Left Stile')!;
+  const knob = parts.find(p => p.name === 'Door Knob')!;
+  const doorArt = map.get(doorStile.id);
+  const knobArt = map.get(knob.id);
+  assert.ok(doorArt && doorArt.kind === 'door_hinged');
+  assert.ok(knobArt && knobArt.kind === 'door_hinged');
+  assert.equal(doorArt.groupKey, knobArt.groupKey, 'Knob should swing with the door leaf');
+
+  const expectedFrontZ = doorStile.position[2] - doorStile.dimensions[2] / 2;
+  assert.ok(
+    Math.abs(doorArt.hingeZ - expectedFrontZ) < 0.01,
+    `hingeZ (${doorArt.hingeZ}) should be at the wood door face (${expectedFrontZ}), not pulled forward by the knob`
+  );
+});
+
+test('box lid is articulated as lid_hinged pivoting at back bottom edge with lid pull attached', () => {
+  const spec = evaluateWoodworkingScript(`
+    project("Jewelry Box");
+    group("Carcase", () => {
+      board("Carcase Front", [12, 0.5, 3.875], [0, 0, 0]);
+    });
+    group("Hinged Lid Assembly", () => {
+      board("Box Lid", [12, 8.5, 0.625], [0, 0, 3.875]);
+      board("Brass Lid Pull", [1.5, 0.375, 0.1875], [5.25, 0.0625, 4.5], { material: "brass", kind: "hardware" });
+    });
+  `);
+  const { parts } = generate3DModel(spec, 'walnut');
+  assert.equal(hasArticulatedParts(parts), true);
+  const map = computePartArticulations(parts);
+  const lid = parts.find(p => p.name === 'Box Lid')!;
+  const pull = parts.find(p => p.name === 'Brass Lid Pull')!;
+  const lidArt = map.get(lid.id);
+  const pullArt = map.get(pull.id);
+  assert.ok(lidArt && lidArt.kind === 'lid_hinged');
+  assert.ok(pullArt && pullArt.kind === 'lid_hinged');
+  assert.equal(lidArt.groupKey, pullArt.groupKey);
+  assert.ok(lidArt.swingRad > 1.0, 'Lid should swing upward (+X rotation)');
+  assert.ok(Math.abs(lidArt.hingeZ - (lid.position[2] + lid.dimensions[2] / 2)) < 0.01);
 });

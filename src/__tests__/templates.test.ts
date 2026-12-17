@@ -58,14 +58,19 @@ test('geometry: covers vertical chamfered posts, rect/arch cutouts, arch rails, 
       },
       { id: 'arched_apron', role: 'apron', origin: [0, 10, 14], size: [24, 0.75, 4], shape: 'arch' },
       { id: 'window', role: 'glazing', origin: [4, 0.25, 6], size: [4, 0.25, 6], material: 'acrylic' },
+      { id: 'glass_shelf', origin: [4, 2, 12], size: [16, 10, 0.375], material: 'glass' },
       { id: 'hinge', role: 'hardware', origin: [0, 0, 10], size: [1, 0.25, 2], material: 'brass' },
       { id: 'bracket', role: 'hardware', origin: [23, 0, 10], size: [1, 0.25, 2], material: 'steel' }
     ]
   };
 
   const { parts } = generateFurnitureGeometry(customSpec, 'cherry');
-  assert.equal(parts.length, 5);
+  assert.equal(parts.length, 6);
   assert.equal(parts.find(p => p.id === 'window')!.transparent, true);
+  const glassShelf = parts.find(p => p.id === 'glass_shelf')!;
+  assert.equal(glassShelf.transparent, true);
+  assert.ok((glassShelf.opacity ?? 1) < 0.6);
+  assert.ok(glassShelf.edgesGeometry, 'Glass panes should retain subtle edge outlines');
   assert.equal(parts.find(p => p.id === 'hinge')!.hardwareColor, '#d4af37');
   assert.ok(parts.find(p => p.id === 'bracket')!.hardwareColor?.startsWith('rgb('));
 });

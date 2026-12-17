@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TaperFace } from '../../types/furniture';
 import { woodGeometryCache } from './geometryUtils';
 
 /**
@@ -39,28 +40,75 @@ export function createWoodBoxGeometry(
   dy: number,
   dz: number,
   taper?: number,
-  taperEnd?: 'bottom' | 'top'
+  taperEnd?: 'bottom' | 'top',
+  taperLength?: number,
+  taperFaces?: TaperFace[]
 ): THREE.BufferGeometry {
   const taperCfg = resolveTaperConfig(taper, Math.min(dx, dz), taperEnd);
+  const isPartial =
+    taperCfg.hasTaper &&
+    taperLength !== undefined &&
+    Number.isFinite(taperLength) &&
+    taperLength > 0.01 &&
+    taperLength < dy - 0.01;
+  const activeFaces: TaperFace[] =
+    Array.isArray(taperFaces) && taperFaces.length > 0
+      ? Array.from(new Set(taperFaces)).sort() as TaperFace[]
+      : ['+x', '+y', '-x', '-y'];
+  const facesKey = activeFaces.length === 4 ? 'all' : activeFaces.join(',');
+  const lenKey = isPartial ? `_l${taperLength!.toFixed(2)}` : '';
   const key = taperCfg.hasTaper
-    ? `${dx.toFixed(2)}_${dy.toFixed(2)}_${dz.toFixed(2)}_t${taperCfg.ratio.toFixed(2)}_${taperCfg.end}`
+    ? `${dx.toFixed(2)}_${dy.toFixed(2)}_${dz.toFixed(2)}_t${taperCfg.ratio.toFixed(2)}_${taperCfg.end}${lenKey}_${facesKey}`
     : `${dx.toFixed(2)}_${dy.toFixed(2)}_${dz.toFixed(2)}`;
   if (woodGeometryCache.has(key)) {
     return woodGeometryCache.get(key)!;
   }
 
-  const geom = new THREE.BoxGeometry(dx, dy, dz, 1, 1, 1);
+  const geom = new THREE.BoxGeometry(dx, dy, dz, 1, isPartial ? 2 : 1, 1);
   const posAttr = geom.attributes.position;
   const uvAttr = geom.attributes.uv;
 
-  // Apply inward taper at either the bottom ('bottom', default) or top ('top') of the leg
+  // Apply inward taper at either the bottom ('bottom', default) or top ('top') of the leg.
+  // Note: generator.ts maps Spec +x -> Three.js -X, Spec -x -> Three.js +X, Spec +y -> Three.js +Z, Spec -y -> Three.js -Z.
   if (taperCfg.hasTaper) {
+    const taperThreeNegX = activeFaces.includes('+x');
+    const taperThreePosX = activeFaces.includes('-x');
+    const taperThreePosZ = activeFaces.includes('+y');
+    const taperThreeNegZ = activeFaces.includes('-y');
+    const yTrans = taperCfg.end === 'top' ? dy / 2 - taperLength! : -dy / 2 + taperLength!;
+
     for (let i = 0; i < posAttr.count; i++) {
       const y = posAttr.getY(i);
-      const shouldScale = taperCfg.end === 'top' ? y > 0 : y < 0;
+      if (isPartial && Math.abs(y) < 0.001) {
+        posAttr.setY(i, yTrans);
+        continue;
+      }
+
+      const shouldScale = taperCfg.end === 'top' ? y > dy / 2 - 0.001 : y < -dy / 2 + 0.001;
       if (shouldScale) {
-        posAttr.setX(i, posAttr.getX(i) * taperCfg.ratio);
-        posAttr.setZ(i, posAttr.getZ(i) * taperCfg.ratio);
+        const x = posAttr.getX(i);
+        const z = posAttr.getZ(i);
+
+        let newX = x;
+        if (taperThreePosX && taperThreeNegX) {
+          newX = x * taperCfg.ratio;
+        } else if (taperThreePosX) {
+          if (x > 0) newX = -dx / 2 + dx * taperCfg.ratio;
+        } else if (taperThreeNegX) {
+          if (x < 0) newX = dx / 2 - dx * taperCfg.ratio;
+        }
+
+        let newZ = z;
+        if (taperThreePosZ && taperThreeNegZ) {
+          newZ = z * taperCfg.ratio;
+        } else if (taperThreePosZ) {
+          if (z > 0) newZ = -dz / 2 + dz * taperCfg.ratio;
+        } else if (taperThreeNegZ) {
+          if (z < 0) newZ = dz / 2 - dz * taperCfg.ratio;
+        }
+
+        posAttr.setX(i, newX);
+        posAttr.setZ(i, newZ);
       }
     }
     posAttr.needsUpdate = true;
@@ -83,9 +131,12 @@ export function createWoodBoxGeometry(
   const scaleAlong = 36.0;  // Repeat cycle along length
   const scaleAcross = 16.0; // Repeat cycle across width
 
+  const sideVertCount = isPartial ? 6 : 4;
+  let offset = 0;
   for (let face = 0; face < 6; face++) {
-    for (let v = 0; v < 4; v++) {
-      const idx = face * 4 + v;
+    const vertCount = face === 2 || face === 3 ? 4 : sideVertCount;
+    for (let v = 0; v < vertCount; v++) {
+      const idx = offset + v;
       const x = posAttr.getX(idx);
       const y = posAttr.getY(idx);
       const z = posAttr.getZ(idx);
@@ -130,6 +181,7 @@ export function createWoodBoxGeometry(
 
       uvAttr.setXY(idx, u, vCoord);
     }
+    offset += vertCount;
   }
 
   uvAttr.needsUpdate = true;

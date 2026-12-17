@@ -4,6 +4,7 @@ import { cleanWoodworkingScript, evaluateWoodworkingScript, specToScript } from 
 import { validateFurnitureSpec } from '../engine/validator';
 import { cleanAndParseJSON, validateAndSanitizeSpec } from './specSanitizer';
 import { extractEnvelopeSections, recordGeminiDebugEntry } from '../utils/debugLog';
+import { trackEvent } from '../analytics';
 import {
   applyChamferIntent,
   applyTaperIntent,
@@ -454,12 +455,13 @@ COORDINATE SYSTEM & UNITS:
   * y = front to back (y=0 is front face toward the user, +y goes toward the back wall)
   * z = elevation from the floor up (z=0 is the floor)
 - size = [sx, sy, sz] = [width along x, depth along y, height along z].
+- Global vs. local coordinates: \`board\`/\`cylinder\` use \`origin\` + \`size\`; \`polygon(..., [[x1, y1], ...], z, height)\` (default \`extrudeAxis: "z"\`) takes **global [x, y] coordinates** (plus any enclosing \`group()\` offset), NOT local \`[0..w, 0..d]\` coordinates—\`dsl\` computes \`origin\` automatically from the polygon's bounding box. Only \`holes\` use local face-relative \`[u, v]\`.
 
 WOODWORKING SCRIPT DSL (Full JavaScript — write helper functions, variables, and loops!):
 - project(name, "in")
-- material(name, { kind: "hardware" | "wood" | "sheet", color: [r, g, b] }) // optional, for brass/acrylic/etc.
+- material(name, { kind: "hardware" | "wood" | "sheet", color: [r, g, b] }) // optional, for brass/glass/acrylic/etc.
 - group(subassemblyName, [offsetX, offsetY, offsetZ], () => { ... }) // or group(subassemblyName, () => { ... })
-  * Shifts all part origins and rotate pivots inside the callback by [offsetX, offsetY, offsetZ], and tags them with subassemblyName.
+  * Shifts all part origins, polygon vertices, and rotate pivots inside the callback by [offsetX, offsetY, offsetZ], and tags them with subassemblyName.
 - board(name, [sx, sy, sz], [x, y, z], opts?)
   * Give every part a clear, descriptive woodworking name (e.g., "Top", "Side Panel", "Corner Brace", "Face Frame Stile", "Drawer Side", "Drawer Bottom"). There is NO fixed role list! Name desk/cabinet/table vertical side panels "Side Panel" or "End Panel"—never "Gable" or "Gable Panel" (reserve "gable" strictly for pitched-roof walls). Name table/desk corner braces "Corner Brace"—never "Gusset".
   * Optional opts:
@@ -468,16 +470,19 @@ WOODWORKING SCRIPT DSL (Full JavaScript — write helper functions, variables, a
     - edgeProfile: "chamfer" | "ogee" (optional; use shape: "ogee" on rectangular boards or edgeProfile: "ogee" on round cylinder tops!)
     - joinery: "dovetail_tails" | "dovetail_pins" | "box_tails" | "box_pins" (optional; use "dovetail_tails" on drawer sides + "dovetail_pins" on drawer back/front for dovetailed drawers, or "box_tails" on drawer sides + "box_pins" on drawer back/front for 90° box/finger joints!)
     - cornerRadius: number, wallThickness: number, extrudeAxis: "x" | "y" | "z" (for bent-wood loops/rounded boards)
-    - taper: 0.45..0.75 (dimensionless ratio), taperEnd: "bottom" | "top"
+    - taper: 0.45..0.75 (ratio of tapered-end dimension to original dimension), taperEnd: "bottom" | "top"
+    - taperLength: optional length in project units over which the taper occurs; defaults to full length
+    - taperFaces: optional array of faces to taper: "+x" | "-x" | "+y" | "-y". Defaults to all four faces. For traditional furniture legs, taper only the specified inside faces and preserve the full cross-section in the apron/joinery zone. Always model a tapered leg as a single board—never create separate upper and lower boards to simulate a partial taper.
     - eaveHeight: number (for "gable" pitched-roof walls)
     - holes: [{ shape: "circle" | "rect" | "rounded_rect" | "arch", center: [u, v], radius?: number, size?: [w, h], cornerRadius?: number }] (local 2D [u, v] from bottom-left of face)
     - rotate: { axis: "x" | "y" | "z", deg: number, pivot: [x, y, z] } (around "z", +deg rotates +x toward +y in plan view)
     - grain: "x" | "y" | "z" (optional; defaults to longest board axis)
     - kind: "wood" | "sheet" | "hardware" (optional, default "wood"; set "sheet" explicitly for plywood/sheet goods such as 1/4" drawer bottoms, cabinet/pedestal back panels, and plywood carcase panels)
     - species: "${[...getPrimaryWoodSpecies(), ...getPrimaryPaintFinishes()].map(s => s.id).join(' | ')}" (optional per-part wood or paint finish override when only specific parts differ from the piece's main species!)
-    - material: string (optional, e.g. "3/4 plywood", "brass")
+    - material: string (optional, e.g. "3/4 plywood", "brass", "glass")
 - cylinder(name, [sx, sy, sz], [x, y, z], opts?) // auto-orients along longest dimension (dowels, perches, round legs, round tops; supports chamfer + chamferEdge + edgeProfile: "ogee" too — keep shape "cylinder" when profiling a round top!)
-- polygon(name, [[u1, v1], [u2, v2], ...], start, thickness, opts?) // custom 2D polygon extruded along "z" (default, [x,y] from z), "y" (front elevation [x,z] from y), or "x" (side elevation [y,z] from x). Supports \`extrudeAxis: "x"|"y"|"z"\` AND \`cutouts: [[[cu1, cv1], ...]]\` for open triangles, A-frames, hollow brackets, trapezoids, and octagons!
+- sphere(name, [sx, sy, sz], [x, y, z], opts?) // spherical or ellipsoid knob/ball (for door knobs on cabinets/furniture, prefer \`sphere\` with \`kind: "hardware"\` rather than a cylinder, e.g. \`[1.125, 1.125, 1.125]\`)
+- polygon(name, [[u1, v1], [u2, v2], ...], start, thickness, opts?) // custom 2D polygon in GLOBAL (or group-relative) coordinates extruded along "z" (default: [x,y] from z, thickness=height), "y" (front elevation [x,z] from y), or "x" (side elevation [y,z] from x). Supports \`extrudeAxis: "x"|"y"|"z"\` AND \`cutouts: [[[cu1, cv1], ...]]\` for open triangles, A-frames, hollow brackets, trapezoids, and octagons!
 
 STRUCTURAL STANDARDS:
 1. Build complete, physically real woodworking assemblies—never hollow facades or floating parts.
@@ -485,7 +490,7 @@ STRUCTURAL STANDARDS:
 3. NEVER create a drawer as just a front slab! Every drawer MUST be built with a reusable helper (e.g., \`function addDrawer(label, x, y, z, w, h, d)\` using \`group(label, [x, y, z], () => { ... })\`) that emits ALL 5 wood parts (3/4" outer front, 1/2" left side, 1/2" right side, 1/2" back/subfront—prefer 1/2" over 5/8" for drawer boxes—and 1/4" plywood bottom) plus hardware pull/knob, housed inside an enclosed carcase (left/right side panels, back panel, and face frame stiles/rails/dividers). When dovetailed drawers are requested, pass \`joinery: "dovetail_tails"\` on the drawer left/right sides and \`joinery: "dovetail_pins"\` on the drawer back (and front if through-dovetailed). When box-jointed (finger-jointed) drawers are requested, pass \`joinery: "box_tails"\` on the drawer left/right sides and \`joinery: "box_pins"\` on the drawer back (and front/subfront).
 4. Use "box" by default for rectangular boards. Never invent separate trim boards for chamfers or separate cylinders for holes—use \`shape: "chamfer"\` or \`holes: [...]\`.
 5. All parts must touch/connect to neighboring parts or the floor cleanly. Every horizontal rail, apron, stretcher, or center support must span between and connect to supporting aprons, legs, or side panels at both ends—never leave a center support hanging solely from the underside of a tabletop.
-6. Interior corner braces bridging two perpendicular aprons or rails (clearing a corner leg) MUST be 4-point trapezoids via \`polygon(...)\` whose two mitered ends sit flush against the inner faces of BOTH perpendicular aprons/rails (not a 3-point triangle floating away from the aprons).
+6. Interior corner braces bridging two perpendicular aprons or rails (clearing a corner leg) MUST be 4-point trapezoids via \`polygon(name, [[x1,y1], ...], z, height)\` (never rotated boxes or 3-point triangles) with 2 vertices flush on each apron's inner face. If the two aprons' inner faces meet at \`(ax, ay)\` with inward unit directions \`sx, sy\` (\`+1\` or \`-1\`), and the leg protrudes \`px, py\` inward past \`(ax, ay)\` (e.g. \`px = py = legSize - legInset - apronThick\`), set \`c >= px + py\` (e.g. \`c = px + py + 0.25\`) and \`s = c + 3.0\` so the diagonal \`dx + dy = c\` clears the leg's inner corner without intersecting the leg: \`[[ax + sx * c, ay], [ax + sx * s, ay], [ax, ay + sy * s], [ax, ay + sy * c]]\` (with no \`rotate\`).
 7. Solid hardwood vs. sheet goods: mark plywood parts explicitly with \`kind: "sheet"\` (e.g., 1/4" drawer bottoms, cabinet/pedestal back panels, and plywood carcase panels/shelves when appropriate). Leave glued-up solid wood tops (tabletops, desktops), legs, aprons, rails, stiles, drawer fronts, and 1/2" drawer box sides/backs as solid hardwood (\`kind: "wood"\` or omitted) unless plywood is requested.
 
 OUTPUT FORMAT (Use these exact section markers — write raw, unescaped JavaScript inside ===SCRIPT===, NO markdown fences):
@@ -776,6 +781,10 @@ Return the corrected response using the exact ===BLUEPRINT=== / ===SCRIPT=== / =
 
   if (isInitialGeneration) {
     applyUnrequestedChamferGuard(spec, originalPrompt);
+  }
+
+  if (validation && (!validation.valid || validation.warnings.length > 0)) {
+    void trackEvent('validation_warning', null);
   }
 
   return {
