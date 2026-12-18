@@ -4,16 +4,17 @@ import { getPrimaryWoodSpecies, getPrimaryPaintFinishes, getWoodSpecies } from '
 import { Viewport3D } from './components/Viewport3D';
 import { downloadCanvasPng } from './utils/export';
 import { specToScript } from './engine/dsl';
-import { listSavedModels, saveModelToLibrary, deleteSavedModel, renameSavedModel, SavedModelEntry } from './utils/savedModels';
+import { listSavedModels, saveModelToLibrary, deleteSavedModel, renameSavedModel, setSavedModelArchived, SavedModelEntry } from './utils/savedModels';
 import { encodeSharedPieceToHash, decodeSharedPieceFromHash, SharedCameraState } from './utils/urlState';
 import { BUILTIN_SPECS } from './specs';
-import { ChevronDown, ClipboardList, Trees, Paintbrush, Home, Layers, Ruler, Camera, SlidersHorizontal, X, Image as ImageIcon, Save, Share2, Check, Copy, Terminal } from 'lucide-react';
+import { ChevronDown, ClipboardList, Trees, Paintbrush, Home, Layers, Ruler, Camera, SlidersHorizontal, X, Image as ImageIcon, Save, Share2, Check, Copy, Terminal, MessageSquare } from 'lucide-react';
 import { CutListModal } from './components/CutListModal';
 import { PhotorealModal } from './components/PhotorealModal';
 import { StartPage } from './components/StartPage';
 import { RefinementBar } from './components/RefinementBar';
 import { ApiKeyModal } from './components/ApiKeyModal';
 import { DebugLogModal } from './components/DebugLogModal';
+import { FeedbackModal } from './components/FeedbackModal';
 import { isDebugModeEnabled } from './utils/debugLog';
 import { analyzePartDeletion, DeleteAnalysis } from './utils/partDeletion';
 import { trackAppOpenedOnce, trackEvent } from './analytics';
@@ -55,19 +56,35 @@ export function App() {
   const viewportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const pendingGeminiActionRef = useRef<(() => void) | null>(null);
   const [isCutListModalOpen, setIsCutListModalOpen] = useState(false);
-  const [isDebugMode] = useState(() => Boolean(import.meta.env.DEV) || isDebugModeEnabled());
+  const [isDebugMode] = useState(() => isDebugModeEnabled());
   const [isDebugModalOpen, setIsDebugModalOpen] = useState(false);
   const [savedModels, setSavedModels] = useState<SavedModelEntry[]>(() => listSavedModels());
   const [activeSavedModelId, setActiveSavedModelId] = useState<string | null>(null);
   const [exampleSavedFlash, setExampleSavedFlash] = useState(false);
+  const [exampleSpeciesOverrides, setExampleSpeciesOverrides] = useState<Record<string, WoodSpecies>>({});
   const [isRenderModalOpen, setIsRenderModalOpen] = useState(false);
   const [renderedImageUrl, setRenderedImageUrl] = useState<string | null>(null);
   const [renderedModelUsed, setRenderedModelUsed] = useState<string | null>(null);
   const [isRenderingPhoto, setIsRenderingPhoto] = useState(false);
   const [renderError, setRenderError] = useState<string | null>(null);
   const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false);
+  const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
   const [apiKeyVersion, setApiKeyVersion] = useState(0);
   const [showStartPage, setShowStartPage] = useState(!initialShared);
+  const [isViewportHintDismissed, setIsViewportHintDismissed] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage?.getItem('woodworking_viewport_hint_dismissed_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleDismissViewportHint = () => {
+    setIsViewportHintDismissed(true);
+    try {
+      window.localStorage?.setItem('woodworking_viewport_hint_dismissed_v1', '1');
+    } catch {}
+  };
 
   // Agent State
   const [isInitialCrafting, setIsInitialCrafting] = useState(false);
@@ -361,6 +378,7 @@ export function App() {
         isCutListModalOpen ||
         isRenderModalOpen ||
         isApiKeyModalOpen ||
+        isFeedbackModalOpen ||
         isDebugModalOpen ||
         isProcessingPrompt ||
         isInitialCrafting
@@ -648,6 +666,11 @@ export function App() {
     }
   };
 
+  const handleToggleArchiveSavedModel = (id: string, archived: boolean) => {
+    const next = setSavedModelArchived(id, archived);
+    setSavedModels(next);
+  };
+
   const handlePromoteSavedModel = async (entry: SavedModelEntry) => {
     if (!import.meta.env.DEV) return;
     try {
@@ -698,12 +721,13 @@ export function App() {
       const res = await fetch('/__dev/save-example', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ specId: sourceExampleId, spec })
+        body: JSON.stringify({ specId: sourceExampleId, spec, species: primarySpecies })
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error || `HTTP ${res.status}`);
       }
+      setExampleSpeciesOverrides(prev => ({ ...prev, [sourceExampleId]: primarySpecies }));
 
       // Refresh the cached Home thumbnail for this example (using the live Room viewport)
       try {
@@ -748,6 +772,23 @@ export function App() {
     }
   };
 
+  const handleUpdateExampleSubtitle = async (specId: string, nextSubtitle: string) => {
+    if (!import.meta.env.DEV) return;
+    try {
+      const res = await fetch('/__dev/update-example-subtitle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ specId, subtitle: nextSubtitle.trim() })
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+    } catch (err: any) {
+      setApiError(err?.message || 'Failed to update example subtitle.');
+    }
+  };
+
   const handleDeleteExample = async (specId: string) => {
     if (!import.meta.env.DEV) return;
     try {
@@ -765,6 +806,23 @@ export function App() {
       }
     } catch (err: any) {
       setApiError(err?.message || 'Failed to delete example.');
+    }
+  };
+
+  const handleReorderExamples = async (specIds: string[]) => {
+    if (!import.meta.env.DEV) return;
+    try {
+      const res = await fetch('/__dev/reorder-examples', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ specIds })
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+    } catch (err: any) {
+      setApiError(err?.message || 'Failed to reorder examples.');
     }
   };
 
@@ -822,6 +880,18 @@ export function App() {
           title="Return to Home"
         >
           <Home className="w-4 h-4" />
+        </button>
+
+        {/* Beta Feedback Button */}
+        <button
+          type="button"
+          onClick={() => setIsFeedbackModalOpen(true)}
+          aria-label="Send Beta Feedback"
+          className="px-2.5 py-2 bg-white/95 hover:bg-white text-stone-700 hover:text-stone-950 border border-stone-200/90 hover:border-stone-400 rounded-lg shadow-sm backdrop-blur-md transition-all duration-150 active:scale-95 cursor-pointer flex items-center gap-1.5 text-xs font-medium"
+          title="Send Beta Feedback"
+        >
+          <MessageSquare className="w-3.5 h-3.5 text-stone-500" />
+          <span className="hidden sm:inline">Feedback</span>
         </button>
 
         <div className="hidden sm:block h-4 w-px bg-stone-300/80" />
@@ -913,7 +983,7 @@ export function App() {
               <span className="text-[10px] font-mono">{isExploded ? 'ON' : 'OFF'}</span>
             </button>
 
-            {import.meta.env.DEV && sourceExampleId && (
+            {isDebugMode && import.meta.env.DEV && sourceExampleId && (
               <button
                 type="button"
                 onClick={handleSaveExampleToRepo}
@@ -1058,7 +1128,7 @@ export function App() {
               <span className="text-[10px] font-mono">{isExploded ? 'ON' : 'OFF'}</span>
             </button>
 
-            {import.meta.env.DEV && sourceExampleId && (
+            {isDebugMode && import.meta.env.DEV && sourceExampleId && (
               <button
                 type="button"
                 onClick={() => { handleSaveExampleToRepo(); setIsToolsMenuOpen(false); }}
@@ -1168,6 +1238,23 @@ export function App() {
         </div>
       )}
 
+      {/* Subtle Dismissible 3D Viewport Discoverability Hint */}
+      {!showStartPage && !isInitialCrafting && !isLoadingSharedLink && !isViewportHintDismissed && (
+        <div className="pointer-events-none fixed top-5 left-1/2 -translate-x-1/2 z-20 hidden md:flex items-center">
+          <div className="pointer-events-auto flex items-center gap-2.5 px-3.5 py-1.5 bg-white/80 backdrop-blur-md border border-stone-200/80 rounded-full shadow-xs text-[11px] text-stone-600 font-sans">
+            <span>Drag to orbit · Scroll to zoom · Click any board or drawer to inspect</span>
+            <button
+              type="button"
+              onClick={handleDismissViewportHint}
+              aria-label="Dismiss navigation hint"
+              className="text-stone-400 hover:text-stone-800 transition-colors cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Floating Bottom Refinement Bar */}
       {!showStartPage && (
         <RefinementBar
@@ -1215,6 +1302,7 @@ export function App() {
           onSelectPrompt={handleSelectPrompt}
           onStartCustomPrompt={handleStartCustomPrompt}
           onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
+          onOpenFeedback={() => setIsFeedbackModalOpen(true)}
           onClose={() => setShowStartPage(false)}
           hasActiveModel={true}
           activeSpecName={spec.name}
@@ -1222,9 +1310,13 @@ export function App() {
           onSelectSavedModel={handleSelectSavedModel}
           onDeleteSavedModel={handleDeleteSavedModel}
           onRenameSavedModel={handleRenameSavedModel}
-          onPromoteSavedModel={import.meta.env.DEV ? handlePromoteSavedModel : undefined}
-          onRenameExample={import.meta.env.DEV ? handleRenameExample : undefined}
-          onDeleteExample={import.meta.env.DEV ? handleDeleteExample : undefined}
+          onToggleArchiveSavedModel={handleToggleArchiveSavedModel}
+          onPromoteSavedModel={isDebugMode && import.meta.env.DEV ? handlePromoteSavedModel : undefined}
+          onRenameExample={isDebugMode && import.meta.env.DEV ? handleRenameExample : undefined}
+          onUpdateExampleSubtitle={isDebugMode && import.meta.env.DEV ? handleUpdateExampleSubtitle : undefined}
+          onDeleteExample={isDebugMode && import.meta.env.DEV ? handleDeleteExample : undefined}
+          onReorderExamples={isDebugMode && import.meta.env.DEV ? handleReorderExamples : undefined}
+          exampleSpeciesOverrides={exampleSpeciesOverrides}
         />
       )}
 
@@ -1333,6 +1425,21 @@ export function App() {
           onClose={() => setIsDebugModalOpen(false)}
         />
       )}
+
+      {/* Beta Feedback Modal */}
+      <FeedbackModal
+        isOpen={isFeedbackModalOpen}
+        onClose={() => setIsFeedbackModalOpen(false)}
+        context={{
+          view: showStartPage ? 'start' : 'workspace',
+          modelName: showStartPage ? null : spec.name,
+          exampleId: showStartPage ? null : sourceExampleId,
+          species: showStartPage ? null : primarySpecies,
+          partCount: showStartPage ? null : spec.parts.length,
+          hasPasscode: hasApiKey(),
+          viewport: typeof window !== 'undefined' ? `${window.innerWidth}x${window.innerHeight}` : undefined,
+        }}
+      />
 
       {/* Gemini API Key Modal (Rendered on top of everything) */}
       <ApiKeyModal

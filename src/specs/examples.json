@@ -2,23 +2,66 @@
   {
     "id": "credenza",
     "specId": "credenza",
-    "title": "Simple Table with Tapered Legs",
+    "title": "Cherry Table with Tapered Legs",
     "category": "Storage",
-    "defaultSpecies": "walnut"
+    "defaultSpecies": "cherry",
+    "subtitle": "Explore a basic build with simple floating tenon joinery."
+  },
+  {
+    "id": "walnut-credenza",
+    "specId": "walnut_credenza",
+    "title": "Walnut Credenza",
+    "category": "Custom",
+    "defaultSpecies": "walnut",
+    "subtitle": "Open drawers, inspect dovetails, and see plywood and hardwood used together."
+  },
+  {
+    "id": "bookshelf",
+    "specId": "bookshelf",
+    "title": "Maple Bookshelf",
+    "category": "Shelving",
+    "defaultSpecies": "white_oak",
+    "subtitle": "Customize this bookshelf by changing dimensions, adding drawers, or changing shelf heights."
   },
   {
     "id": "table",
     "specId": "table",
     "title": "White Oak Trestle Table",
     "category": "Tables",
-    "defaultSpecies": "white_oak"
+    "defaultSpecies": "white_oak",
+    "subtitle": "The \"exploded\" view lets you inspect mortise-and-tenon joinery of this trestle table."
   },
   {
-    "id": "bookshelf",
-    "specId": "bookshelf",
-    "title": "Cherry Bookshelf",
-    "category": "Shelving",
-    "defaultSpecies": "white_oak"
+    "id": "modern-open-tunnel-side-table",
+    "specId": "modern_open_tunnel_side_table",
+    "title": "Modern Painted Side Table",
+    "category": "Custom",
+    "defaultSpecies": "white_oak",
+    "subtitle": "Experiment with different paint colors and wood together!"
+  },
+  {
+    "id": "glass-top-coffee-table",
+    "specId": "glass_top_coffee_table",
+    "title": "Glass Top Coffee Table",
+    "category": "Custom",
+    "defaultSpecies": "walnut",
+    "subtitle": "Glass? No problem!"
+  },
+  {
+    "id": "round-table",
+    "specId": "round_table",
+    "title": "Pedestal Breakfast Table",
+    "category": "Tables",
+    "defaultSpecies": "cherry",
+    "subtitle": "Circles and turned shapes? Say no more."
+  },
+  {
+    "id": "shaker-platform-bed",
+    "specId": "shaker_platform_bed",
+    "title": "Shaker Platform Bed",
+    "category": "Custom",
+    "defaultSpecies": "cherry",
+    "subtitle": "No more copy/paste/space/repeat for numerous parts, like the slats on this bed. Just describe it."
   },
   {
     "id": "chair",
@@ -28,32 +71,11 @@
     "defaultSpecies": "white_oak"
   },
   {
-    "id": "round-table",
-    "specId": "round_table",
-    "title": "Pedestal Breakfast Table",
-    "category": "Tables",
-    "defaultSpecies": "cherry"
-  },
-  {
     "id": "corner-shelf",
     "specId": "corner_shelf",
     "title": "Dual-Wing Corner Shelf",
     "category": "Shelving",
     "defaultSpecies": "maple"
-  },
-  {
-    "id": "modern-open-tunnel-side-table",
-    "specId": "modern_open_tunnel_side_table",
-    "title": "Modern Open-Tunnel Side Table",
-    "category": "Custom",
-    "defaultSpecies": "white_oak"
-  },
-  {
-    "id": "shaker-platform-bed",
-    "specId": "shaker_platform_bed",
-    "title": "Shaker Platform Bed",
-    "category": "Custom",
-    "defaultSpecies": "cherry"
   },
   {
     "id": "shaker-writing-desk",
@@ -70,30 +92,9 @@
     "defaultSpecies": "maple"
   },
   {
-    "id": "cherry-shaker-table",
-    "specId": "cherry_shaker_table",
-    "title": "Cherry Shaker Table",
-    "category": "Custom",
-    "defaultSpecies": "cherry"
-  },
-  {
-    "id": "walnut-credenza",
-    "specId": "walnut_credenza",
-    "title": "Walnut Credenza",
-    "category": "Custom",
-    "defaultSpecies": "walnut"
-  },
-  {
     "id": "dovetailed-jewelry-box-2",
     "specId": "dovetailed_jewelry_box_2",
     "title": "Dovetailed Jewelry Box",
-    "category": "Custom",
-    "defaultSpecies": "walnut"
-  },
-  {
-    "id": "glass-top-coffee-table",
-    "specId": "glass_top_coffee_table",
-    "title": "Glass Top Coffee Table",
     "category": "Custom",
     "defaultSpecies": "walnut"
   }

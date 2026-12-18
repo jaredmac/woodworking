@@ -1,12 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { WoodSpecies } from '../types/furniture';
 import { 
+  Archive,
+  ArchiveRestore,
   ArrowUpRight,
   ArrowUpCircle,
   Box,
   ExternalLink,
+  GripVertical,
   Key,
   Menu,
+  MessageSquare,
   Pencil,
   Trash2
 } from 'lucide-react';
@@ -20,6 +24,7 @@ interface ExamplePrompt {
   id: string;
   specId: string;
   title: string;
+  subtitle?: string;
   category: string;
   defaultSpecies: WoodSpecies;
 }
@@ -30,6 +35,7 @@ interface StartPageProps {
   onSelectPrompt: (specId: string, species?: WoodSpecies) => void;
   onStartCustomPrompt?: (prompt: string) => void;
   onOpenApiKeyModal?: () => void;
+  onOpenFeedback?: () => void;
   onClose?: () => void;
   hasActiveModel?: boolean;
   activeSpecName?: string;
@@ -37,9 +43,13 @@ interface StartPageProps {
   onSelectSavedModel?: (entry: SavedModelEntry) => void;
   onDeleteSavedModel?: (id: string) => void;
   onRenameSavedModel?: (id: string, nextName: string) => void;
+  onToggleArchiveSavedModel?: (id: string, archived: boolean) => void;
   onPromoteSavedModel?: (entry: SavedModelEntry) => void;
   onRenameExample?: (specId: string, nextTitle: string) => void;
+  onUpdateExampleSubtitle?: (specId: string, nextSubtitle: string) => void;
   onDeleteExample?: (specId: string) => void;
+  onReorderExamples?: (specIds: string[]) => void;
+  exampleSpeciesOverrides?: Record<string, WoodSpecies>;
 }
 
 const ROTATING_PROMPT_IDEAS = [
@@ -56,6 +66,7 @@ export const StartPage: React.FC<StartPageProps> = ({
   onSelectPrompt,
   onStartCustomPrompt,
   onOpenApiKeyModal,
+  onOpenFeedback,
   onClose,
   hasActiveModel = false,
   activeSpecName,
@@ -63,9 +74,13 @@ export const StartPage: React.FC<StartPageProps> = ({
   onSelectSavedModel,
   onDeleteSavedModel,
   onRenameSavedModel,
+  onToggleArchiveSavedModel,
   onPromoteSavedModel,
   onRenameExample,
+  onUpdateExampleSubtitle,
   onDeleteExample,
+  onReorderExamples,
+  exampleSpeciesOverrides,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isPromptFocused, setIsPromptFocused] = useState(false);
@@ -73,7 +88,13 @@ export const StartPage: React.FC<StartPageProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [exampleTitleOverrides, setExampleTitleOverrides] = useState<Record<string, string>>({});
+  const [exampleSubtitleOverrides, setExampleSubtitleOverrides] = useState<Record<string, string>>({});
   const [deletedExampleIds, setDeletedExampleIds] = useState<Record<string, boolean>>({});
+  const [showArchivedPieces, setShowArchivedPieces] = useState(false);
+  const [orderedExamples, setOrderedExamples] = useState<ExamplePrompt[]>(EXAMPLE_PROMPTS);
+  const [draggedSpecId, setDraggedSpecId] = useState<string | null>(null);
+  const [dragOverSpecId, setDragOverSpecId] = useState<string | null>(null);
+  const didDragRef = useRef(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -158,6 +179,81 @@ export const StartPage: React.FC<StartPageProps> = ({
       </h3>
     );
   };
+
+  const renderEditableSubtitle = (
+    itemKey: string,
+    subtitle: string,
+    title: string,
+    onCommit?: (nextSubtitle: string) => void
+  ) => {
+    if (editingId === itemKey) {
+      return (
+        <input
+          type="text"
+          autoFocus
+          value={editingTitle}
+          placeholder="Add a subtitle..."
+          onChange={(e) => setEditingTitle(e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              onCommit?.(editingTitle.trim());
+              setEditingId(null);
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              setEditingId(null);
+            }
+          }}
+          onBlur={() => {
+            onCommit?.(editingTitle.trim());
+            setEditingId(null);
+          }}
+          aria-label={`Edit subtitle for ${title}`}
+          className="w-full mt-1.5 text-sm text-stone-600 bg-stone-50 border border-stone-300 rounded px-2 py-0.5 focus:outline-none focus:border-stone-900"
+        />
+      );
+    }
+
+    if (!subtitle && !onCommit) return null;
+
+    if (!subtitle && onCommit) {
+      return (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setEditingId(itemKey);
+            setEditingTitle('');
+          }}
+          className="mt-1.5 text-xs text-stone-400 hover:text-stone-700 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+        >
+          + Add subtitle
+        </button>
+      );
+    }
+
+    return (
+      <p
+        onClick={
+          onCommit
+            ? (e) => {
+                e.stopPropagation();
+                setEditingId(itemKey);
+                setEditingTitle(subtitle);
+              }
+            : undefined
+        }
+        title={onCommit ? 'Click to edit subtitle (localhost dev only)' : undefined}
+        className={`mt-1.5 text-sm text-stone-500 leading-snug ${
+          onCommit ? 'hover:text-stone-800 cursor-text' : ''
+        }`}
+      >
+        {subtitle}
+      </p>
+    );
+  };
   const [placeholderVisible, setPlaceholderVisible] = useState(true);
   const [thumbnails, setThumbnails] = useState<Record<string, string>>({});
 
@@ -202,7 +298,10 @@ export const StartPage: React.FC<StartPageProps> = ({
   }, []);
 
   // Example prompts gallery is always preserved as inspiration
-  const filteredPrompts = EXAMPLE_PROMPTS;
+  const filteredPrompts = orderedExamples;
+  const visibleSavedModels = savedModels.filter((m) => !m.archived);
+  const archivedSavedModels = savedModels.filter((m) => m.archived);
+  const displayedSavedModels = showArchivedPieces ? savedModels : visibleSavedModels;
 
   const handleCustomPromptSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -252,9 +351,26 @@ export const StartPage: React.FC<StartPageProps> = ({
           >
             Jared MacDonald Woodworking
           </a>
+          <span className="text-[10px] font-sans font-medium tracking-[0.04em] uppercase text-stone-400 block mt-0.5">
+            Furniture Modeling Tool
+          </span>
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0">
+          {onOpenFeedback && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsMenuOpen(false);
+                onOpenFeedback();
+              }}
+              className="h-9 px-3 bg-white hover:bg-stone-50 border border-stone-200 hover:border-stone-400 rounded-lg shadow-2xs text-xs font-medium text-stone-700 hover:text-stone-900 transition-all duration-150 cursor-pointer flex items-center gap-1.5"
+            >
+              <MessageSquare className="w-3.5 h-3.5 text-stone-500" />
+              <span>Feedback</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => {
@@ -299,6 +415,32 @@ export const StartPage: React.FC<StartPageProps> = ({
                   </button>
                 )}
 
+                {archivedSavedModels.length > 0 && (
+                  <>
+                    <div className="my-1 border-t border-stone-100" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowArchivedPieces((prev) => !prev);
+                        setIsMenuOpen(false);
+                      }}
+                      className="w-full px-3.5 py-2.5 text-xs text-stone-800 hover:bg-stone-50 flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                    >
+                      <span className="flex items-center gap-2.5 font-medium">
+                        {showArchivedPieces ? (
+                          <ArchiveRestore className="w-3.5 h-3.5 text-stone-500" />
+                        ) : (
+                          <Archive className="w-3.5 h-3.5 text-stone-500" />
+                        )}
+                        <span>{showArchivedPieces ? 'Hide Archived Pieces' : 'Show Archived Pieces'}</span>
+                      </span>
+                      <span className="text-[10px] font-mono text-stone-400">
+                        {archivedSavedModels.length}
+                      </span>
+                    </button>
+                  </>
+                )}
+
                 <div className="my-1 border-t border-stone-100" />
 
                 <a
@@ -319,9 +461,13 @@ export const StartPage: React.FC<StartPageProps> = ({
 
       {/* Hero Section */}
       <main className="w-full max-w-5xl px-6 sm:px-8 pt-10 sm:pt-14 pb-12 flex flex-col items-center text-center">
-        <h1 className="font-serif text-3xl sm:text-5xl text-stone-900 font-normal tracking-tight mb-8 leading-tight">
+        <h1 className="font-serif text-3xl sm:text-5xl text-stone-900 font-normal tracking-tight mb-3 leading-tight">
           What do you want to build?
         </h1>
+        <p className="text-sm sm:text-base text-stone-600 max-w-2xl mb-7 leading-relaxed font-normal">
+          A furniture design tool for woodworkers. Describe what you want to make; refine a 3D model, changing dimensions, joinery, species, or anything else; and generate cut lists and photographic renderings for sharing.{' '}
+          <span className="italic">(Beta: always verify joinery and dimensions before cutting stock.)</span>
+        </p>
 
         {/* Prompt Bar */}
         <form 
@@ -358,20 +504,33 @@ export const StartPage: React.FC<StartPageProps> = ({
         </form>
 
         {/* My Pieces Section */}
-        {savedModels.length > 0 && onSelectSavedModel && (
+        {displayedSavedModels.length > 0 && onSelectSavedModel && (
           <div className="w-full mb-12">
             <div className="w-full flex items-baseline justify-between pb-3 mb-6 border-b border-stone-300/80">
               <h2 className="font-serif text-xl sm:text-2xl font-normal text-stone-900 tracking-tight">
                 My Pieces
               </h2>
+              {archivedSavedModels.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowArchivedPieces((prev) => !prev)}
+                  className="text-xs text-stone-500 hover:text-stone-900 transition-colors cursor-pointer"
+                >
+                  {showArchivedPieces
+                    ? 'Hide Archived'
+                    : `Show Archived (${archivedSavedModels.length})`}
+                </button>
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full text-left">
-              {savedModels.map((entry) => (
+              {displayedSavedModels.map((entry) => (
                 <div
                   key={entry.id}
                   onClick={() => onSelectSavedModel(entry)}
-                  className="group bg-white border border-stone-200 hover:border-stone-900 p-6 rounded-lg transition-all duration-200 cursor-pointer flex flex-col justify-between hover:shadow-md active:scale-[0.99] relative"
+                  className={`group bg-white border border-stone-200 hover:border-stone-900 p-6 rounded-lg transition-all duration-200 cursor-pointer flex flex-col justify-between hover:shadow-md active:scale-[0.99] relative ${
+                    entry.archived ? 'opacity-75' : ''
+                  }`}
                 >
                   <div>
                     <div className="w-full h-52 bg-[#f5f4ef] rounded-md overflow-hidden mb-5 border border-stone-200/70 flex items-center justify-center relative group-hover:border-stone-400 transition-colors">
@@ -404,24 +563,51 @@ export const StartPage: React.FC<StartPageProps> = ({
                           <span>Promote to Example</span>
                         </button>
                       )}
-                      {onDeleteSavedModel && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onDeleteSavedModel(entry.id);
-                          }}
-                          title="Delete saved piece"
-                          aria-label={`Delete ${entry.name}`}
-                          className="absolute top-2.5 right-2.5 p-1.5 bg-white/90 hover:bg-red-50 text-stone-400 hover:text-red-600 border border-stone-200 hover:border-red-200 rounded-md opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                      {(onToggleArchiveSavedModel || onDeleteSavedModel) && (
+                        <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-all">
+                          {onToggleArchiveSavedModel && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onToggleArchiveSavedModel(entry.id, !entry.archived);
+                              }}
+                              title={entry.archived ? 'Restore piece to My Pieces' : 'Archive / hide piece'}
+                              aria-label={entry.archived ? `Unarchive ${entry.name}` : `Archive ${entry.name}`}
+                              className="p-1.5 bg-white/90 hover:bg-stone-100 text-stone-400 hover:text-stone-800 border border-stone-200 hover:border-stone-300 rounded-md transition-all cursor-pointer"
+                            >
+                              {entry.archived ? (
+                                <ArchiveRestore className="w-3.5 h-3.5" />
+                              ) : (
+                                <Archive className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          )}
+                          {onDeleteSavedModel && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDeleteSavedModel(entry.id);
+                              }}
+                              title="Delete saved piece"
+                              aria-label={`Delete ${entry.name}`}
+                              className="p-1.5 bg-white/90 hover:bg-red-50 text-stone-400 hover:text-red-600 border border-stone-200 hover:border-red-200 rounded-md transition-all cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
 
-                    <div className="mb-2 text-[10px] font-mono tracking-widest uppercase text-stone-500 font-medium">
-                      {new Date(entry.updatedAt).toLocaleDateString()}
+                    <div className="mb-2 flex items-center justify-between text-[10px] font-mono tracking-widest uppercase text-stone-500 font-medium">
+                      <span>{new Date(entry.updatedAt).toLocaleDateString()}</span>
+                      {entry.archived && (
+                        <span className="px-1.5 py-0.5 rounded bg-stone-100 text-stone-500 border border-stone-200">
+                          Archived
+                        </span>
+                      )}
                     </div>
 
                     {renderEditableTitle(
@@ -447,11 +633,76 @@ export const StartPage: React.FC<StartPageProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full text-left">
           {filteredPrompts.filter(ex => !deletedExampleIds[ex.specId]).map((example) => {
             const thumbnail = thumbnails[example.specId];
+            const canReorder = Boolean(import.meta.env.DEV && onReorderExamples);
+            const isDragging = draggedSpecId === example.specId;
+            const isDragOver = dragOverSpecId === example.specId && draggedSpecId !== example.specId;
             return (
               <div
                 key={example.id}
-                onClick={() => onSelectPrompt(example.specId, example.defaultSpecies)}
-                className="group bg-white border border-stone-200 hover:border-stone-900 p-6 rounded-lg transition-all duration-200 cursor-pointer flex flex-col justify-between hover:shadow-md active:scale-[0.99]"
+                draggable={
+                  canReorder &&
+                  editingId !== `example:${example.specId}` &&
+                  editingId !== `example-subtitle:${example.specId}`
+                }
+                onDragStart={(e) => {
+                  if (!canReorder) return;
+                  didDragRef.current = true;
+                  setDraggedSpecId(example.specId);
+                  e.dataTransfer.effectAllowed = 'move';
+                  e.dataTransfer.setData('text/plain', example.specId);
+                }}
+                onDragOver={(e) => {
+                  if (!canReorder || !draggedSpecId || draggedSpecId === example.specId) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'move';
+                  if (dragOverSpecId !== example.specId) {
+                    setDragOverSpecId(example.specId);
+                  }
+                }}
+                onDragLeave={() => {
+                  if (dragOverSpecId === example.specId) {
+                    setDragOverSpecId(null);
+                  }
+                }}
+                onDrop={(e) => {
+                  if (!canReorder) return;
+                  e.preventDefault();
+                  const sourceId = draggedSpecId || e.dataTransfer.getData('text/plain');
+                  setDragOverSpecId(null);
+                  setDraggedSpecId(null);
+                  if (!sourceId || sourceId === example.specId) return;
+                  setOrderedExamples((prev) => {
+                    const fromIdx = prev.findIndex((item) => item.specId === sourceId);
+                    const toIdx = prev.findIndex((item) => item.specId === example.specId);
+                    if (fromIdx < 0 || toIdx < 0) return prev;
+                    const next = [...prev];
+                    const [moved] = next.splice(fromIdx, 1);
+                    next.splice(toIdx, 0, moved);
+                    onReorderExamples?.(next.map((item) => item.specId));
+                    return next;
+                  });
+                }}
+                onDragEnd={() => {
+                  setDraggedSpecId(null);
+                  setDragOverSpecId(null);
+                  setTimeout(() => {
+                    didDragRef.current = false;
+                  }, 50);
+                }}
+                onClick={() => {
+                  if (didDragRef.current) return;
+                  onSelectPrompt(
+                    example.specId,
+                    exampleSpeciesOverrides?.[example.specId] ?? example.defaultSpecies
+                  );
+                }}
+                className={`group bg-white border p-6 rounded-lg transition-all duration-200 flex flex-col justify-between hover:shadow-md active:scale-[0.99] ${
+                  canReorder ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                } ${
+                  isDragOver
+                    ? 'border-stone-900 ring-2 ring-stone-900/20'
+                    : 'border-stone-200 hover:border-stone-900'
+                } ${isDragging ? 'opacity-50' : ''}`}
               >
                 <div>
                   {/* Model 3D Showcase Thumbnail */}
@@ -460,12 +711,21 @@ export const StartPage: React.FC<StartPageProps> = ({
                       <img
                         src={thumbnail}
                         alt={example.title}
+                        draggable={false}
                         className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.04]"
                       />
                     ) : (
                       <div className="flex flex-col items-center justify-center text-stone-400 space-y-1.5">
                         <Box className="w-5 h-5 animate-pulse opacity-40 text-stone-500" />
                         <span className="text-[9px] font-mono uppercase tracking-widest text-stone-400">Rendering 3D Model…</span>
+                      </div>
+                    )}
+                    {canReorder && (
+                      <div
+                        title="Drag to reorder example (localhost dev only)"
+                        className="absolute top-2.5 left-2.5 p-1 bg-white/90 text-stone-400 border border-stone-200 rounded-md opacity-0 group-hover:opacity-100 transition-all pointer-events-none"
+                      >
+                        <GripVertical className="w-3.5 h-3.5" />
                       </div>
                     )}
                     {import.meta.env.DEV && onDeleteExample && (
@@ -499,6 +759,18 @@ export const StartPage: React.FC<StartPageProps> = ({
                         }
                       : undefined
                   )}
+                  {/* Subtitle */}
+                  {renderEditableSubtitle(
+                    `example-subtitle:${example.specId}`,
+                    exampleSubtitleOverrides[example.specId] ?? example.subtitle ?? '',
+                    exampleTitleOverrides[example.specId] ?? example.title,
+                    onUpdateExampleSubtitle
+                      ? (next) => {
+                          setExampleSubtitleOverrides(prev => ({ ...prev, [example.specId]: next }));
+                          onUpdateExampleSubtitle(example.specId, next);
+                        }
+                      : undefined
+                  )}
                 </div>
               </div>
             );
@@ -507,16 +779,21 @@ export const StartPage: React.FC<StartPageProps> = ({
       </main>
 
       {/* Editorial Footer */}
-      <footer className="w-full border-t border-stone-200/80 py-8 text-center text-[11px] tracking-[0.04em] uppercase text-stone-400 font-sans font-medium">
-        © Copyright{' '}
-        <a
-          href="https://www.jaredmacdonald.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="hover:text-stone-700 hover:underline transition-colors"
-        >
-          Jared MacDonald Woodworking
-        </a>
+      <footer className="w-full border-t border-stone-200/80 py-8 px-4 text-center font-sans">
+        <div className="text-[11px] tracking-[0.04em] uppercase text-stone-400 font-medium">
+          © Copyright{' '}
+          <a
+            href="https://www.jaredmacdonald.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-stone-700 hover:underline transition-colors"
+          >
+            Jared MacDonald Woodworking
+          </a>
+        </div>
+        <p className="mt-2 text-xs text-stone-600 normal-case tracking-normal font-normal">
+          Beta analytics: anonymous feature usage only. No prompts, designs, or personal info are collected.
+        </p>
       </footer>
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
     </div>

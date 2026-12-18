@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluateWoodworkingScript, specToScript } from '../engine/dsl';
 import { parseScriptEnvelope } from '../agent/geminiAgent';
-import { listSavedModels, saveModelToLibrary, deleteSavedModel, renameSavedModel } from '../utils/savedModels';
+import { listSavedModels, saveModelToLibrary, deleteSavedModel, renameSavedModel, setSavedModelArchived } from '../utils/savedModels';
 import { validateFurnitureSpec } from '../engine/validator';
 import { generateCutList } from '../engine/cutlist';
 import { generateFurnitureGeometry as generate3DModel } from '../engine/generator';
@@ -285,6 +285,12 @@ test('savedModels saves, updates, lists, and deletes custom models in localStora
     assert.equal(renamedList[0].name, 'Hallway Bench');
     assert.equal(renamedList[0].spec.name, 'Hallway Bench');
     assert.equal(renamedList[0].sourceExampleId, 'credenza');
+
+    const archivedList = setSavedModelArchived(saved.id, true);
+    assert.equal(archivedList[0].archived, true);
+    assert.equal(renameSavedModel(saved.id, 'Hallway Bench 2')[0].archived, true);
+    const unarchivedList = setSavedModelArchived(saved.id, false);
+    assert.equal(unarchivedList[0].archived, false);
 
     deleteSavedModel(saved.id);
     assert.equal(listSavedModels().length, 0);

@@ -70,7 +70,7 @@ function saveExamplePlugin(): Plugin {
           return;
         }
         try {
-          const { specId, spec } = await readJsonBody(req);
+          const { specId, spec, species } = await readJsonBody(req);
           if (typeof specId !== 'string' || !/^[a-z0-9_]+$/.test(specId)) {
             res.statusCode = 400;
             res.setHeader('Content-Type', 'application/json');
@@ -93,6 +93,20 @@ function saveExamplePlugin(): Plugin {
           }
           const { sourceScript: _drop, ...cleanSpec } = spec;
           fs.writeFileSync(targetPath, JSON.stringify(cleanSpec, null, 2) + '\n', 'utf-8');
+
+          const cleanSpecies = typeof species === 'string' ? species.trim() : '';
+          if (cleanSpecies) {
+            const examplesPath = path.join(specsDir, 'examples.json');
+            if (fs.existsSync(examplesPath)) {
+              const manifest = JSON.parse(fs.readFileSync(examplesPath, 'utf-8'));
+              const entry = Array.isArray(manifest) ? manifest.find((e: any) => e.specId === specId) : null;
+              if (entry) {
+                entry.defaultSpecies = cleanSpecies;
+                fs.writeFileSync(examplesPath, JSON.stringify(manifest, null, 2) + '\n', 'utf-8');
+              }
+            }
+          }
+
           res.statusCode = 200;
           res.setHeader('Content-Type', 'application/json');
           res.end(JSON.stringify({ ok: true, path: `src/specs/${specId}.json` }));
@@ -156,6 +170,53 @@ function saveExamplePlugin(): Plugin {
           res.statusCode = 500;
           res.setHeader('Content-Type', 'application/json');
           res.end(JSON.stringify({ error: err?.message || 'Failed to rename example' }));
+        }
+      });
+
+      server.middlewares.use('/__dev/update-example-subtitle', async (req, res, next) => {
+        if (req.method !== 'POST') {
+          next();
+          return;
+        }
+        try {
+          const { specId, subtitle } = await readJsonBody(req);
+          if (typeof specId !== 'string' || !/^[a-z0-9_]+$/.test(specId)) {
+            res.statusCode = 400;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: `Invalid example id: ${specId}` }));
+            return;
+          }
+          const cleanSubtitle = typeof subtitle === 'string' ? subtitle.trim() : '';
+          const specsDir = path.resolve(process.cwd(), 'src', 'specs');
+          const examplesPath = path.join(specsDir, 'examples.json');
+          if (!fs.existsSync(examplesPath)) {
+            res.statusCode = 404;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: 'examples.json not found' }));
+            return;
+          }
+          const manifest = JSON.parse(fs.readFileSync(examplesPath, 'utf-8'));
+          const entry = Array.isArray(manifest) ? manifest.find((e: any) => e.specId === specId) : null;
+          if (!entry) {
+            res.statusCode = 404;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: `Example not found: ${specId}` }));
+            return;
+          }
+          if (cleanSubtitle) {
+            entry.subtitle = cleanSubtitle;
+          } else {
+            delete entry.subtitle;
+          }
+          fs.writeFileSync(examplesPath, JSON.stringify(manifest, null, 2) + '\n', 'utf-8');
+
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ ok: true, specId, subtitle: cleanSubtitle }));
+        } catch (err: any) {
+          res.statusCode = 500;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ error: err?.message || 'Failed to update example subtitle' }));
         }
       });
 
@@ -263,6 +324,63 @@ function saveExamplePlugin(): Plugin {
           res.statusCode = 500;
           res.setHeader('Content-Type', 'application/json');
           res.end(JSON.stringify({ error: err?.message || 'Failed to delete example' }));
+        }
+      });
+
+      server.middlewares.use('/__dev/reorder-examples', async (req, res, next) => {
+        if (req.method !== 'POST') {
+          next();
+          return;
+        }
+        try {
+          const { specIds } = await readJsonBody(req);
+          if (!Array.isArray(specIds) || specIds.some((id: any) => typeof id !== 'string' || !/^[a-z0-9_]+$/.test(id))) {
+            res.statusCode = 400;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: 'Invalid specIds array' }));
+            return;
+          }
+
+          const specsDir = path.resolve(process.cwd(), 'src', 'specs');
+          const examplesPath = path.join(specsDir, 'examples.json');
+          if (!fs.existsSync(examplesPath)) {
+            res.statusCode = 404;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: 'examples.json not found' }));
+            return;
+          }
+
+          const manifest = JSON.parse(fs.readFileSync(examplesPath, 'utf-8'));
+          if (!Array.isArray(manifest)) {
+            res.statusCode = 500;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: 'Invalid examples.json manifest' }));
+            return;
+          }
+
+          const byId = new Map<string, any>(manifest.map((item: any) => [item.specId, item]));
+          const nextManifest: any[] = [];
+          for (const id of specIds) {
+            const entry = byId.get(id);
+            if (entry) {
+              nextManifest.push(entry);
+              byId.delete(id);
+            }
+          }
+          for (const remaining of byId.values()) {
+            nextManifest.push(remaining);
+          }
+
+          fs.writeFileSync(examplesPath, JSON.stringify(nextManifest, null, 2) + '\n', 'utf-8');
+          regenerateSpecsIndex(specsDir, nextManifest);
+
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ ok: true }));
+        } catch (err: any) {
+          res.statusCode = 500;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ error: err?.message || 'Failed to reorder examples' }));
         }
       });
     }

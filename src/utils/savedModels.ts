@@ -9,6 +9,7 @@ export interface SavedModelEntry {
   craftsmanNote: string;
   thumbnailDataUrl?: string;
   sourceExampleId?: string;
+  archived?: boolean;
   updatedAt: string;
 }
 
@@ -53,6 +54,7 @@ export function saveModelToLibrary(input: {
   craftsmanNote: string;
   thumbnailDataUrl?: string;
   sourceExampleId?: string;
+  archived?: boolean;
 }): SavedModelEntry {
   const storage = getStorage();
   const existing = listSavedModels();
@@ -79,6 +81,7 @@ export function saveModelToLibrary(input: {
     craftsmanNote: input.craftsmanNote,
     thumbnailDataUrl: input.thumbnailDataUrl || prev?.thumbnailDataUrl,
     sourceExampleId: input.sourceExampleId ?? prev?.sourceExampleId,
+    archived: input.archived ?? prev?.archived,
     updatedAt: now
   };
 
@@ -124,6 +127,21 @@ export function renameSavedModel(id: string, nextName: string): SavedModelEntry[
     craftsmanNote: target.craftsmanNote,
     thumbnailDataUrl: target.thumbnailDataUrl,
     sourceExampleId: target.sourceExampleId,
+    archived: target.archived,
   });
   return listSavedModels();
+}
+
+/**
+ * Sets or clears the archived flag on a saved model in localStorage.
+ */
+export function setSavedModelArchived(id: string, archived: boolean): SavedModelEntry[] {
+  const storage = getStorage();
+  const next = listSavedModels().map((entry) =>
+    entry.id === id ? { ...entry, archived } : entry
+  );
+  if (storage) {
+    storage.setItem(SAVED_MODELS_KEY, JSON.stringify(next));
+  }
+  return next;
 }

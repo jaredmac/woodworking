@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, X, AlertCircle, Loader2, ShieldCheck } from 'lucide-react';
+import { Check, X, AlertCircle, Loader2 } from 'lucide-react';
 import { useEscapeKey } from '../utils/useEscapeKey';
 import {
   getStudioPasscode,
@@ -23,21 +23,31 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
 
   if (!isOpen) return null;
 
-  const handleTest = async () => {
-    if (!passcodeInput.trim()) return;
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = passcodeInput.trim();
+    if (!trimmed) {
+      setStudioPasscode('');
+      if (onKeySaved) onKeySaved();
+      onClose();
+      return;
+    }
     setIsTesting(true);
     setTestResult(null);
     try {
-      const res = await testStudioPasscode(passcodeInput.trim());
+      const res = await testStudioPasscode(trimmed);
       if (res.valid) {
-        setTestResult({
-          success: true,
-          message: 'Studio passcode verified! Ready to generate and refine.'
-        });
+        setStudioPasscode(trimmed);
+        setSavedSuccess(true);
+        if (onKeySaved) onKeySaved();
+        setTimeout(() => {
+          setSavedSuccess(false);
+          onClose();
+        }, 500);
       } else {
         setTestResult({
           success: false,
-          message: res.error || 'Studio passcode verification failed.'
+          message: res.error || 'Invalid passcode.'
         });
       }
     } catch (err: any) {
@@ -48,18 +58,6 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
     } finally {
       setIsTesting(false);
     }
-  };
-
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    setStudioPasscode(passcodeInput.trim());
-    setSavedSuccess(true);
-    setTestResult(null);
-    if (onKeySaved) onKeySaved();
-    setTimeout(() => {
-      setSavedSuccess(false);
-      onClose();
-    }, 600);
   };
 
   const handleClear = () => {
@@ -80,18 +78,13 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
       >
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-stone-200 flex items-start justify-between gap-3 bg-[#faf9f5]">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-800 flex-shrink-0">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <h3 className="font-serif text-lg sm:text-xl font-normal text-stone-900">
-                Studio Passcode
-              </h3>
-              <p className="text-xs text-stone-500 font-sans mt-0.5">
-                Enter your passcode to generate and refine designs
-              </p>
-            </div>
+          <div className="min-w-0">
+            <h3 className="font-serif text-lg sm:text-xl font-normal text-stone-900">
+              Passcode
+            </h3>
+            <p className="text-xs text-stone-600 font-sans mt-0.5">
+              Enter your passcode to generate and refine designs
+            </p>
           </div>
           <button
             type="button"
@@ -105,26 +98,9 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
 
         <form onSubmit={handleSave} className="p-5 sm:p-6 space-y-4">
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="studio-passcode-input" className="block text-[11px] font-sans font-medium uppercase tracking-[0.04em] text-stone-500">
-                Passcode
-              </label>
-              <button
-                type="button"
-                onClick={handleTest}
-                disabled={isTesting || !passcodeInput.trim()}
-                className="text-xs text-stone-700 hover:text-stone-900 disabled:text-stone-300 font-medium inline-flex items-center gap-1 transition-colors cursor-pointer disabled:cursor-not-allowed"
-              >
-                {isTesting ? (
-                  <>
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                    <span>Verifying...</span>
-                  </>
-                ) : (
-                  <span>Verify Passcode</span>
-                )}
-              </button>
-            </div>
+            <label htmlFor="studio-passcode-input" className="block mb-1.5 text-[11px] font-sans font-medium uppercase tracking-[0.04em] text-stone-500">
+              Passcode
+            </label>
 
             <input
               id="studio-passcode-input"
@@ -135,7 +111,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
                 setPasscodeInput(e.target.value);
                 setTestResult(null);
               }}
-              placeholder="Enter studio passcode..."
+              placeholder="Enter passcode..."
               className="w-full px-3.5 py-2.5 bg-white border border-stone-300 focus:border-stone-900 focus:ring-2 focus:ring-stone-900/15 rounded-lg text-base sm:text-sm font-mono text-stone-900 placeholder-stone-400 focus:outline-none transition-all"
             />
 
@@ -154,8 +130,15 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
               </div>
             )}
 
-            <p className="mt-2 text-[11px] text-stone-500 leading-relaxed">
-              Stored locally in your browser so you only need to enter it once.
+            <p className="mt-2.5 text-xs text-stone-600 leading-relaxed">
+              In private beta, email{' '}
+              <a
+                href="mailto:jaredmac@gmail.com"
+                className="text-stone-800 hover:text-stone-900 underline"
+              >
+                jaredmac@gmail.com
+              </a>{' '}
+              to request a passcode, or close this to keep exploring the example models. Beta analytics: anonymous feature usage only. No prompts, designs, or personal info are collected.
             </p>
           </div>
 
@@ -180,9 +163,15 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
               </button>
               <button
                 type="submit"
-                className="flex items-center space-x-1.5 px-4 py-2 bg-stone-900 hover:bg-stone-800 text-white font-medium text-xs rounded-lg shadow-sm transition-all cursor-pointer"
+                disabled={isTesting}
+                className="flex items-center space-x-1.5 px-4 py-2 bg-stone-900 hover:bg-stone-800 disabled:opacity-60 text-white font-medium text-xs rounded-lg shadow-sm transition-all cursor-pointer"
               >
-                {savedSuccess ? (
+                {isTesting ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Verifying...</span>
+                  </>
+                ) : savedSuccess ? (
                   <>
                     <Check className="w-3.5 h-3.5" />
                     <span>Saved!</span>

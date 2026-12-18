@@ -257,6 +257,8 @@ test('debugLog: extracts blueprint/script/meta sections and persists entries in 
 
     localStorage.setItem('woodworking_debug_mode', '1');
     assert.equal(isDebugModeEnabled(), true);
+    localStorage.setItem('woodworking_debug_mode', '0');
+    assert.equal(isDebugModeEnabled(), false);
     localStorage.removeItem('woodworking_debug_mode');
 
     clearGeminiDebugEntries();

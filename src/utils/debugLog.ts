@@ -30,23 +30,26 @@ function getStorage(): Storage | null {
 
 /**
  * Checks/persists `?debug=1` / `?debug=0` URL toggle and returns whether debug mode is active.
+ * In dev mode (`import.meta.env.DEV`), defaults to true unless explicitly disabled via `?debug=0`.
  */
 export function isDebugModeEnabled(): boolean {
+  const storage = getStorage();
   try {
     if (typeof window !== 'undefined' && window.location?.search) {
       const params = new URLSearchParams(window.location.search);
       const flag = params.get('debug');
-      const storage = getStorage();
       if (flag === '1' || flag === 'true') {
         storage?.setItem(DEBUG_MODE_KEY, '1');
       } else if (flag === '0' || flag === 'false') {
-        storage?.removeItem(DEBUG_MODE_KEY);
+        storage?.setItem(DEBUG_MODE_KEY, '0');
       }
     }
   } catch (_) {}
 
-  const storage = getStorage();
-  return storage?.getItem(DEBUG_MODE_KEY) === '1';
+  const stored = storage?.getItem(DEBUG_MODE_KEY);
+  if (stored === '1') return true;
+  if (stored === '0') return false;
+  return Boolean((import.meta as any)?.env?.DEV);
 }
 
 /**
