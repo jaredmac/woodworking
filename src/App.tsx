@@ -71,20 +71,6 @@ export function App() {
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
   const [apiKeyVersion, setApiKeyVersion] = useState(0);
   const [showStartPage, setShowStartPage] = useState(!initialShared);
-  const [isViewportHintDismissed, setIsViewportHintDismissed] = useState(() => {
-    try {
-      return typeof window !== 'undefined' && window.localStorage?.getItem('woodworking_viewport_hint_dismissed_v1') === '1';
-    } catch {
-      return false;
-    }
-  });
-
-  const handleDismissViewportHint = () => {
-    setIsViewportHintDismissed(true);
-    try {
-      window.localStorage?.setItem('woodworking_viewport_hint_dismissed_v1', '1');
-    } catch {}
-  };
 
   // Agent State
   const [isInitialCrafting, setIsInitialCrafting] = useState(false);
@@ -1234,23 +1220,6 @@ export function App() {
           <span className="font-serif text-sm text-stone-700 tracking-wide">
             Loading shared piece...
           </span>
-        </div>
-      )}
-
-      {/* Subtle Dismissible 3D Viewport Discoverability Hint */}
-      {!showStartPage && !isInitialCrafting && !isLoadingSharedLink && !isViewportHintDismissed && (
-        <div className="pointer-events-none fixed top-5 left-1/2 -translate-x-1/2 z-20 hidden md:flex items-center">
-          <div className="pointer-events-auto flex items-center gap-2.5 px-3.5 py-1.5 bg-white/80 backdrop-blur-md border border-stone-200/80 rounded-full shadow-xs text-[11px] text-stone-600 font-sans">
-            <span>Drag to orbit · Scroll to zoom · Click any board or drawer to inspect</span>
-            <button
-              type="button"
-              onClick={handleDismissViewportHint}
-              aria-label="Dismiss navigation hint"
-              className="text-stone-400 hover:text-stone-800 transition-colors cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
         </div>
       )}
 

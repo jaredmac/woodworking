@@ -100,16 +100,13 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, c
         {submitted ? (
           <div className="p-6 text-center space-y-3">
             <h3 className="text-base font-semibold text-stone-900">Thanks for the feedback!</h3>
-            <p className="text-xs text-stone-600 max-w-sm mx-auto leading-relaxed">
-              Your note has been logged and sent directly to Jared. Every bug report and workflow suggestion helps shape the tool.
-            </p>
             <div className="pt-2">
               <button
                 type="button"
                 onClick={onClose}
                 className="px-4 py-2 rounded-lg text-xs font-medium bg-stone-900 hover:bg-stone-800 text-white transition-colors cursor-pointer"
               >
-                Back to Workshop
+                Close
               </button>
             </div>
           </div>
