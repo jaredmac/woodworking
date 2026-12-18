@@ -616,14 +616,20 @@ async function callGemini(
       if (!res.ok) {
         const errorBody = await res.text();
         let parsedMessage = errorBody;
+        let parsedCode: string | undefined;
         try {
           const jsonErr = JSON.parse(errorBody);
           parsedMessage = jsonErr?.error?.message || errorBody;
+          parsedCode = jsonErr?.error?.code;
         } catch (_) {}
         console.warn(`[Gemini API] Model ${model} returned HTTP ${res.status}:`, parsedMessage);
 
         if (res.status === 401) {
           throw new Error(parsedMessage || 'Invalid studio passcode.');
+        }
+
+        if (res.status === 429 && parsedCode === 'BETA_LIMIT_REACHED') {
+          throw new Error(parsedMessage);
         }
 
         if (res.status === 404 || /no longer available/i.test(parsedMessage)) {

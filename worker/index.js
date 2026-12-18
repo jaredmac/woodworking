@@ -4,14 +4,18 @@
  *
  * Secrets (set via `npx wrangler secret put`):
  *   - GEMINI_API_KEY        (required)
- *   - STUDIO_PASSCODE       (required; requests must send matching X-Studio-Passcode header)
+ *   - STUDIO_PASSCODE       (required; comma-separated passcodes, e.g. BETA-MIKE,BETA-SARAH)
  *   - RESEND_API_KEY        (optional; sends feedback notification emails via Resend)
  *   - FEEDBACK_NOTIFY_EMAIL (optional; defaults to jaredmac@gmail.com)
  *   - RESEND_FROM_EMAIL     (optional; defaults to onboarding@resend.dev)
  *   - FEEDBACK_WEBHOOK_URL  (optional; Discord/Slack/webhook URL for feedback notifications)
  *
+ * Optional Vars (wrangler.toml [vars] or secrets):
+ *   - DAILY_LIMIT_PER_PASSCODE (optional; default 40 /generate calls per UTC day; 0 = unlimited)
+ *   - DAILY_GLOBAL_LIMIT       (optional; default 200 /generate calls per UTC day; 0 = unlimited)
+ *
  * Bindings (wrangler.toml):
- *   - DB (optional D1 database binding for storing beta feedback)
+ *   - DB (D1 database binding for storing beta feedback & per-passcode API usage)
  */
 
 const ALLOWED_ORIGINS = new Set([
@@ -178,6 +182,97 @@ async function handleFeedback(request, env) {
   return jsonResponse({ ok: true, saved: savedToDb, notified }, 201, request);
 }
 
+const DEFAULT_DAILY_LIMIT_PER_PASSCODE = 40;
+const DEFAULT_DAILY_GLOBAL_LIMIT = 200;
+
+function parseLimit(raw, fallback) {
+  if (raw === undefined || raw === null || raw === '') return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
+}
+
+async function ensureApiUsageTable(db) {
+  await db.prepare(
+    `CREATE TABLE IF NOT EXISTS api_usage (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      created_at TEXT NOT NULL,
+      day_utc TEXT NOT NULL,
+      passcode TEXT NOT NULL,
+      model TEXT NOT NULL,
+      status INTEGER NOT NULL,
+      prompt_tokens INTEGER NOT NULL DEFAULT 0,
+      candidates_tokens INTEGER NOT NULL DEFAULT 0,
+      total_tokens INTEGER NOT NULL DEFAULT 0
+    )`
+  ).run();
+}
+
+async function checkUsageLimits(db, passcode, dayUtc, env) {
+  const perPasscodeLimit = parseLimit(env.DAILY_LIMIT_PER_PASSCODE, DEFAULT_DAILY_LIMIT_PER_PASSCODE);
+  const globalLimit = parseLimit(env.DAILY_GLOBAL_LIMIT, DEFAULT_DAILY_GLOBAL_LIMIT);
+
+  await ensureApiUsageTable(db);
+
+  if (perPasscodeLimit > 0) {
+    const row = await db.prepare(
+      `SELECT COUNT(*) AS cnt FROM api_usage WHERE day_utc = ?1 AND passcode = ?2 AND status < 500`
+    )
+      .bind(dayUtc, passcode)
+      .first();
+    if ((row?.cnt ?? 0) >= perPasscodeLimit) {
+      return {
+        allowed: false,
+        message: `Daily beta limit reached (${perPasscodeLimit} AI requests/day for this passcode). Limits reset at 00:00 UTC — email jaredmac@gmail.com if you need more today.`,
+      };
+    }
+  }
+
+  if (globalLimit > 0) {
+    const row = await db.prepare(
+      `SELECT COUNT(*) AS cnt FROM api_usage WHERE day_utc = ?1 AND status < 500`
+    )
+      .bind(dayUtc)
+      .first();
+    if ((row?.cnt ?? 0) >= globalLimit) {
+      return {
+        allowed: false,
+        message: 'Daily studio capacity reached. Please try again tomorrow (00:00 UTC) or email jaredmac@gmail.com.',
+      };
+    }
+  }
+
+  return { allowed: true };
+}
+
+async function logApiUsage(db, { createdAt, dayUtc, passcode, model, status, responseText }) {
+  let promptTokens = 0;
+  let candidatesTokens = 0;
+  let totalTokens = 0;
+  try {
+    const parsed = JSON.parse(responseText);
+    const meta = parsed?.usageMetadata;
+    if (meta && typeof meta === 'object') {
+      promptTokens = Number(meta.promptTokenCount) || 0;
+      candidatesTokens = Number(meta.candidatesTokenCount) || 0;
+      totalTokens = Number(meta.totalTokenCount) || (promptTokens + candidatesTokens);
+    }
+  } catch {
+    // Ignore non-JSON upstream responses
+  }
+
+  try {
+    await ensureApiUsageTable(db);
+    await db.prepare(
+      `INSERT INTO api_usage (created_at, day_utc, passcode, model, status, prompt_tokens, candidates_tokens, total_tokens)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`
+    )
+      .bind(createdAt, dayUtc, passcode, model, status, promptTokens, candidatesTokens, totalTokens)
+      .run();
+  } catch (err) {
+    console.error('Failed to log api_usage in D1:', err);
+  }
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') {
@@ -234,6 +329,24 @@ export default {
         return jsonResponse({ error: { message: 'Invalid model name.' } }, 400, request);
       }
 
+      const nowIso = new Date().toISOString();
+      const dayUtc = nowIso.slice(0, 10);
+
+      if (env.DB) {
+        try {
+          const limitCheck = await checkUsageLimits(env.DB, provided, dayUtc, env);
+          if (!limitCheck.allowed) {
+            return jsonResponse(
+              { error: { code: 'BETA_LIMIT_REACHED', message: limitCheck.message } },
+              429,
+              request
+            );
+          }
+        } catch (err) {
+          console.error('Usage limit check failed (allowing request):', err);
+        }
+      }
+
       const upstream = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
         {
@@ -244,6 +357,17 @@ export default {
       );
 
       const text = await upstream.text();
+      if (env.DB) {
+        await logApiUsage(env.DB, {
+          createdAt: nowIso,
+          dayUtc,
+          passcode: provided,
+          model,
+          status: upstream.status,
+          responseText: text,
+        });
+      }
+
       return new Response(text, {
         status: upstream.status,
         headers: { 'Content-Type': 'application/json', ...corsHeaders(request) },
