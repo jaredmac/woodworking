@@ -434,5 +434,87 @@ export function preprocessPartsForSmartJoinery(rawParts: PartDef[]): InternalPar
   alignCornerJoinery('dovetail_tails', 'dovetail_pins');
   alignCornerJoinery('box_tails', 'box_pins');
 
+    // 5. Compute interlocking half-lap notch footprints for parts tagged with `halfLap`
+  solidParts.forEach((p, idx) => {
+    if (!p.halfLap || p.kind === 'hardware') return;
+    let axis: 'x' | 'y' | 'z' =
+      p.halfLap === 'left' || p.halfLap === 'right'
+        ? 'x'
+        : p.halfLap === 'top' || p.halfLap === 'bottom'
+        ? 'z'
+        : 'y';
+    let keep: 'min' | 'max' =
+      p.halfLap === 'front' || p.halfLap === 'left' || p.halfLap === 'bottom' ? 'min' : 'max';
+
+    const [px0, py0, pz0] = p.origin;
+    const [psx, psy, psz] = p.size;
+
+    const mates = solidParts.filter((other, oIdx) => {
+      if (oIdx === idx || other.kind === 'hardware' || !other.halfLap || other.halfLap === p.halfLap) return false;
+      const [ox0, oy0, oz0] = other.origin;
+      const [osx, osy, osz] = other.size;
+      const ovX = Math.min(px0 + psx, ox0 + osx) - Math.max(px0, ox0);
+      const ovY = Math.min(py0 + psy, oy0 + osy) - Math.max(py0, oy0);
+      const ovZ = Math.min(pz0 + psz, oz0 + osz) - Math.max(pz0, oz0);
+      return ovX > 0.05 && ovY > 0.05 && ovZ > 0.05;
+    });
+    if (mates.length === 0) return;
+
+    // Guard against LLMs specifying "front"/"back" on an X-thickness trestle bent (or "left"/"right" on a Y-thickness frame):
+    // if all mates share the exact same thin X (or Y) plane while the chosen axis spans a wide dimension, snap to the shared thickness axis.
+    const allShareThinX = mates.every((m) => {
+      const [mx0, , ] = m.origin;
+      const [msx, msy, ] = m.size;
+      return psx <= psy * 0.45 && msx <= msy * 0.45 && Math.abs(px0 - mx0) < 0.25 && Math.abs(psx - msx) < 0.25;
+    });
+    const allShareThinY = mates.every((m) => {
+      const [, my0, ] = m.origin;
+      const [msx, msy, ] = m.size;
+      return psy <= psx * 0.45 && msy <= msx * 0.45 && Math.abs(py0 - my0) < 0.25 && Math.abs(psy - msy) < 0.25;
+    });
+    if (axis === 'y' && allShareThinX) {
+      axis = 'x';
+    } else if (axis === 'x' && allShareThinY) {
+      axis = 'y';
+    }
+
+    // Use the part's own profile extrusion plane when `shape === 'profile'` so angled contours stay intact
+    const planeAxis: 'x' | 'y' | 'z' =
+      p.shape === 'profile' ? (p.extrudeAxis || 'z') : axis;
+
+    const pU0 = planeAxis === 'x' ? py0 : px0;
+    const pV0 = planeAxis === 'z' ? py0 : pz0;
+
+    const cuts: [number, number][][] = [];
+    mates.forEach((other) => {
+      const [ox0, oy0, oz0] = other.origin;
+      const [osx, osy, osz] = other.size;
+
+      const oU0 = planeAxis === 'x' ? oy0 : ox0;
+      const oV0 = planeAxis === 'z' ? oy0 : oz0;
+      const oSu = planeAxis === 'x' ? osy : osx;
+      const oSv = planeAxis === 'z' ? osy : osz;
+
+      if (other.shape === 'profile' && Array.isArray(other.profile) && other.profile.length >= 3 && (other.extrudeAxis || 'z') === planeAxis) {
+        cuts.push(other.profile.map(([u, v]) => [u + oU0 - pU0, v + oV0 - pV0]));
+      } else {
+        const uMin = oU0 - pU0;
+        const vMin = oV0 - pV0;
+        cuts.push([
+          [uMin, vMin],
+          [uMin + oSu, vMin],
+          [uMin + oSu, vMin + oSv],
+          [uMin, vMin + oSv]
+        ]);
+      }
+    });
+
+    if (cuts.length > 0) {
+      p._halfLapAxis = axis;
+      p._halfLapKeep = keep;
+      p._halfLapCuts = cuts;
+    }
+  });
+
   return solidParts;
 }

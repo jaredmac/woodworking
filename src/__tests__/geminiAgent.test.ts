@@ -12,7 +12,8 @@ import {
   testStudioPasscode,
   generateFurnitureModel,
   refineFurnitureModel,
-  testGeminiApiKey
+  testGeminiApiKey,
+  applyUnrequestedChamferGuard
 } from '../agent/geminiAgent';
 import {
   clearGeminiDebugEntries,
@@ -319,4 +320,39 @@ test('analytics: persists anonymous user_id, requires passcode, deduplicates app
     localStorage.removeItem('studio_proxy_url');
     resetAnalyticsSessionForTests();
   });
+});
+
+test('applyUnrequestedChamferGuard strips unrequested chamfers on generate and new parts on refine while keeping prior chamfers', () => {
+  const baseSpec: FurnitureSpec = {
+    name: 'Credenza',
+    units: 'in',
+    parts: [
+      { id: 'top', name: 'Top', origin: [0, 0, 29], size: [60, 20, 1], shape: 'chamfer', chamfer: 0.375, chamferEdge: 'top' },
+      { id: 'drawer_front_1', name: 'Drawer Front', origin: [2, 0, 20], size: [28, 0.75, 6], shape: 'box' }
+    ]
+  };
+
+  // Initial generation without chamfer request strips chamfers
+  const initSpec: FurnitureSpec = JSON.parse(JSON.stringify(baseSpec));
+  applyUnrequestedChamferGuard(initSpec, 'make a walnut credenza');
+  assert.equal(initSpec.parts[0].shape, 'box');
+  assert.equal(initSpec.parts[0].chamfer, undefined);
+
+  // Refinement without chamfer request keeps prior Top chamfer, strips newly added Drawer Front chamfer and new Foot chamfer
+  const refinedSpec: FurnitureSpec = {
+    name: 'Credenza',
+    units: 'in',
+    parts: [
+      { id: 'top', name: 'Top', origin: [0, 0, 29], size: [60, 20, 1], shape: 'chamfer', chamfer: 0.375, chamferEdge: 'top' },
+      { id: 'drawer_front_1', name: 'Drawer Front', origin: [2, 0, 20], size: [28, 0.75, 6], shape: 'chamfer', chamfer: 0.125 },
+      { id: 'foot_1', name: 'Trestle Foot', origin: [0, 0, 0], size: [2, 20, 2], shape: 'chamfer', chamfer: 0.5, chamferEdge: 'top' }
+    ]
+  };
+  applyUnrequestedChamferGuard(refinedSpec, 'make the case plywood', baseSpec);
+  assert.equal(refinedSpec.parts[0].shape, 'chamfer');
+  assert.equal(refinedSpec.parts[0].chamfer, 0.375);
+  assert.equal(refinedSpec.parts[1].shape, 'box');
+  assert.equal(refinedSpec.parts[1].chamfer, undefined);
+  assert.equal(refinedSpec.parts[2].shape, 'box');
+  assert.equal(refinedSpec.parts[2].chamfer, undefined);
 });

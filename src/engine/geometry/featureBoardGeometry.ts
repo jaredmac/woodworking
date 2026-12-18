@@ -199,11 +199,13 @@ export function createBoardWithFeaturesGeometry(part: InternalPartDef, inferredE
 
         const holePath = new THREE.Path();
         if (h.shape === 'arch') {
-          const rArch = hw;
-          const rectTop = Math.max(cv - hh + 0.1, cv + hh - rArch);
+          const rectTop = Math.max(cv - hh, cv + hh - hw);
+          const archRy = Math.max(0.05, (cv + hh) - rectTop);
           holePath.moveTo(cu - hw, cv - hh);
-          holePath.lineTo(cu - hw, rectTop);
-          holePath.absarc(cu, rectTop, rArch, Math.PI, 0, true);
+          if (rectTop > cv - hh + 1e-4) {
+            holePath.lineTo(cu - hw, rectTop);
+          }
+          holePath.absellipse(cu, rectTop, hw, archRy, Math.PI, 0, true, 0);
           holePath.lineTo(cu + hw, cv - hh);
           holePath.closePath();
         } else if (h.shape === 'rounded_rect') {

@@ -296,6 +296,9 @@ export function validateFurnitureSpec(spec: FurnitureSpec): ValidationResult {
       }
     });
 
+    const areHalfLapMates = (a: PartDef, b: PartDef): boolean =>
+      Boolean(a.halfLap && b.halfLap && a.halfLap !== b.halfLap);
+
     // Catch deep solid-body intersections between non-hardware, non-rotated box/cylinder parts
     // (threshold > 0.45" ignores shallow rabbets/dadoes/grooves while catching crossing rails/columns/legs).
     const DEEP_OVERLAP_IN = 0.45;
@@ -306,6 +309,7 @@ export function validateFurnitureSpec(spec: FurnitureSpec): ValidationResult {
       for (let j = i + 1; j < spec.parts.length; j++) {
         const pB = spec.parts[j];
         if (pB.kind === 'hardware' || pB.rotate || pB.shape === 'profile' || pB.shape === 'sphere') continue;
+        if (areHalfLapMates(pA, pB)) continue;
         const bB = boxes[j];
         const ovX = Math.min(bA.maxX, bB.maxX) - Math.max(bA.minX, bB.minX);
         const ovY = Math.min(bA.maxY, bB.maxY) - Math.max(bA.minY, bB.minY);
@@ -317,6 +321,50 @@ export function validateFurnitureSpec(spec: FurnitureSpec): ValidationResult {
         }
       }
     }
+
+    // Catch square-ended horizontal boards spanning into angled/splayed legs or sloped uprights
+    // (a square end cannot mate flush with an angled face: it partially intersects and partially gaps).
+    const isSlopedLegOrPost = (p: PartDef): boolean => {
+      const label = (p.name || p.id || '').toLowerCase();
+      if (!/\b(leg|post|upright|trestle|splay|a-frame|a_frame)\b/i.test(label) && p.role !== 'leg') return false;
+      if (p.rotate) {
+        const rots = Array.isArray(p.rotate) ? p.rotate : [p.rotate];
+        if (rots.some(r => (r.axis === 'x' || r.axis === 'y') && Math.abs(r.deg) > 2)) return true;
+      }
+      if (p.shape === 'profile' && Array.isArray(p.profile) && p.profile.length >= 4 && (p.extrudeAxis === 'x' || p.extrudeAxis === 'y')) {
+        const vs = p.profile.map(pt => pt[1]);
+        const minV = Math.min(...vs), maxV = Math.max(...vs);
+        const topUs = p.profile.filter(pt => Math.abs(pt[1] - maxV) < 0.05).map(pt => pt[0]);
+        const botUs = p.profile.filter(pt => Math.abs(pt[1] - minV) < 0.05).map(pt => pt[0]);
+        if (topUs.length > 0 && botUs.length > 0) {
+          const topCenter = (Math.min(...topUs) + Math.max(...topUs)) / 2;
+          const botCenter = (Math.min(...botUs) + Math.max(...botUs)) / 2;
+          if (Math.abs(topCenter - botCenter) > 0.35) return true;
+        }
+      }
+      return false;
+    };
+
+    spec.parts.forEach((pBar, bIdx) => {
+      if (pBar.kind === 'hardware' || pBar.rotate || (pBar.shape && pBar.shape !== 'box')) return;
+      const [sx, sy, sz] = pBar.size;
+      const isHorizontalBar = Math.max(sx, sy) > sz * 1.2 && Math.min(sx, sy) < Math.max(sx, sy) * 0.6;
+      if (!isHorizontalBar) return;
+      const bBar = boxes[bIdx];
+
+      spec.parts.forEach((pLeg, lIdx) => {
+        if (lIdx === bIdx || !isSlopedLegOrPost(pLeg) || areHalfLapMates(pBar, pLeg)) return;
+        const bLeg = boxes[lIdx];
+        const ovX = Math.min(bBar.maxX, bLeg.maxX) - Math.max(bBar.minX, bLeg.minX);
+        const ovY = Math.min(bBar.maxY, bLeg.maxY) - Math.max(bBar.minY, bLeg.minY);
+        const ovZ = Math.min(bBar.maxZ, bLeg.maxZ) - Math.max(bBar.minZ, bLeg.minZ);
+        if (ovX > 0.1 && ovY > 0.1 && ovZ > 0.25) {
+          warnings.push(
+            `Horizontal "${pBar.name || pBar.id}" has square ends that intersect angled "${pLeg.name || pLeg.id}" instead of mating flush. Model "${pBar.name || pBar.id}" as a 4-point trapezoid via polygon(..., { extrudeAxis }) with its end vertices computed along the inner face of "${pLeg.name || pLeg.id}" at bottom Z and top Z.`
+          );
+        }
+      });
+    });
   }
 
   return {

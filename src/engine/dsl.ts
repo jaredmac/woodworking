@@ -1,4 +1,4 @@
-import { FurnitureSpec, HoleDef, MaterialDef, PartDef, RotateDef, TaperFace, UnitType, WoodSpecies } from '../types/furniture';
+import { FurnitureSpec, HalfLapSide, HoleDef, MaterialDef, PartDef, RotateDef, TaperFace, UnitType, WoodSpecies } from '../types/furniture';
 
 const VALID_TAPER_FACES = new Set<TaperFace>(['+x', '-x', '+y', '-y']);
 
@@ -15,6 +15,7 @@ export interface BoardOptions {
   bevelFront?: number;
   joinery?: 'dovetail_tails' | 'dovetail_pins' | 'box_tails' | 'box_pins';
   joineryDepth?: number;
+  halfLap?: HalfLapSide;
   cornerRadius?: number;
   wallThickness?: number;
   extrudeAxis?: 'x' | 'y' | 'z';
@@ -227,6 +228,7 @@ export function evaluateWoodworkingScript(
     }
     if (opts.joinery) part.joinery = opts.joinery;
     if (opts.joineryDepth !== undefined) part.joineryDepth = Number(opts.joineryDepth);
+    if (opts.halfLap) part.halfLap = opts.halfLap;
     if (opts.cornerRadius !== undefined) part.cornerRadius = Number(opts.cornerRadius);
     if (opts.wallThickness !== undefined) part.wallThickness = Number(opts.wallThickness);
     if (opts.extrudeAxis) part.extrudeAxis = opts.extrudeAxis;
@@ -465,6 +467,7 @@ export function specToScript(spec: FurnitureSpec): string {
       if (p.bevelFront !== undefined) opts.bevelFront = p.bevelFront;
       if (p.joinery) opts.joinery = p.joinery;
       if (p.joineryDepth !== undefined) opts.joineryDepth = p.joineryDepth;
+      if (p.halfLap) opts.halfLap = p.halfLap;
       if (p.cornerRadius !== undefined) opts.cornerRadius = p.cornerRadius;
       if (p.wallThickness !== undefined) opts.wallThickness = p.wallThickness;
       if (p.extrudeAxis) opts.extrudeAxis = p.extrudeAxis;

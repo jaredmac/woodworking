@@ -445,7 +445,7 @@ PHASE 1 — ARCHITECTURAL BLUEPRINT (Plan in "blueprint" BEFORE writing "script"
 Think like a real cabinetmaker and furniture builder:
 - State overall dimensions (Width x Depth x Height in inches).
 - Break the piece into real physical subassemblies and every structural component needed so nothing is a hollow facade or floating board.
-- Specify each component's TRUE physical shape (mitered 4-point trapezoids for corner braces, tapered legs, arched rails/crests, gable walls, rounded corners, chamfered edges) and how it connects flush to neighboring parts.
+- Specify each component's TRUE physical shape (mitered 4-point trapezoids for corner braces, tapered legs, arched rails/crests, gable walls, rounded corners) and how it connects flush to neighboring parts.
 - For drawers: enclosed carcase (sides, bottom, back), front face frame (stiles, top/bottom/divider rails), and complete 5-part drawer boxes (front, left side, right side, back, bottom).
 
 COORDINATE SYSTEM & UNITS:
@@ -469,6 +469,7 @@ WOODWORKING SCRIPT DSL (Full JavaScript — write helper functions, variables, a
     - chamfer: number (e.g. 0.375), chamferEdge: "top" | "bottom" | "both" (ONLY when chamfer/bevel/undercut/ogee is explicitly requested!)
     - edgeProfile: "chamfer" | "ogee" (optional; use shape: "ogee" on rectangular boards or edgeProfile: "ogee" on round cylinder tops!)
     - joinery: "dovetail_tails" | "dovetail_pins" | "box_tails" | "box_pins" (optional; use "dovetail_tails" on drawer sides + "dovetail_pins" on drawer back/front for dovetailed drawers, or "box_tails" on drawer sides + "box_pins" on drawer back/front for 90° box/finger joints!)
+    - halfLap: "front" | "back" | "left" | "right" | "top" | "bottom" (optional; specifies which half of a board/polygon stays continuous across a half-lap joint—the engine automatically notches the opposite half where a mating half-lapped part crosses it!)
     - cornerRadius: number, wallThickness: number, extrudeAxis: "x" | "y" | "z" (for bent-wood loops/rounded boards)
     - taper: 0.45..0.75 (ratio of tapered-end dimension to original dimension), taperEnd: "bottom" | "top"
     - taperLength: optional length in project units over which the taper occurs; defaults to full length
@@ -486,9 +487,9 @@ WOODWORKING SCRIPT DSL (Full JavaScript — write helper functions, variables, a
 
 STRUCTURAL STANDARDS:
 1. Build complete, physically real woodworking assemblies—never hollow facades or floating parts.
-2. Match each component's true physical shape using the right primitive: use \`polygon(name, [[x1,y1], ...], z, height)\` for trapezoids, triangles, mitered braces, notched panels, or octagons; use \`shape: "arch" | "gable" | "rounded" | "chamfer"\` or \`taper\` when the part calls for it—never approximate a shaped part with a crude rectangle or floating triangle.
+2. Match each component's true physical shape using the right primitive: use \`polygon(name, [[x1,y1], ...], z, height)\` for trapezoids, triangles, mitered braces, notched panels, or octagons; use \`shape: "arch" | "gable" | "rounded"\` or \`taper\` when the part calls for it—never approximate a shaped part with a crude rectangle or floating triangle.
 3. NEVER create a drawer as just a front slab! Every drawer MUST be built with a reusable helper (e.g., \`function addDrawer(label, x, y, z, w, h, d)\` using \`group(label, [x, y, z], () => { ... })\`) that emits ALL 5 wood parts (3/4" outer front, 1/2" left side, 1/2" right side, 1/2" back/subfront—prefer 1/2" over 5/8" for drawer boxes—and 1/4" plywood bottom) plus hardware pull/knob, housed inside an enclosed carcase (left/right side panels, back panel, and face frame stiles/rails/dividers). When dovetailed drawers are requested, pass \`joinery: "dovetail_tails"\` on the drawer left/right sides and \`joinery: "dovetail_pins"\` on the drawer back (and front if through-dovetailed). When box-jointed (finger-jointed) drawers are requested, pass \`joinery: "box_tails"\` on the drawer left/right sides and \`joinery: "box_pins"\` on the drawer back (and front/subfront).
-4. Use "box" by default for rectangular boards. Never invent separate trim boards for chamfers or separate cylinders for holes—use \`shape: "chamfer"\` or \`holes: [...]\`.
+4. Use "box" by default for rectangular boards. Do NOT add \`chamfer\` (or \`shape: "chamfer"\`) unless the user explicitly asks for a chamfer, bevel, undercut, or ogee—never invent separate trim boards for chamfers or separate cylinders for holes; when requested, use \`shape: "chamfer"\` or \`holes: [...]\`.
 5. All parts must touch/connect to neighboring parts or the floor cleanly. Every horizontal rail, apron, stretcher, or center support must span between and connect to supporting aprons, legs, or side panels at both ends—never leave a center support hanging solely from the underside of a tabletop, and never run a solid rail, stretcher, or divider through a vertical column, leg, or drawer box (split crossing rails into left/right segments that butt flush against a central column/leg, keep base aprons below the case bottom, and keep drawer boxes clear of divider runners).
 6. Interior corner braces bridging two perpendicular aprons or rails (clearing a corner leg) MUST be 4-point trapezoids via \`polygon(name, [[x1,y1], ...], z, height)\` (never rotated boxes or 3-point triangles) with 2 vertices flush on each apron's inner face. If the two aprons' inner faces meet at \`(ax, ay)\` with inward unit directions \`sx, sy\` (\`+1\` or \`-1\`), and the leg protrudes \`px, py\` inward past \`(ax, ay)\` (e.g. \`px = py = legSize - legInset - apronThick\`), set \`c >= px + py\` (e.g. \`c = px + py + 0.25\`) and \`s = c + 3.0\` so the diagonal \`dx + dy = c\` clears the leg's inner corner without intersecting the leg: \`[[ax + sx * c, ay], [ax + sx * s, ay], [ax, ay + sy * s], [ax, ay + sy * c]]\` (with no \`rotate\`).
 7. Mitered cases, waterfall edges, and mitered frames: NEVER use square-ended \`board(...)\` rectangles for mitered joinery. Model each mitered board as a 4-point trapezoid via \`polygon(name, [[u1, v1], ...], start, thickness, { extrudeAxis })\` so adjacent boards meet along an exact 45° seam. For a mitered carcase or waterfall in front elevation (\`extrudeAxis: "y"\`, points in \`[x, z]\` from \`y0\`, depth \`D\`, outer box \`x0..x1\`, \`z0..z1\`, board thickness \`T\`):
@@ -498,6 +499,8 @@ STRUCTURAL STANDARDS:
    - Right Side (4-sided case): \`[[x1 - T, z0 + T], [x1, z0], [x1, z1], [x1 - T, z1 - T]]\` (for a waterfall leg, keep bottom flat: \`[[x1 - T, z0], [x1, z0], [x1, z1], [x1 - T, z1 - T]]\`)
    For mitered frames/trim in plan view (\`extrudeAxis: "z"\`) or front elevation (\`extrudeAxis: "y"\`), inset the inner edge at each mitered corner by the frame/rail width \`W\`.
    For beveled edges or a "beveled front face" on a mitered case/cabinet/credenza (front rim cut at an angle rather than 90°), pass \`bevelFront: 0.5\` (or \`0.75\`) on the 4 mitered case polygons—and keep drawer fronts and doors flat (\`shape: "box"\`) unless the user specifically asks for beveled/chamfered drawer fronts or doors. Only use \`shape: "chamfer", chamfer: 0.375..0.75\` on a door, drawer front, or tabletop when that specific face/top is requested to be beveled, or use \`polygon(..., { extrudeAxis })\` when beveling a single edge of a board.
+   For angled/splayed A-frame or trestle legs, NEVER use a square-ended \`board(...)\` for horizontal crossbars, stretchers, or rails spanning between angled legs (a square end clips into the angled leg at one corner and leaves a gap at the other). Model each crossbar as a 4-point trapezoid via \`polygon(..., { extrudeAxis: "y" | "x" })\` whose endpoints at \`zBot\` and \`zTop\` are computed along the angled legs' inner faces: \`[[xInnerL(zBot), zBot], [xInnerR(zBot), zBot], [xInnerR(zTop), zTop], [xInnerL(zTop), zTop]]\`.
+   Half-lap joinery: NEVER split a half-lapped leg, rail, or stretcher into multiple upper/lower/front/back pieces! Always model each mating member as ONE single full-length \`board(...)\` or \`polygon(...)\` sharing the same thickness plane, and pick \`halfLap\` along their **shared thickness axis**: \`"left"\`/\`"right"\` when both lie in the same X-thickness plane (e.g. side-elevation trestle legs + cross rails with \`extrudeAxis: "x"\`), \`"front"\`/\`"back"\` when both lie in the same Y-thickness plane (\`extrudeAxis: "y"\`), or \`"top"\`/\`"bottom"\` when both lie in the same Z-thickness plane.
 8. Solid hardwood vs. sheet goods: mark plywood parts explicitly with \`kind: "sheet"\` (e.g., 1/4" drawer bottoms, cabinet/pedestal back panels, and plywood carcase panels/shelves when appropriate). Leave glued-up solid wood tops (tabletops, desktops), legs, aprons, rails, stiles, drawer fronts, and 1/2" drawer box sides/backs as solid hardwood (\`kind: "wood"\` or omitted) unless plywood is requested.
 
 OUTPUT FORMAT (Use these exact section markers — write raw, unescaped JavaScript inside ===SCRIPT===, NO markdown fences):
@@ -662,13 +665,23 @@ async function callGemini(
   throw lastError || new Error('All Gemini model endpoints failed');
 }
 
-function applyUnrequestedChamferGuard(spec: FurnitureSpec, promptText: string): FurnitureSpec {
+export function applyUnrequestedChamferGuard(
+  spec: FurnitureSpec,
+  promptText: string,
+  baseSpec?: FurnitureSpec
+): FurnitureSpec {
   const qInit = (promptText || '').toLowerCase();
   const promptAskedForChamfer = Boolean(
     promptText && /\b(chamfer|bevel|undercut|swiss\s+edge|octagon|clipped|ogee)\b/i.test(qInit)
   );
   if (!promptAskedForChamfer) {
     spec.parts.forEach(p => {
+      if (baseSpec) {
+        const prev = baseSpec.parts.find(bp => bp.id === p.id) || baseSpec.parts.find(bp => bp.name === p.name);
+        if (prev && (prev.shape === 'chamfer' || prev.chamfer !== undefined)) {
+          return;
+        }
+      }
       if (p.shape === 'chamfer') p.shape = 'box';
       delete p.chamfer;
       delete p.chamferEdge;
@@ -683,7 +696,8 @@ async function evaluateAndRepairScriptEnvelope(
   rawResponse: string,
   fallbackName: string,
   originalPrompt: string,
-  isInitialGeneration: boolean
+  isInitialGeneration: boolean,
+  baseSpec?: FurnitureSpec
 ): Promise<{
   spec: FurnitureSpec;
   species?: WoodSpecies;
@@ -786,8 +800,8 @@ Return the corrected response using the exact ===BLUEPRINT=== / ===SCRIPT=== / =
     throw new Error(evalError || 'Failed to evaluate woodworking script.');
   }
 
-  if (isInitialGeneration) {
-    applyUnrequestedChamferGuard(spec, originalPrompt);
+  if (isInitialGeneration || baseSpec) {
+    applyUnrequestedChamferGuard(spec, originalPrompt, baseSpec);
   }
 
   if (validation && (!validation.valid || validation.warnings.length > 0)) {
@@ -876,7 +890,7 @@ Update the woodworking script to satisfy the client's request:
 - Return the updated model using the exact ===BLUEPRINT=== / ===SCRIPT=== / ===META=== format.`;
 
     const rawJson = await callGemini(userPrompt, { thinkingLevel: 'LOW' });
-    const extracted = await evaluateAndRepairScriptEnvelope(rawJson, currentSpec.name, refinementPrompt, false);
+    const extracted = await evaluateAndRepairScriptEnvelope(rawJson, currentSpec.name, refinementPrompt, false, currentSpec);
 
     return {
       spec: extracted.spec,

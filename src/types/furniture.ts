@@ -35,6 +35,7 @@ export interface HoleDef {
 
 /** Single structural or hardware component within a {@link FurnitureSpec}. */
 export type TaperFace = '+x' | '-x' | '+y' | '-y';
+export type HalfLapSide = 'front' | 'back' | 'left' | 'right' | 'top' | 'bottom';
 
 export interface PartDef {
   id: string;
@@ -57,6 +58,7 @@ export interface PartDef {
   bevelFront?: number;
   joinery?: 'dovetail_tails' | 'dovetail_pins' | 'box_tails' | 'box_pins';
   joineryDepth?: number;
+  halfLap?: HalfLapSide;
   cornerRadius?: number;
   wallThickness?: number;
   extrudeAxis?: 'x' | 'y' | 'z';

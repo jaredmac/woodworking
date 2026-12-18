@@ -832,3 +832,182 @@ test('validateFurnitureSpec catches deep solid-body intersections while allowing
   const goodRes = validateFurnitureSpec(splitClean);
   assert.equal(goodRes.warnings.filter(w => /deeply intersect/i.test(w)).length, 0);
 });
+
+test('angled A-frame trestle crossbars: square-ended boards warn, trapezoidal polygon crossbars pass cleanly', () => {
+  const badTrestle = evaluateWoodworkingScript(`
+    project("Bad A-Frame Trestle");
+    board("Top", [48, 24, 1], [0, 0, 29]);
+    polygon("Left Trestle Leg", [[0, 0], [2.5, 0], [7.5, 29], [5, 29]], 2, 2, { extrudeAxis: "y" });
+    polygon("Right Trestle Leg", [[19.5, 0], [22, 0], [17, 29], [14.5, 29]], 2, 2, { extrudeAxis: "y" });
+    board("Bottom Crossbar", [18, 1.5, 2.5], [2, 2.25, 3]);
+    board("Top Crossbar", [10, 1.5, 2.5], [6, 2.25, 25]);
+  `);
+  const badRes = validateFurnitureSpec(badTrestle);
+  assert.ok(
+    badRes.warnings.some(w => /square ends that intersect angled/i.test(w)),
+    'Square-ended crossbar intersecting angled trestle leg should trigger warning'
+  );
+
+  // Exact inner-face interpolation:
+  // Left leg inner face goes from [2.5, 0] to [7.5, 29] -> xInnerL(z) = 2.5 + (5 / 29) * z
+  // Right leg inner face goes from [19.5, 0] to [14.5, 29] -> xInnerR(z) = 19.5 - (5 / 29) * z
+  const goodTrestle = evaluateWoodworkingScript(`
+    project("Clean A-Frame Trestle");
+    const xInnerL = (z) => 2.5 + (5 / 29) * z;
+    const xInnerR = (z) => 19.5 - (5 / 29) * z;
+    board("Top", [24, 24, 1], [0, 0, 29]);
+    polygon("Left Trestle Leg", [[0, 0], [2.5, 0], [7.5, 29], [5, 29]], 2, 2, { extrudeAxis: "y" });
+    polygon("Right Trestle Leg", [[19.5, 0], [22, 0], [17, 29], [14.5, 29]], 2, 2, { extrudeAxis: "y" });
+    polygon("Bottom Crossbar", [[xInnerL(3), 3], [xInnerR(3), 3], [xInnerR(5.5), 5.5], [xInnerL(5.5), 5.5]], 2.25, 1.5, { extrudeAxis: "y" });
+    polygon("Top Crossbar", [[xInnerL(25), 25], [xInnerR(25), 25], [xInnerR(27.5), 27.5], [xInnerL(27.5), 27.5]], 2.25, 1.5, { extrudeAxis: "y" });
+  `);
+  const goodRes = validateFurnitureSpec(goodTrestle);
+  assert.equal(goodRes.valid, true);
+  assert.equal(goodRes.warnings.length, 0, `Expected 0 warnings, got: ${goodRes.warnings.join('; ')}`);
+
+  const { parts } = generate3DModel(goodTrestle, 'white_oak');
+  assert.equal(parts.length, 5);
+  const rt = evaluateWoodworkingScript(specToScript({ ...goodTrestle, sourceScript: undefined }));
+  assert.equal(rt.parts.length, 5);
+});
+
+test('halfLap joinery keeps each leg and rail as a single part and notches interlocking halves', () => {
+  const spec = evaluateWoodworkingScript(`
+    project("Half-Lap A-Frame");
+    board("Top", [24, 24, 1], [0, 0, 29]);
+    polygon("Left Leg", [[0, 0], [2.5, 0], [7.5, 29], [5, 29]], 2, 1.5, { extrudeAxis: "y", halfLap: "back" });
+    polygon("Right Leg", [[19.5, 0], [22, 0], [17, 29], [14.5, 29]], 2, 1.5, { extrudeAxis: "y", halfLap: "back" });
+    board("Crossbar", [21, 1.5, 3], [0.5, 2, 4], { halfLap: "front" });
+  `);
+
+  const val = validateFurnitureSpec(spec);
+  assert.equal(val.valid, true);
+  assert.equal(val.warnings.length, 0, `Expected 0 warnings, got: ${val.warnings.join('; ')}`);
+
+  const cut = generateCutList(spec, 'white_oak');
+  assert.equal(cut.totalPartsCount, 4, 'Each half-lapped leg and crossbar must remain a single part');
+
+  const rtScript = specToScript({ ...spec, sourceScript: undefined });
+  assert.ok(rtScript.includes('"halfLap":"back"'));
+  assert.ok(rtScript.includes('"halfLap":"front"'));
+
+  const { parts } = generate3DModel(spec, 'white_oak');
+  const leftLeg = parts.find(p => p.name === 'Left Leg')!;
+  const crossbar = parts.find(p => p.name === 'Crossbar')!;
+  assert.ok(leftLeg.geometry.attributes.position.count > 24, 'Half-lap leg should have notched geometry');
+  assert.ok(crossbar.geometry.attributes.position.count > 24, 'Half-lap crossbar should have notched end geometry');
+
+  // Cross-axis halfLap: extrudeAxis "x" trapezoidal cross rail with halfLap: "top"
+  const crossAxisSpec = evaluateWoodworkingScript(`
+    project("Trestle Cross-Axis Half-Lap");
+    board("Top", [72, 36, 1.25], [0, 0, 28.75]);
+    polygon("Mid Cross Rail", [[10, 10], [26, 10], [24, 13.5], [12, 13.5]], 12.5, 3, { extrudeAxis: "x", halfLap: "top" });
+    board("Front Stretcher", [47, 2, 3.5], [12.5, 11, 10], { halfLap: "bottom" });
+    board("Back Stretcher", [47, 2, 3.5], [12.5, 23, 10], { halfLap: "bottom" });
+  `);
+  const { parts: caParts } = generate3DModel(crossAxisSpec, 'white_oak');
+  const rail = caParts.find(p => p.name === 'Mid Cross Rail')!;
+  // Dimensions must remain [widthX=3, heightY=3.5, depthZ=16], NOT rotated!
+  assert.deepEqual(rail.dimensions, [3, 3.5, 16]);
+  rail.geometry.computeBoundingBox();
+  const rbb = rail.geometry.boundingBox!;
+  assert.ok(Math.abs((rbb.max.x - rbb.min.x) - 3) < 0.05);
+  assert.ok(Math.abs((rbb.max.y - rbb.min.y) - 3.5) < 0.05);
+  assert.ok(Math.abs((rbb.max.z - rbb.min.z) - 16) < 0.05);
+
+  // Trestle bent sharing thin X plane (1.75"): even if "front"/"back" is passed, leg must stay continuous from floor (y=-14.375) to top
+  const xPlaneBent = evaluateWoodworkingScript(`
+    project("X-Plane Half-Lap Trestle Bent");
+    board("Tabletop", [78, 38, 1.25], [0, 0, 28.75]);
+    polygon("Front Splayed Leg", [[2.75, 0], [6.25, 0], [18.25, 28.75], [14.75, 28.75]], 12, 1.75, { extrudeAxis: "x", halfLap: "front" });
+    board("Bottom Cross Rail", [1.75, 30, 3.5], [12, 4, 5], { halfLap: "back" });
+  `);
+  const { parts: xpParts } = generate3DModel(xPlaneBent, 'white_oak');
+  const splayedLeg = xpParts.find(p => p.name === 'Front Splayed Leg')!;
+  const legPos = splayedLeg.geometry.attributes.position;
+  // At z-crossing height (Three.js y in [-9.375, -5.875]), the continuous half must still have vertices at the floor and top
+  let hasFloorVert = false;
+  let hasNotchVert = false;
+  let hasTopVert = false;
+  for (let i = 0; i < legPos.count; i++) {
+    const y = legPos.getY(i);
+    if (y < -14.0) hasFloorVert = true;
+    if (y > -9.5 && y < -5.5) hasNotchVert = true;
+    if (y > 14.0) hasTopVert = true;
+  }
+  assert.ok(hasFloorVert && hasNotchVert && hasTopVert, 'Splayed leg must stay continuous from floor through the half-lap notch to the top');
+
+  // Verify no spurious mid-thickness seam edges exist on un-notched regions of the splayed leg
+  assert.ok(splayedLeg.edgesGeometry, 'Splayed leg should have edgesGeometry');
+  const ePos = splayedLeg.edgesGeometry!.attributes.position;
+  let midSeamOutsideNotch = 0;
+  for (let i = 0; i < ePos.count; i += 2) {
+    const x0 = ePos.getX(i), y0 = ePos.getY(i);
+    const x1 = ePos.getX(i + 1), y1 = ePos.getY(i + 1);
+    const onMidX = Math.abs(x0) < 0.01 && Math.abs(x1) < 0.01;
+    const outsideNotch = (y0 > -5.5 && y1 > -5.5) || (y0 < -9.5 && y1 < -9.5);
+    if (onMidX && outsideNotch) midSeamOutsideNotch++;
+  }
+  assert.equal(midSeamOutsideNotch, 0, 'Un-notched leg faces must not have a mid-thickness split seam');
+
+  // Verify partial-width notch on angled leg has no extra coplanar split line across the un-notched strip
+  const partialNotchBent = evaluateWoodworkingScript(`
+    project("Partial Notch Trestle");
+    board("Top", [72, 36, 1.25], [0, 0, 28.75]);
+    polygon("Front Angled Leg", [[4, 0], [7, 0], [13, 28.75], [10, 28.75]], 12, 1.75, { extrudeAxis: "x", halfLap: "right" });
+    board("Mid Cross Rail", [1.75, 20, 3.5], [12, 6, 6], { halfLap: "left" });
+  `);
+  const { parts: pnParts } = generate3DModel(partialNotchBent, 'white_oak');
+  const pnLeg = pnParts.find(p => p.name === 'Front Angled Leg')!;
+  const pnEdges = pnLeg.edgesGeometry!.attributes.position;
+  // On the outer face (x = -0.875 in Three.js), at rail top/bottom (y = -4.875 or -8.375),
+  // any edge must NOT span into the un-notched strip (z < 1.27 in centered coords; rail starts at y_spec=6 -> z_three = 6 - 8.5 = -2.5? Wait: leg Y span is [4..13], center=8.5, rail starts at y_spec=6 -> z_three = 6 - 8.5 = -2.5)
+  let spuriousCoplanarEdges = 0;
+  for (let i = 0; i < pnEdges.count; i += 2) {
+    const x0 = pnEdges.getX(i), y0 = pnEdges.getY(i), z0 = pnEdges.getZ(i);
+    const x1 = pnEdges.getX(i + 1), y1 = pnEdges.getY(i + 1), z1 = pnEdges.getZ(i + 1);
+    const onOuterFace = Math.abs(x0 - (-0.875)) < 0.01 && Math.abs(x1 - (-0.875)) < 0.01;
+    const isHorizontalAtRail = Math.abs(y0 - y1) < 0.01 && (Math.abs(y0 - (-4.875)) < 0.05 || Math.abs(y0 - (-8.375)) < 0.05);
+    const inUnnotchedStrip = Math.min(z0, z1) < -2.6;
+    if (onOuterFace && isHorizontalAtRail && inUnnotchedStrip) {
+      spuriousCoplanarEdges++;
+    }
+  }
+  assert.equal(spuriousCoplanarEdges, 0, 'Un-notched strip next to half-lap pocket must not have a coplanar split line');
+
+  // Wide shallow arch hole must stay bounded inside board height (never burst out of top)
+  const archHoleSpec = evaluateWoodworkingScript(`
+    project("Trestle Foot Arch Hole");
+    board("Trestle Foot", [2.5, 30, 3.5], [0, 0, 0], {
+      holes: [{ shape: "arch", center: [15, 0.5], size: [16, 1.25] }]
+    });
+  `);
+  const { parts: ahParts } = generate3DModel(archHoleSpec, 'white_oak');
+  const foot = ahParts.find(p => p.name === 'Trestle Foot')!;
+  foot.geometry.computeBoundingBox();
+  const fbb = foot.geometry.boundingBox!;
+  assert.ok((fbb.max.y - fbb.min.y) <= 3.51, `Trestle Foot height must remain <= 3.5", got ${fbb.max.y - fbb.min.y}`);
+
+  // Half-lap front edge (X-Z perimeter wall) must not draw horizontal T-junction lines across the kept half
+  const hlEdgeSpec = evaluateWoodworkingScript(`
+    project("Half-Lap Perimeter Edge Test");
+    board("Top", [72, 36, 1.25], [0, 0, 28.75]);
+    polygon("Front Leg", [[4, 0], [7.5, 0], [10.25, 26.25], [6.75, 26.25]], 12.25, 2.5, { extrudeAxis: "x", halfLap: "left" });
+    polygon("Mid Rail", [[5.6, 12], [30.4, 12], [29.7, 16], [6.3, 16]], 12.25, 2.5, { extrudeAxis: "x", halfLap: "right" });
+  `);
+  const { parts: hlParts } = generate3DModel(hlEdgeSpec, 'white_oak');
+  const hlLeg = hlParts.find(p => p.name === 'Front Leg')!;
+  const hlEdges = hlLeg.edgesGeometry!.attributes.position;
+  // Leg Z span is [0, 26.25] -> centered Three.js Y is [-13.125, +13.125].
+  // Rail is at Z=[12, 16] -> Three.js Y = -1.125 and +2.875.
+  // Kept half is X_three in [0, +1.25]. No edge at Y=-1.125 or +2.875 should lie in X_three > +0.05!
+  let keptHalfCrossEdges = 0;
+  for (let i = 0; i < hlEdges.count; i += 2) {
+    const x0 = hlEdges.getX(i), y0 = hlEdges.getY(i);
+    const x1 = hlEdges.getX(i + 1), y1 = hlEdges.getY(i + 1);
+    const atRailBoundaryY = Math.abs(y0 - y1) < 0.01 && (Math.abs(y0 - (-1.125)) < 0.05 || Math.abs(y0 - 2.875) < 0.05);
+    const inKeptHalf = Math.max(x0, x1) > 0.05;
+    if (atRailBoundaryY && inKeptHalf) keptHalfCrossEdges++;
+  }
+  assert.equal(keptHalfCrossEdges, 0, 'Kept half of half-lap leg must not have horizontal T-junction lines at rail boundaries');
+});

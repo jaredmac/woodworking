@@ -9,6 +9,9 @@ export interface InternalPartDef extends PartDef {
   _dovetailPinEnd?: 'front' | 'back';
   _dovetailFrontDepth?: number;
   _dovetailBackDepth?: number;
+  _halfLapCuts?: [number, number][][];
+  _halfLapAxis?: 'x' | 'y' | 'z';
+  _halfLapKeep?: 'min' | 'max';
 }
 
 /** Single axis-angle rotation around a Three.js-space pivot point. */

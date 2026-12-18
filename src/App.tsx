@@ -2,12 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { FurnitureSpec, WoodSpecies } from './types/furniture';
 import { getPrimaryWoodSpecies, getPrimaryPaintFinishes, getWoodSpecies } from './types/woodSpecies';
 import { Viewport3D } from './components/Viewport3D';
-import { downloadCanvasPng, downloadBlueprintFile } from './utils/export';
+import { downloadCanvasPng } from './utils/export';
 import { specToScript } from './engine/dsl';
 import { listSavedModels, saveModelToLibrary, deleteSavedModel, renameSavedModel, SavedModelEntry } from './utils/savedModels';
 import { encodeSharedPieceToHash, decodeSharedPieceFromHash, SharedCameraState } from './utils/urlState';
 import { BUILTIN_SPECS } from './specs';
-import { ChevronDown, ClipboardList, Trees, Paintbrush, FileText, Home, Layers, Ruler, Camera, SlidersHorizontal, X, Sparkles, Save, Share2, Check, Terminal } from 'lucide-react';
+import { ChevronDown, ClipboardList, Trees, Paintbrush, Home, Layers, Ruler, Camera, SlidersHorizontal, X, Image as ImageIcon, Save, Share2, Check, Copy, Terminal } from 'lucide-react';
 import { CutListModal } from './components/CutListModal';
 import { PhotorealModal } from './components/PhotorealModal';
 import { StartPage } from './components/StartPage';
@@ -44,7 +44,7 @@ export function App() {
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
   const [selectedPartIds, setSelectedPartIds] = useState<string[]>([]);
   const [photoDownloaded, setPhotoDownloaded] = useState(false);
-  const [blueprintDownloaded, setBlueprintDownloaded] = useState(false);
+  const [shareDialogUrl, setShareDialogUrl] = useState<string | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
   const [initialSharedCamera, setInitialSharedCamera] = useState<SharedCameraState | null>(
     initialShared?.camera || null
@@ -348,6 +348,14 @@ export function App() {
         return;
       }
 
+      if (shareDialogUrl) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          setShareDialogUrl(null);
+        }
+        return;
+      }
+
       if (
         showStartPage ||
         isCutListModalOpen ||
@@ -438,13 +446,6 @@ export function App() {
     void trackEvent('project_exported', activeSavedModelId || sourceExampleId || null);
   };
 
-  const handleExportBlueprint = () => {
-    downloadBlueprintFile(spec);
-    setBlueprintDownloaded(true);
-    setTimeout(() => setBlueprintDownloaded(false), 2000);
-    void trackEvent('project_exported', activeSavedModelId || sourceExampleId || null);
-  };
-
   const handleToggleArticulatedGroups = (keys: string[]) => {
     setOpenGroupKeys((prev) => {
       const allOpen = keys.every((k) => prev.includes(k));
@@ -465,13 +466,14 @@ export function App() {
       craftsmanNote,
       camera,
     });
+    setShareDialogUrl(shareUrl);
     try {
       await navigator.clipboard.writeText(shareUrl);
+      setLinkCopied(true);
     } catch (_) {
       window.history.replaceState(null, '', '#' + (shareUrl.split('#')[1] || ''));
+      setLinkCopied(false);
     }
-    setLinkCopied(true);
-    setTimeout(() => setLinkCopied(false), 2000);
   };
 
   const handleApplyPartFinish = (partIds: string[], finish: WoodSpecies | 'default') => {
@@ -960,8 +962,8 @@ export function App() {
               className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50/90 hover:bg-stone-100 text-stone-800 border border-stone-200/90 rounded-lg text-xs font-medium transition-all cursor-pointer disabled:opacity-60"
               title="Generate photorealistic photo"
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-              <span>Photo</span>
+              <ImageIcon className="w-3.5 h-3.5 text-stone-500" />
+              <span>Show Photo</span>
             </button>
 
             <button
@@ -976,20 +978,11 @@ export function App() {
 
             <button
               type="button"
-              onClick={handleExportBlueprint}
-              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50/90 hover:bg-stone-100 text-stone-800 border border-stone-200/90 rounded-lg text-xs font-medium transition-all cursor-pointer"
-            >
-              <FileText className="w-3.5 h-3.5 text-stone-500" />
-              <span>{blueprintDownloaded ? 'Blueprint Saved!' : 'Blueprint (.txt)'}</span>
-            </button>
-
-            <button
-              type="button"
               onClick={handleShareLink}
               className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50/90 hover:bg-stone-100 text-stone-800 border border-stone-200/90 rounded-lg text-xs font-medium transition-all cursor-pointer"
             >
-              {linkCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5 text-stone-500" />}
-              <span>{linkCopied ? 'Link Copied!' : 'Share Link'}</span>
+              <Share2 className="w-3.5 h-3.5 text-stone-500" />
+              <span>Share Link</span>
             </button>
           </div>
         </div>
@@ -1111,8 +1104,8 @@ export function App() {
               disabled={isProcessingPrompt || isInitialCrafting || isRenderingPhoto}
               className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-60"
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-              <span>Photo</span>
+              <ImageIcon className="w-3.5 h-3.5 text-stone-500" />
+              <span>Show Photo</span>
             </button>
 
             <button
@@ -1127,20 +1120,11 @@ export function App() {
 
             <button
               type="button"
-              onClick={() => { handleExportBlueprint(); setIsToolsMenuOpen(false); }}
-              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
-            >
-              <FileText className="w-3.5 h-3.5 text-stone-500" />
-              <span>{blueprintDownloaded ? 'Blueprint Saved!' : 'Blueprint (.txt)'}</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => { handleShareLink(); setIsToolsMenuOpen(false); }}
               className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
             >
-              {linkCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5 text-stone-500" />}
-              <span>{linkCopied ? 'Link Copied!' : 'Share Link'}</span>
+              <Share2 className="w-3.5 h-3.5 text-stone-500" />
+              <span>Share Link</span>
             </button>
           </div>
         )}
@@ -1242,6 +1226,60 @@ export function App() {
           onRenameExample={import.meta.env.DEV ? handleRenameExample : undefined}
           onDeleteExample={import.meta.env.DEV ? handleDeleteExample : undefined}
         />
+      )}
+
+      {/* Share Link Dialog */}
+      {shareDialogUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 backdrop-blur-sm p-4"
+          onClick={() => setShareDialogUrl(null)}
+        >
+          <div
+            className="relative w-full max-w-md bg-white border border-stone-200 rounded-2xl shadow-2xl p-6 text-stone-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShareDialogUrl(null)}
+              aria-label="Close share dialog"
+              className="absolute top-4 right-4 h-8 w-8 flex items-center justify-center text-stone-400 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <h3 className="font-serif text-lg font-normal text-stone-900 pr-8">
+              Share Link
+            </h3>
+            <p className="text-xs text-stone-600 mt-1.5 leading-relaxed">
+              {linkCopied ? "I've copied this link to your clipboard. " : ''}
+              Anyone with it can open an interactive 3D view of this exact piece, including its current finish and camera angle.
+            </p>
+
+            <div className="mt-4 flex items-center gap-2">
+              <input
+                type="text"
+                readOnly
+                value={shareDialogUrl}
+                onFocus={(e) => e.target.select()}
+                aria-label="Shareable link URL"
+                className="flex-1 min-w-0 bg-stone-50 border border-stone-200 rounded-lg px-3 py-2 text-xs font-mono text-stone-700 focus:outline-none focus:border-stone-400 select-all"
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(shareDialogUrl);
+                    setLinkCopied(true);
+                  } catch (_) {}
+                }}
+                className="h-9 px-3.5 rounded-lg text-xs font-medium bg-stone-900 hover:bg-stone-800 text-white flex items-center gap-1.5 flex-shrink-0 transition-colors cursor-pointer"
+              >
+                {linkCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{linkCopied ? 'Copied' : 'Copy'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Structural Delete Warning Modal */}

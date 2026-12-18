@@ -8,6 +8,7 @@ import { createProfileOrSegmentsGeometry } from './geometry/profileGeometry';
 import { buildOgeeCurveSamples, createChamferGeometry, createPerimeterChamferBoxGeometry, isAsymmetricPlanChamfer } from './geometry/chamferGeometry';
 import { createBoardWithFeaturesGeometry } from './geometry/featureBoardGeometry';
 import { createDovetailBoardGeometry } from './geometry/dovetailGeometry';
+import { createHalfLapGeometry } from './geometry/halfLapGeometry';
 import { preprocessPartsForSmartJoinery } from './joinery';
 
 // Public API re-exports (keeps existing imports of '../engine/generator' working)
@@ -174,6 +175,8 @@ export function generateFurnitureGeometry(
       geometry = new THREE.SphereGeometry(0.5, 28, 20);
       geometry.scale(dimWidth, dimHeight, dimDepth);
       applyWoodUVs(geometry);
+    } else if (part._halfLapCuts && part._halfLapCuts.length > 0) {
+      geometry = createHalfLapGeometry(part, dimWidth, dimHeight, dimDepth);
     } else if (part.shape === 'profile' || part.segments) {
       const extrudeDepth = part.extrudeAxis === 'x' ? sx : part.extrudeAxis === 'y' ? sy : sz;
       geometry = createProfileOrSegmentsGeometry(part, extrudeDepth);
@@ -214,6 +217,7 @@ export function generateFurnitureGeometry(
 
     // Mirror X-asymmetric geometry so spec x=0 (left edge) maps to viewer-left (+X from -Z camera)
     const needsXMirror =
+      Boolean(part._halfLapCuts && part._halfLapCuts.length > 0) ||
       part.shape === 'profile' ||
       Boolean(part.segments) ||
       Boolean(part._customPolygon) ||
@@ -325,8 +329,10 @@ export function generateFurnitureGeometry(
         part.joinery === 'dovetail_pins' ||
         part.joinery === 'box_tails' ||
         part.joinery === 'box_pins';
+      const isHalfLap = Boolean(part._halfLapCuts && part._halfLapCuts.length > 0);
       const isChamfered = part.shape === 'chamfer' || (part.shape === 'cylinder' && Boolean(part.chamfer)) || isOgee;
       const hasCustomFeatures =
+        isHalfLap ||
         Boolean(part._customPolygon) ||
         isChamfered ||
         isDovetail ||
@@ -342,8 +348,13 @@ export function generateFurnitureGeometry(
       if (edgesGeometryCache.has(edgeKey)) {
         edgesGeometry = edgesGeometryCache.get(edgeKey)!;
       } else {
-        if (isDovetail) {
-          const welded = mergeVertices(geometry.clone(), 1e-4);
+        if (isDovetail || isHalfLap) {
+          const cloned = geometry.clone();
+          if (isHalfLap) {
+            cloned.deleteAttribute('normal');
+            cloned.deleteAttribute('uv');
+          }
+          const welded = mergeVertices(cloned, 1e-4);
           edgesGeometry = new THREE.EdgesGeometry(welded, 25);
           welded.dispose();
         } else {
