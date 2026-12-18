@@ -106,7 +106,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
         <form onSubmit={handleSave} className="p-5 sm:p-6 space-y-4">
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="studio-passcode-input" className="block text-[11px] font-mono uppercase tracking-wider text-stone-500">
+              <label htmlFor="studio-passcode-input" className="block text-[11px] font-sans font-medium uppercase tracking-[0.04em] text-stone-500">
                 Passcode
               </label>
               <button

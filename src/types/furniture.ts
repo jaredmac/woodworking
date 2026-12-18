@@ -54,6 +54,7 @@ export interface PartDef {
   chamfer?: number | [number, number, number, number];
   chamferEdge?: 'top' | 'bottom' | 'both';
   edgeProfile?: 'chamfer' | 'ogee';
+  bevelFront?: number;
   joinery?: 'dovetail_tails' | 'dovetail_pins' | 'box_tails' | 'box_pins';
   joineryDepth?: number;
   cornerRadius?: number;

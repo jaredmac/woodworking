@@ -69,6 +69,39 @@ export function createProfileOrSegmentsGeometry(part: PartDef, dimDepth: number)
 
     const axis = part.extrudeAxis || 'z';
     if (axis === 'y') {
+      // Optional front-edge bevel for mitered case panels: slope the front face (z=0) back to bevelFront on the inner edge
+      if (part.bevelFront && part.bevelFront > 0.01 && part.profile.length === 4) {
+        const bevelDepth = Math.min(dimDepth * 0.45, part.bevelFront);
+        const pts = part.profile;
+        const edgeLen = (a: [number, number], b: [number, number]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const isParallel = (a: [number, number], b: [number, number], c: [number, number], d: [number, number]) => {
+          const l1 = edgeLen(a, b);
+          const l2 = edgeLen(c, d);
+          if (l1 < 1e-4 || l2 < 1e-4) return false;
+          const dot = ((b[0] - a[0]) / l1) * ((d[0] - c[0]) / l2) + ((b[1] - a[1]) / l1) * ((d[1] - c[1]) / l2);
+          return Math.abs(dot) > 0.99;
+        };
+        let innerPts: [number, number][] = [];
+        if (isParallel(pts[0], pts[1], pts[2], pts[3])) {
+          innerPts = edgeLen(pts[0], pts[1]) < edgeLen(pts[2], pts[3]) ? [pts[0], pts[1]] : [pts[2], pts[3]];
+        } else if (isParallel(pts[1], pts[2], pts[3], pts[0])) {
+          innerPts = edgeLen(pts[1], pts[2]) < edgeLen(pts[3], pts[0]) ? [pts[1], pts[2]] : [pts[3], pts[0]];
+        }
+        if (innerPts.length === 2) {
+          const pos = extrudeGeom.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            if (Math.abs(pos.getZ(i)) < 0.005) {
+              const vx = pos.getX(i);
+              const vy = pos.getY(i);
+              const isInner = innerPts.some(([iu, iv]) => Math.hypot(vx - iu, vy - iv) < 0.01);
+              if (isInner) {
+                pos.setZ(i, bevelDepth);
+              }
+            }
+          }
+          pos.needsUpdate = true;
+        }
+      }
       // [u, v] = [Spec X, Spec Z], extrude depth = Spec Y -> Three (X, Y, Z) = (u, v, depth)
       extrudeGeom.computeVertexNormals();
       applyWoodUVs(extrudeGeom);

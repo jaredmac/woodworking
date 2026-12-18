@@ -280,13 +280,30 @@ export function generateFurnitureGeometry(
         } else {
           hardwareColor = '#bfe3f0';
         }
-      } else if (matDef?.name === 'brass') {
-        metalness = 0.85;
-        roughness = 0.25;
-        hardwareColor = '#d4af37';
       } else if (matDef?.color) {
         const [r, g, b] = matDef.color;
         hardwareColor = `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})`;
+        metalness = 0.75;
+        roughness = 0.3;
+      } else {
+        const matName = (matDef?.name || part.material || '').toLowerCase();
+        if (matName.includes('brass')) {
+          metalness = 0.85;
+          roughness = 0.25;
+          hardwareColor = '#d4af37';
+        } else if (matName.includes('bronze') || matName.includes('copper')) {
+          metalness = 0.82;
+          roughness = 0.3;
+          hardwareColor = matName.includes('copper') ? '#b87333' : '#7c5836';
+        } else if (matName.includes('iron') || matName.includes('black')) {
+          metalness = 0.7;
+          roughness = 0.45;
+          hardwareColor = '#2b2b2b';
+        } else if (matName.includes('nickel') || matName.includes('steel') || matName.includes('chrome') || matName.includes('silver')) {
+          metalness = 0.88;
+          roughness = 0.22;
+          hardwareColor = '#c4c9ce';
+        }
       }
     }
 
@@ -354,6 +371,7 @@ export function generateFurnitureGeometry(
       rotations,
       isHardware,
       hardwareColor,
+      materialName: part.material,
       opacity,
       transparent,
       metalness,

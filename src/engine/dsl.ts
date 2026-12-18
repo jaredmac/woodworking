@@ -12,6 +12,7 @@ export interface BoardOptions {
   chamfer?: number | [number, number, number, number];
   chamferEdge?: 'top' | 'bottom' | 'both';
   edgeProfile?: 'chamfer' | 'ogee';
+  bevelFront?: number;
   joinery?: 'dovetail_tails' | 'dovetail_pins' | 'box_tails' | 'box_pins';
   joineryDepth?: number;
   cornerRadius?: number;
@@ -221,6 +222,9 @@ export function evaluateWoodworkingScript(
     if (opts.chamfer !== undefined) part.chamfer = opts.chamfer;
     if (opts.chamferEdge) part.chamferEdge = opts.chamferEdge;
     if (opts.edgeProfile) part.edgeProfile = opts.edgeProfile;
+    if (opts.bevelFront !== undefined && Number.isFinite(Number(opts.bevelFront)) && Number(opts.bevelFront) > 0) {
+      part.bevelFront = Number(opts.bevelFront);
+    }
     if (opts.joinery) part.joinery = opts.joinery;
     if (opts.joineryDepth !== undefined) part.joineryDepth = Number(opts.joineryDepth);
     if (opts.cornerRadius !== undefined) part.cornerRadius = Number(opts.cornerRadius);
@@ -458,6 +462,7 @@ export function specToScript(spec: FurnitureSpec): string {
       if (p.chamfer !== undefined) opts.chamfer = p.chamfer;
       if (p.chamferEdge) opts.chamferEdge = p.chamferEdge;
       if (p.edgeProfile) opts.edgeProfile = p.edgeProfile;
+      if (p.bevelFront !== undefined) opts.bevelFront = p.bevelFront;
       if (p.joinery) opts.joinery = p.joinery;
       if (p.joineryDepth !== undefined) opts.joineryDepth = p.joineryDepth;
       if (p.cornerRadius !== undefined) opts.cornerRadius = p.cornerRadius;

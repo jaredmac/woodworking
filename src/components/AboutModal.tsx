@@ -27,30 +27,30 @@ const GALLERY_SHOTS: GalleryShot[] = [
     src: `${BASE}about/studio-3d.png`,
     alt: 'Interactive 3D workshop view',
     title: 'Refine in 3D',
-    caption: 'Inspect in 3D and adjust anything conversationally, including dimensions, species, paint, joinery, and edge profiles—even change the style completely.'
+    caption: 'Inspect in 3D and adjust anything conversationally, including dimensions, species, paint, joinery, and edge profiles, or even change the style completely.'
   },
   {
     src: `${BASE}about/drawer-open.png`,
     alt: 'Open drawer showing interior joinery',
-    title: 'Inspectable Joinery',
+    title: 'Inspect Joinery',
     caption: 'Select individual parts to customize finishes, or open drawers and doors to inspect joinery and construction.'
   },
   {
     src: `${BASE}about/exploded.png`,
     alt: 'Exploded assembly view',
-    title: 'Exploded Assembly View',
+    title: 'Explode the Assembly',
     caption: 'Toggle Explode to separate tops, frames, drawers, and panels so every component can be inspected individually.'
   },
   {
     src: `${BASE}about/cutlist.png`,
     alt: 'Cut List and Shopping List view',
-    title: 'Cut List and Shopping List',
+    title: 'Generate a Cut List and Shopping List',
     caption: 'Parts grouped by functional unit alongside board-foot and sheet estimates, ready to print or export to Markdown and CSV.'
   },
   {
     src: `${BASE}about/photoreal.jpg`,
     alt: 'Photorealistic room render',
-    title: 'Photorealistic Studio Render',
+    title: 'Render a Studio Photo',
     caption: 'Generate a realistic studio photograph of your finished piece in its room setting.'
   }
 ];
@@ -104,14 +104,11 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
         className="relative bg-white border-0 sm:border sm:border-stone-200 w-full max-w-4xl h-[100dvh] sm:h-auto sm:max-h-[90dvh] rounded-none sm:rounded-xl shadow-2xl flex flex-col min-h-0 overflow-hidden text-stone-900"
       >
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-stone-200 flex items-start justify-between gap-3 bg-[#faf9f5] flex-shrink-0">
+        <div className="p-4 sm:p-5 border-b border-stone-200 flex items-center justify-between gap-3 bg-[#faf9f5] flex-shrink-0">
           <div className="min-w-0">
             <h2 className="font-serif text-lg sm:text-xl font-normal text-stone-900">
               About
             </h2>
-            <p className="text-xs text-stone-500 font-sans mt-0.5">
-              Jared MacDonald Woodworking · Furniture Modeling Tool
-            </p>
           </div>
           <button
             onClick={onClose}
@@ -129,7 +126,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
               From a Plain-English Idea to a Shop-Ready Plan
             </h3>
             <p>
-              This tool bridges furniture design and real-world construction. Describe a piece in plain English to build a 3D model composed of real structural boards, panels, and hardware—then finish with a cut list and a studio photo ready for sharing. Click any screenshot below to view it full-size.
+              This tool bridges furniture design and real-world construction. Describe a piece in plain English to build a 3D model composed of real structural boards, panels, and hardware, then finish with a cut list and a studio photo ready for sharing. Click any screenshot below to view it full-size.
             </p>
           </section>
 
@@ -166,8 +163,8 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
 
           {/* About the Maker */}
           <section className="pt-5 border-t border-stone-200 space-y-3">
-            <h4 className="font-mono text-xs uppercase tracking-wider text-stone-900 font-semibold">
-              About the Maker
+            <h4 className="font-sans text-xs uppercase tracking-[0.04em] text-stone-900 font-semibold">
+              About Me
             </h4>
             <div className="flex flex-col sm:flex-row items-start gap-4 sm:gap-5">
               <img
@@ -177,10 +174,10 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
               />
               <div className="space-y-2.5 min-w-0">
                 <p>
-                  <strong>Jared MacDonald</strong> is a Boston-area woodworker with roughly 20 years of experience building custom furniture, built-ins, outdoor projects, and heirloom pieces meant to last for generations. Influenced by Shaker, Japanese, and mid-century modern traditions, his work centers on clean, simple designs crafted from high-quality materials.
+                  I'm <strong>Jared MacDonald</strong>, a Boston-area woodworker with roughly 20 years of experience building custom furniture, built-ins, outdoor projects, and heirloom pieces meant to last for generations. Influenced by Shaker, Japanese, and mid-century modern traditions, my work centers on clean, simple designs crafted from high-quality materials.
                 </p>
                 <p className="text-xs text-stone-500">
-                  This modeling tool grew out of his commission workflow—iterating from rough sketches and proportions to shop-ready joinery and cut lists. Visit{' '}
+                  This modeling tool grew out of frustration using tools like Google SketchUp for woodworking, where making small changes took a long time. Visit{' '}
                   <a
                     href="https://www.jaredmacdonald.com"
                     target="_blank"
@@ -189,7 +186,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
                   >
                     jaredmacdonald.com
                   </a>{' '}
-                  to see his portfolio and custom work.
+                  to see my portfolio and custom work.
                 </p>
                 <p className="text-xs text-stone-400">
                   Privacy note: During beta testing, this app logs anonymous usage events (feature usage and error counts) using a random browser ID. No prompts, project names, designs, or personal information are collected.

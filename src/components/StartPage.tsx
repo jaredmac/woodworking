@@ -248,7 +248,7 @@ export const StartPage: React.FC<StartPageProps> = ({
             href="https://www.jaredmacdonald.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-serif tracking-[0.22em] text-xs uppercase font-semibold text-stone-900 hover:text-stone-600 hover:underline transition-colors block"
+            className="font-sans tracking-[0.04em] text-xs uppercase font-semibold text-stone-900 hover:text-stone-600 hover:underline transition-colors block"
           >
             Jared MacDonald Woodworking
           </a>
@@ -507,7 +507,7 @@ export const StartPage: React.FC<StartPageProps> = ({
       </main>
 
       {/* Editorial Footer */}
-      <footer className="w-full border-t border-stone-200/80 py-8 text-center text-[10px] tracking-[0.2em] uppercase text-stone-400 font-mono">
+      <footer className="w-full border-t border-stone-200/80 py-8 text-center text-[11px] tracking-[0.04em] uppercase text-stone-400 font-sans font-medium">
         © Copyright{' '}
         <a
           href="https://www.jaredmacdonald.com"

@@ -295,6 +295,28 @@ export function validateFurnitureSpec(spec: FurnitureSpec): ValidationResult {
         );
       }
     });
+
+    // Catch deep solid-body intersections between non-hardware, non-rotated box/cylinder parts
+    // (threshold > 0.45" ignores shallow rabbets/dadoes/grooves while catching crossing rails/columns/legs).
+    const DEEP_OVERLAP_IN = 0.45;
+    for (let i = 0; i < spec.parts.length; i++) {
+      const pA = spec.parts[i];
+      if (pA.kind === 'hardware' || pA.rotate || pA.shape === 'profile' || pA.shape === 'sphere') continue;
+      const bA = boxes[i];
+      for (let j = i + 1; j < spec.parts.length; j++) {
+        const pB = spec.parts[j];
+        if (pB.kind === 'hardware' || pB.rotate || pB.shape === 'profile' || pB.shape === 'sphere') continue;
+        const bB = boxes[j];
+        const ovX = Math.min(bA.maxX, bB.maxX) - Math.max(bA.minX, bB.minX);
+        const ovY = Math.min(bA.maxY, bB.maxY) - Math.max(bA.minY, bB.minY);
+        const ovZ = Math.min(bA.maxZ, bB.maxZ) - Math.max(bA.minZ, bB.minZ);
+        if (ovX > DEEP_OVERLAP_IN && ovY > DEEP_OVERLAP_IN && ovZ > DEEP_OVERLAP_IN) {
+          warnings.push(
+            `Solid parts "${pA.name || pA.id}" and "${pB.name || pB.id}" deeply intersect (${ovX.toFixed(2)}" x ${ovY.toFixed(2)}" x ${ovZ.toFixed(2)}"). Split crossing rails/stretchers around columns/legs and keep drawer boxes clear of dividers and base aprons.`
+          );
+        }
+      }
+    }
   }
 
   return {

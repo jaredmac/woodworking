@@ -23,6 +23,7 @@ interface Viewport3DProps {
   selectedPartIds?: string[];
   setSelectedPartIds?: (ids: string[]) => void;
   onApplyPartFinish?: (partIds: string[], finish: WoodSpecies | 'default') => void;
+  onApplyHardwareMaterial?: (partIds: string[], material: string) => void;
   onDeleteSelected?: () => void;
   hideOverlays?: boolean;
   showDimensions?: boolean;
@@ -50,6 +51,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   selectedPartIds,
   setSelectedPartIds,
   onApplyPartFinish,
+  onApplyHardwareMaterial,
   onDeleteSelected,
   hideOverlays = true,
   showDimensions = false,
@@ -193,13 +195,39 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     }
   };
 
-  // Current shared finish value for the selected parts dropdown
+  const woodSelectedParts = useMemo(
+    () => selectedParts.filter(p => !p.isHardware),
+    [selectedParts]
+  );
+
+  const metalHardwareSelectedParts = useMemo(
+    () => selectedParts.filter(p => p.isHardware && !p.transparent),
+    [selectedParts]
+  );
+
+  // Current shared finish value for the selected wood/paint parts dropdown
   const sharedFinishValue = useMemo(() => {
-    if (selectedParts.length === 0) return 'default';
-    const first = selectedParts[0].hasCustomSpecies ? selectedParts[0].species : 'default';
-    const allSame = selectedParts.every(p => (p.hasCustomSpecies ? p.species : 'default') === first);
+    if (woodSelectedParts.length === 0) return 'default';
+    const first = woodSelectedParts[0].hasCustomSpecies ? woodSelectedParts[0].species : 'default';
+    const allSame = woodSelectedParts.every(p => (p.hasCustomSpecies ? p.species : 'default') === first);
     return allSame ? first : '';
-  }, [selectedParts]);
+  }, [woodSelectedParts]);
+
+  const normalizeMetalKey = (mat?: string): string => {
+    const m = (mat || 'brass').toLowerCase();
+    if (m.includes('bronze')) return 'bronze';
+    if (m.includes('copper')) return 'copper';
+    if (m.includes('iron') || m.includes('black')) return 'black iron';
+    if (m.includes('nickel') || m.includes('steel') || m.includes('chrome') || m.includes('silver')) return 'nickel';
+    return 'brass';
+  };
+
+  const sharedMetalValue = useMemo(() => {
+    if (metalHardwareSelectedParts.length === 0) return 'brass';
+    const first = normalizeMetalKey(metalHardwareSelectedParts[0].materialName);
+    const allSame = metalHardwareSelectedParts.every(p => normalizeMetalKey(p.materialName) === first);
+    return allSame ? first : '';
+  }, [metalHardwareSelectedParts]);
 
   return (
     <div 
@@ -402,7 +430,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
                   type="button"
                   onClick={() => setIsMultiSelect(v => !v)}
                   title="Toggle multi-select (or Ctrl/Shift + Click)"
-                  className={`px-2 py-1 rounded text-[10px] font-mono uppercase tracking-wider border transition-colors cursor-pointer ${
+                  className={`px-2 py-1 rounded text-[10px] font-sans font-medium uppercase tracking-[0.04em] border transition-colors cursor-pointer ${
                     isMultiSelect
                       ? 'bg-stone-900 text-white border-stone-900'
                       : 'bg-stone-100 hover:bg-stone-200 text-stone-600 border-stone-200'
@@ -426,9 +454,9 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
             </div>
           </div>
 
-          {onApplyPartFinish && (
+          {onApplyPartFinish && woodSelectedParts.length > 0 && (
             <div className="flex items-center gap-2 pt-1 border-t border-stone-200/70">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-stone-400 flex-shrink-0">
+              <span className="text-[10px] font-sans font-medium uppercase tracking-[0.04em] text-stone-400 flex-shrink-0">
                 Finish
               </span>
               <select
@@ -437,7 +465,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
                 onChange={(e) => {
                   const val = e.target.value as WoodSpecies | 'default' | '';
                   if (val !== '') {
-                    onApplyPartFinish(activeIds, val);
+                    onApplyPartFinish(woodSelectedParts.map(p => p.id), val);
                   }
                 }}
                 className="flex-1 bg-stone-50 hover:bg-stone-100 text-stone-900 border border-stone-200 rounded-md text-xs font-medium px-2 py-1 cursor-pointer"
@@ -457,17 +485,34 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
               </select>
             </div>
           )}
+
+          {onApplyHardwareMaterial && woodSelectedParts.length === 0 && metalHardwareSelectedParts.length > 0 && (
+            <div className="flex items-center gap-2 pt-1 border-t border-stone-200/70">
+              <span className="text-[10px] font-sans font-medium uppercase tracking-[0.04em] text-stone-400 flex-shrink-0">
+                Metal
+              </span>
+              <select
+                aria-label="Selected Hardware Metal"
+                value={sharedMetalValue}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val !== '') {
+                    onApplyHardwareMaterial(metalHardwareSelectedParts.map(p => p.id), val);
+                  }
+                }}
+                className="flex-1 bg-stone-50 hover:bg-stone-100 text-stone-900 border border-stone-200 rounded-md text-xs font-medium px-2 py-1 cursor-pointer"
+              >
+                {sharedMetalValue === '' && <option value="" disabled>Mixed Metals</option>}
+                <option value="brass">Brass</option>
+                <option value="bronze">Bronze</option>
+                <option value="black iron">Black Iron</option>
+                <option value="nickel">Brushed Nickel</option>
+                <option value="copper">Copper</option>
+              </select>
+            </div>
+          )}
         </div>
       )}
-
-      {/* Navigation Controls Helper Hint */}
-      <div className="absolute bottom-3 left-4 text-[11px] text-stone-400 pointer-events-none select-none flex items-center space-x-2 font-mono">
-        <span><span className="text-stone-600 font-sans font-medium">Rotate:</span> Left-Click + Drag</span>
-        <span>·</span>
-        <span><span className="text-stone-600 font-sans font-medium">Pan:</span> Right-Click + Drag (or Shift + Drag)</span>
-        <span>·</span>
-        <span><span className="text-stone-600 font-sans font-medium">Zoom:</span> Scroll Wheel</span>
-      </div>
     </div>
   );
 };

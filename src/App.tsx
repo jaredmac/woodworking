@@ -387,14 +387,50 @@ export function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   });
 
-  const handleReturnHome = () => {
+  const clearSelection = () => {
+    setSelectedPartId(null);
+    setSelectedPartIds([]);
+  };
+
+  const waitForCleanFrame = () =>
+    new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    );
+
+  const handleReturnHome = async () => {
+    const hadSelection = Boolean(selectedPartId || selectedPartIds.length > 0);
+    clearSelection();
+    if (activeSavedModelId && viewportCanvasRef.current) {
+      if (hadSelection) {
+        await waitForCleanFrame();
+      }
+      try {
+        const thumb = viewportCanvasRef.current.toDataURL('image/jpeg', 0.72);
+        saveModelToLibrary({
+          id: activeSavedModelId,
+          name: spec.name,
+          spec,
+          species: primarySpecies,
+          craftsmanNote,
+          thumbnailDataUrl: thumb,
+          sourceExampleId: sourceExampleId || undefined,
+        });
+        setSavedModels(listSavedModels());
+      } catch (_) {}
+    }
     setShowStartPage(true);
     if (window.history.state && window.history.state.page === 'model') {
       window.history.pushState({ page: 'home' }, '');
     }
   };
 
-  const handleTakePhoto = () => {
+  const handleTakePhoto = async () => {
+    if (!viewportCanvasRef.current) return;
+    const hadSelection = Boolean(selectedPartId || selectedPartIds.length > 0);
+    if (hadSelection) {
+      clearSelection();
+      await waitForCleanFrame();
+    }
     if (!viewportCanvasRef.current) return;
     downloadCanvasPng(viewportCanvasRef.current, spec.name);
     setPhotoDownloaded(true);
@@ -449,7 +485,7 @@ export function App() {
       activePrompt
     };
     const nextParts = spec.parts.map(p => {
-      if (!idSet.has(p.id)) return p;
+      if (!idSet.has(p.id) || p.kind === 'hardware') return p;
       if (finish === 'default') {
         const { species: _drop, ...rest } = p;
         return rest;
@@ -469,6 +505,53 @@ export function App() {
       ? `piece default (${getWoodSpecies(primarySpecies).getShortName()})`
       : getWoodSpecies(finish).getShortName();
     const nextNote = `Updated ${partIds.length} selected part${partIds.length > 1 ? 's' : ''} to ${label}.`;
+    setCraftsmanNote(nextNote);
+    persistSavedModel(nextSpec, primarySpecies, nextNote);
+  };
+
+  const handleApplyHardwareMaterial = (partIds: string[], material: string) => {
+    if (partIds.length === 0) return;
+    const idSet = new Set(partIds);
+    const previousSnapshot: HistoryEntry = {
+      spec,
+      species: primarySpecies,
+      craftsmanNote,
+      suggestedFollowUps,
+      activePrompt
+    };
+    const stripMetalPrefix = (name?: string) => {
+      if (!name) return name;
+      const cleaned = name
+        .replace(/\b(brushed\s+nickel|black\s+iron|solid\s+brass|brass|bronze|copper|nickel|steel|chrome|iron)\b/gi, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+      return cleaned || 'Hardware';
+    };
+
+    const nextParts = spec.parts.map(p => {
+      if (!idSet.has(p.id)) return p;
+      return {
+        ...p,
+        name: stripMetalPrefix(p.name),
+        kind: 'hardware' as const,
+        material
+      };
+    });
+    const nextSpec: FurnitureSpec = {
+      ...spec,
+      parts: nextParts
+    };
+    setHistoryStack(prev => [...prev, previousSnapshot]);
+    setSpec(nextSpec);
+    const labelMap: Record<string, string> = {
+      brass: 'Brass',
+      bronze: 'Bronze',
+      'black iron': 'Black Iron',
+      nickel: 'Brushed Nickel',
+      copper: 'Copper',
+    };
+    const label = labelMap[material] || material;
+    const nextNote = `Updated ${partIds.length} hardware part${partIds.length > 1 ? 's' : ''} to ${label}.`;
     setCraftsmanNote(nextNote);
     persistSavedModel(nextSpec, primarySpecies, nextNote);
   };
@@ -702,11 +785,16 @@ export function App() {
       return;
     }
     if (!viewportCanvasRef.current) return;
+    const hadSelection = Boolean(selectedPartId || selectedPartIds.length > 0);
+    clearSelection();
     setIsRenderModalOpen(true);
     setIsRenderingPhoto(true);
     setRenderError(null);
     setRenderedImageUrl(null);
     try {
+      if (hadSelection) {
+        await waitForCleanFrame();
+      }
       const snapshot = viewportCanvasRef.current.toDataURL('image/png');
       const result = await generatePhotorealisticRoomRender(snapshot, spec.name, primarySpecies);
       setRenderedImageUrl(result.imageUrl);
@@ -742,13 +830,13 @@ export function App() {
             href="https://www.jaredmacdonald.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-serif tracking-[0.22em] text-xs uppercase font-semibold text-stone-900 hover:text-stone-600 hover:underline block transition-colors"
+            className="font-sans tracking-[0.04em] text-xs uppercase font-semibold text-stone-900 hover:text-stone-600 hover:underline block transition-colors"
           >
             Jared MacDonald Woodworking
           </a>
           <button
             onClick={handleReturnHome}
-            className="text-[10px] tracking-[0.16em] uppercase text-stone-400 hover:text-stone-800 block mt-0.5 transition-colors cursor-pointer"
+            className="text-[10px] font-sans font-medium tracking-[0.04em] uppercase text-stone-400 hover:text-stone-800 block mt-0.5 transition-colors cursor-pointer"
             title="Return to Home Page"
           >
             Furniture Modeling Tool
@@ -762,7 +850,7 @@ export function App() {
         <div className="hidden lg:flex flex-col items-stretch w-44 gap-2.5">
           {/* Interactive Workshop Controls */}
           <div className="bg-white/85 backdrop-blur-md border border-stone-200/80 rounded-xl shadow-sm p-1.5 flex flex-col gap-1.5">
-            <span className="px-1.5 pt-0.5 text-[9px] font-mono uppercase tracking-[0.16em] text-stone-400">
+            <span className="px-1.5 pt-0.5 text-[10px] font-sans font-semibold uppercase tracking-[0.04em] text-stone-400">
               Workshop
             </span>
             {/* Wood Species / Paint Finish Select */}
@@ -850,7 +938,7 @@ export function App() {
 
           {/* End-of-Workflow Outputs */}
           <div className="bg-white/85 backdrop-blur-md border border-stone-200/80 rounded-xl shadow-sm p-1.5 flex flex-col gap-1.5">
-            <span className="px-1.5 pt-0.5 text-[9px] font-mono uppercase tracking-[0.16em] text-stone-400">
+            <span className="px-1.5 pt-0.5 text-[10px] font-sans font-semibold uppercase tracking-[0.04em] text-stone-400">
               Export
             </span>
             <button
@@ -919,7 +1007,7 @@ export function App() {
 
         {isToolsMenuOpen && (
           <div className="lg:hidden mt-2 w-56 bg-white/95 backdrop-blur-md border border-stone-200 rounded-xl shadow-xl p-2.5 flex flex-col gap-1.5">
-            <span className="px-1 pt-0.5 text-[9px] font-mono uppercase tracking-[0.16em] text-stone-400">
+            <span className="px-1 pt-0.5 text-[10px] font-sans font-semibold uppercase tracking-[0.04em] text-stone-400">
               Workshop
             </span>
             {/* Wood Species / Paint Finish Select */}
@@ -1000,7 +1088,7 @@ export function App() {
             )}
 
             <div className="my-1 border-t border-stone-200/80" />
-            <span className="px-1 text-[9px] font-mono uppercase tracking-[0.16em] text-stone-400">
+            <span className="px-1 text-[10px] font-sans font-semibold uppercase tracking-[0.04em] text-stone-400">
               Export
             </span>
 
@@ -1074,6 +1162,7 @@ export function App() {
         selectedPartIds={selectedPartIds}
         setSelectedPartIds={setSelectedPartIds}
         onApplyPartFinish={handleApplyPartFinish}
+        onApplyHardwareMaterial={handleApplyHardwareMaterial}
         onDeleteSelected={handleDeleteSelectedParts}
         showDimensions={showDimensions && !isCutListModalOpen && !isInitialCrafting}
         isExploded={isExploded && !isInitialCrafting}

@@ -71,7 +71,7 @@ export const CutListModal: React.FC<CutListModalProps> = ({
                   <tr className="bg-stone-50/80">
                     <td
                       colSpan={5}
-                      className="py-1.5 px-3 font-sans text-[11px] font-semibold uppercase tracking-wider text-stone-500"
+                      className="py-1.5 px-3 font-sans text-[11px] font-semibold uppercase tracking-[0.04em] text-stone-500"
                     >
                       {group.category}
                     </td>
@@ -233,15 +233,15 @@ export const CutListModal: React.FC<CutListModalProps> = ({
               {/* Shopping List Summary Stats */}
               <div className="pt-4 border-t border-stone-200 grid grid-cols-3 sm:flex sm:items-center gap-4 sm:gap-8 text-xs">
                 <div>
-                  <span className="text-stone-400 block text-[10px] uppercase font-mono tracking-wider">Total Parts</span>
+                  <span className="text-stone-400 block text-[10px] uppercase font-sans font-medium tracking-[0.04em]">Total Parts</span>
                   <span className="font-mono text-base font-bold text-stone-900">{report.totalPartsCount}</span>
                 </div>
                 <div>
-                  <span className="text-stone-400 block text-[10px] uppercase font-mono tracking-wider">Hardwood (+20% Waste)</span>
+                  <span className="text-stone-400 block text-[10px] uppercase font-sans font-medium tracking-[0.04em]">Hardwood (+20% Waste)</span>
                   <span className="font-mono text-base font-bold text-stone-900">{report.estimatedBoardFeetWithWaste} BF</span>
                 </div>
                 <div>
-                  <span className="text-stone-400 block text-[10px] uppercase font-mono tracking-wider">Plywood (4' × 8' Sheets)</span>
+                  <span className="text-stone-400 block text-[10px] uppercase font-sans font-medium tracking-[0.04em]">Plywood (4' × 8' Sheets)</span>
                   <span className="font-mono text-base font-bold text-stone-900">
                     {report.totalPlywoodSheets} Sheet{report.totalPlywoodSheets !== 1 ? 's' : ''}
                   </span>

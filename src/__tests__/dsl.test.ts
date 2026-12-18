@@ -739,3 +739,96 @@ test('box lid is articulated as lid_hinged pivoting at back bottom edge with lid
   assert.ok(lidArt.swingRad > 1.0, 'Lid should swing upward (+X rotation)');
   assert.ok(Math.abs(lidArt.hingeZ - (lid.position[2] + lid.dimensions[2] / 2)) < 0.01);
 });
+
+test('mitered case via extrudeAxis "y" trapezoids validates cleanly, builds 3D geometry, and round-trips DSL', () => {
+  const spec = evaluateWoodworkingScript(`
+    project("Mitered Walnut Case", "in");
+    const W = 36, D = 16, H = 20, T = 0.75;
+    group("Mitered Case", () => {
+      polygon("Top", [[0, H], [W, H], [W - T, H - T], [T, H - T]], 0, D, { extrudeAxis: "y" });
+      polygon("Bottom", [[T, T], [W - T, T], [W, 0], [0, 0]], 0, D, { extrudeAxis: "y" });
+      polygon("Left Side", [[0, 0], [T, T], [T, H - T], [0, H]], 0, D, { extrudeAxis: "y" });
+      polygon("Right Side", [[W - T, T], [W, 0], [W, H], [W - T, H - T]], 0, D, { extrudeAxis: "y" });
+    });
+  `);
+
+  const val = validateFurnitureSpec(spec);
+  assert.equal(val.valid, true);
+  assert.equal(val.errors.length, 0);
+  assert.equal(val.warnings.length, 0);
+
+  const { parts } = generate3DModel(spec, 'walnut');
+  assert.equal(parts.length, 4);
+  const top = parts.find(p => p.name === 'Top')!;
+  assert.deepEqual(top.dimensions, [36, 0.75, 16]);
+
+  const cutReport = generateCutList(spec, 'walnut');
+  assert.equal(cutReport.totalPartsCount, 4);
+
+  const rtScript = specToScript({ ...spec, sourceScript: undefined });
+  const rtSpec = evaluateWoodworkingScript(rtScript);
+  assert.equal(rtSpec.parts.length, 4);
+  assert.equal(rtSpec.parts[0].extrudeAxis, 'y');
+});
+
+test('bevelFront on mitered case slopes inner front edge and chamfer on vertical front panel bevels front face', () => {
+  const spec = evaluateWoodworkingScript(`
+    project("Beveled Mitered Case", "in");
+    const W = 36, D = 16, H = 20, T = 0.75;
+    polygon("Top", [[0, H], [W, H], [W - T, H - T], [T, H - T]], 0, D, { extrudeAxis: "y", bevelFront: 0.5 });
+    board("Drawer Front", [18, 0.75, 6], [9, 0.5, 7], { shape: "chamfer", chamfer: 0.375 });
+  `);
+
+  const topSpec = spec.parts.find(p => p.name === 'Top')!;
+  assert.equal(topSpec.bevelFront, 0.5);
+  assert.ok(specToScript({ ...spec, sourceScript: undefined }).includes('bevelFront'));
+
+  const { parts } = generate3DModel(spec, 'walnut');
+  const topMesh = parts.find(p => p.name === 'Top')!;
+  const pos = topMesh.geometry.attributes.position;
+
+  // Outer top vertices (maxY) sit at front z = -8.0; inner bottom vertices (minY) slope back to z = -7.5
+  let minZAtOuterTop = Infinity;
+  let minZAtInnerBot = Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    if (y > 0.37) minZAtOuterTop = Math.min(minZAtOuterTop, z);
+    if (y < -0.37) minZAtInnerBot = Math.min(minZAtInnerBot, z);
+  }
+  assert.ok(Math.abs((minZAtInnerBot - minZAtOuterTop) - 0.5) < 0.02, `Expected 0.5" front bevel slope, got ${minZAtInnerBot - minZAtOuterTop}`);
+
+  const drawerFront = parts.find(p => p.name === 'Drawer Front')!;
+  const dfPos = drawerFront.geometry.attributes.position;
+  // Front face (-Z) should be inset relative to full width 18" at back (+Z)
+  const xsAtZ = (zTarget: number) => {
+    const vals: number[] = [];
+    for (let i = 0; i < dfPos.count; i++) {
+      if (Math.abs(dfPos.getZ(i) - zTarget) < 0.02) vals.push(dfPos.getX(i));
+    }
+    return Math.max(...vals) - Math.min(...vals);
+  };
+  assert.ok(xsAtZ(-0.375) < xsAtZ(0.375) - 0.3, 'Front face (-Z) of Drawer Front should be beveled narrower than back (+Z)');
+});
+
+test('validateFurnitureSpec catches deep solid-body intersections while allowing shallow rabbets/grooves', () => {
+  const intersecting = evaluateWoodworkingScript(`
+    project("Intersecting Rail");
+    board("Base", [12, 4, 1], [0, 0, 0]);
+    board("Central Column", [1.5, 1.5, 8], [5.25, 1.25, 1]);
+    board("Horizontal Rail", [12, 1.5, 1.5], [0, 1.25, 4]);
+  `);
+  const badRes = validateFurnitureSpec(intersecting);
+  assert.ok(badRes.warnings.some(w => /deeply intersect/i.test(w)), 'Should warn on crossing rail through column');
+
+  const splitClean = evaluateWoodworkingScript(`
+    project("Clean Split Rail");
+    board("Base", [12, 4, 1], [0, 0, 0]);
+    board("Central Column", [1.5, 1.5, 8], [5.25, 1.25, 1]);
+    board("Left Rail", [5.25, 1.5, 1.5], [0, 1.25, 4]);
+    board("Right Rail", [5.25, 1.5, 1.5], [6.75, 1.25, 4]);
+    board("Back Panel", [11.25, 0.25, 7], [0.375, 3.5, 1.25]);
+  `);
+  const goodRes = validateFurnitureSpec(splitClean);
+  assert.equal(goodRes.warnings.filter(w => /deeply intersect/i.test(w)).length, 0);
+});

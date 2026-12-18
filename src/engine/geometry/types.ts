@@ -31,6 +31,7 @@ export interface PartMeshDef {
   rotations: RotationTransform[];
   isHardware: boolean;
   hardwareColor?: string;
+  materialName?: string;
   roughness?: number;
   metalness?: number;
   opacity?: number;

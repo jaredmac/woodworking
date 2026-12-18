@@ -121,6 +121,13 @@ export function createPerimeterChamferBoxGeometry(
       : (typeof chamferSpec === 'number' && chamferSpec < 0 ? 'bottom' : 'top');
   const cVal = Math.max(0.18, Math.abs(rawC) || 0.375);
   const isVerticalPost = dy > dx * 1.5 && dy > dz * 1.5;
+  const isVerticalFrontPanel = !isVerticalPost && dz < dx * 0.6 && dz < dy * 0.6;
+  if (isVerticalFrontPanel) {
+    const panelGeom = createPerimeterChamferBoxGeometry(dx, dz, dy, chamferSpec, undefined, chamferEdge, undefined, edgeProfile);
+    panelGeom.rotateX(-Math.PI / 2);
+    applyWoodUVs(panelGeom);
+    return panelGeom;
+  }
 
   const positions: number[] = [];
   const pushTri = (a: [number, number, number], b: [number, number, number], c: [number, number, number]) => {
