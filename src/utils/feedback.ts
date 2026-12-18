@@ -14,10 +14,11 @@ export interface FeedbackContext {
 }
 
 export interface SubmitFeedbackInput {
-  category: FeedbackCategory;
+  category?: FeedbackCategory;
   message: string;
   contact?: string;
   context?: FeedbackContext | null;
+  screenshotDataUrl?: string | null;
 }
 
 export const FEEDBACK_EMAIL = 'jaredmac@gmail.com';
@@ -33,7 +34,7 @@ const CATEGORY_LABELS: Record<FeedbackCategory, string> = {
  * Builds a pre-filled mailto: URL as a reliable fallback if the Worker is unreachable or unconfigured.
  */
 export function buildFeedbackMailtoUrl(input: SubmitFeedbackInput): string {
-  const label = CATEGORY_LABELS[input.category] || 'General';
+  const label = input.category ? (CATEGORY_LABELS[input.category] || 'Feedback') : 'Feedback';
   const subject = `[Woodworking Beta] ${label}`;
   const lines = [
     input.message.trim(),
@@ -68,10 +69,11 @@ export async function submitFeedback(input: SubmitFeedbackInput): Promise<{ ok: 
     method: 'POST',
     headers,
     body: JSON.stringify({
-      category: input.category,
+      category: input.category || 'general',
       message: input.message.trim(),
       contact: input.contact?.trim() || undefined,
       user_id: getAnalyticsUserId(),
+      screenshotDataUrl: input.screenshotDataUrl || undefined,
       context: input.context
         ? {
             ...input.context,

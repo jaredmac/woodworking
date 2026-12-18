@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useEscapeKey } from '../utils/useEscapeKey';
 import {
   FEEDBACK_EMAIL,
-  FeedbackCategory,
   FeedbackContext,
   buildFeedbackMailtoUrl,
   submitFeedback,
@@ -12,21 +11,15 @@ interface FeedbackModalProps {
   isOpen: boolean;
   onClose: () => void;
   context: FeedbackContext;
+  captureScreenshot?: () => string | null;
 }
 
-const CATEGORIES: { id: FeedbackCategory; label: string }[] = [
-  { id: 'bug', label: 'Bug / Geometry' },
-  { id: 'joinery_cutlist', label: 'Cut List / Joinery' },
-  { id: 'suggestion', label: 'Suggestion' },
-  { id: 'general', label: 'General' },
-];
-
-/** Beta feedback modal capturing category, message, optional contact, and opt-in design context. */
-export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, context }) => {
-  const [category, setCategory] = useState<FeedbackCategory>('bug');
+/** Beta feedback modal capturing message, optional contact, design context, and optional screenshot. */
+export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, context, captureScreenshot }) => {
   const [message, setMessage] = useState('');
   const [contact, setContact] = useState('');
   const [includeContext, setIncludeContext] = useState(true);
+  const [includeScreenshot, setIncludeScreenshot] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +30,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, c
     if (isOpen) {
       setSubmitted(false);
       setError(null);
+      setIncludeScreenshot(false);
     }
   }, [isOpen]);
 
@@ -49,11 +43,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, c
     setIsSubmitting(true);
     setError(null);
     try {
+      const screenshotDataUrl = includeScreenshot && captureScreenshot ? captureScreenshot() : null;
       await submitFeedback({
-        category,
         message,
         contact,
         context: includeContext ? context : null,
+        screenshotDataUrl,
       });
       setSubmitted(true);
       setMessage('');
@@ -65,7 +60,6 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, c
   };
 
   const mailtoHref = buildFeedbackMailtoUrl({
-    category,
     message,
     contact,
     context: includeContext ? context : null,
@@ -113,28 +107,6 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, c
         ) : (
           <form onSubmit={handleSubmit} className="p-6 space-y-4">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-stone-500 mb-2">
-                Category
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {CATEGORIES.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setCategory(cat.id)}
-                    className={`px-3 py-2 rounded-lg text-xs font-medium border text-left transition-colors cursor-pointer ${
-                      category === cat.id
-                        ? 'bg-stone-900 text-white border-stone-900'
-                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-200'
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
               <label htmlFor="feedback-message" className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-stone-500 mb-1.5">
                 What happened or what would help?
               </label>
@@ -175,6 +147,18 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, c
                 {context.modelName ? ` (“${context.modelName}”)` : ''} and app state to help diagnose issues.
               </span>
             </label>
+
+            {captureScreenshot && (
+              <label className="flex items-start gap-2.5 text-xs text-stone-600 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={includeScreenshot}
+                  onChange={(e) => setIncludeScreenshot(e.target.checked)}
+                  className="mt-0.5 rounded border-stone-300 text-stone-900 focus:ring-stone-900"
+                />
+                <span>Include a screenshot of the current model.</span>
+              </label>
+            )}
 
             {error && (
               <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800 space-y-2">

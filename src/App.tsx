@@ -1398,6 +1398,17 @@ export function App() {
       <FeedbackModal
         isOpen={isFeedbackModalOpen}
         onClose={() => setIsFeedbackModalOpen(false)}
+        captureScreenshot={
+          !showStartPage
+            ? () => {
+                try {
+                  return viewportCanvasRef.current?.toDataURL('image/jpeg', 0.8) || null;
+                } catch {
+                  return null;
+                }
+              }
+            : undefined
+        }
         context={{
           view: showStartPage ? 'start' : 'workspace',
           modelName: showStartPage ? null : spec.name,
