@@ -14,8 +14,8 @@
  *   - DAILY_LIMIT_PER_PASSCODE (optional; default 40 /generate calls per UTC day; 0 = unlimited)
  *   - DAILY_GLOBAL_LIMIT       (optional; default 200 /generate calls per UTC day; 0 = unlimited)
  *
- * Bindings (wrangler.toml):
- *   - DB (D1 database binding for storing beta feedback & per-passcode API usage)
+ * Bindings (wrangler.toml or Cloudflare Dashboard):
+ *   - ANALYTICS_DB (or DB) — D1 database binding for storing beta feedback & per-passcode API usage
  */
 
 const ALLOWED_ORIGINS = new Set([
@@ -80,10 +80,11 @@ async function handleFeedback(request, env) {
 
   let savedToDb = false;
   let notified = false;
+  const db = env.ANALYTICS_DB || env.DB;
 
-  if (env.DB) {
+  if (db) {
     try {
-      await env.DB.prepare(
+      await db.prepare(
         `CREATE TABLE IF NOT EXISTS feedback (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           created_at TEXT NOT NULL,
@@ -96,7 +97,7 @@ async function handleFeedback(request, env) {
         )`
       ).run();
 
-      await env.DB.prepare(
+      await db.prepare(
         `INSERT INTO feedback (created_at, category, message, contact, user_id, context_json, has_passcode)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`
       )
@@ -273,6 +274,52 @@ async function logApiUsage(db, { createdAt, dayUtc, passcode, model, status, res
   }
 }
 
+async function handleAnalytics(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: { message: 'Invalid JSON request body.' } }, 400, request);
+  }
+
+  const userId = typeof body?.user_id === 'string' ? body.user_id.trim().slice(0, 100) : '';
+  const eventType = typeof body?.event_type === 'string' ? body.event_type.trim().slice(0, 64) : '';
+  const projectId = typeof body?.project_id === 'string' ? body.project_id.trim().slice(0, 120) : null;
+
+  if (!userId || !eventType) {
+    return jsonResponse({ error: { message: 'user_id and event_type are required.' } }, 400, request);
+  }
+
+  const db = env.ANALYTICS_DB || env.DB;
+  if (!db) {
+    return jsonResponse({ ok: true, stored: false }, 202, request);
+  }
+
+  try {
+    await db.prepare(
+      `CREATE TABLE IF NOT EXISTS analytics_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        event_type TEXT NOT NULL,
+        project_id TEXT
+      )`
+    ).run();
+
+    await db.prepare(
+      `INSERT INTO analytics_events (created_at, user_id, event_type, project_id)
+       VALUES (?1, ?2, ?3, ?4)`
+    )
+      .bind(new Date().toISOString(), userId, eventType, projectId || null)
+      .run();
+
+    return jsonResponse({ ok: true, stored: true }, 201, request);
+  } catch (err) {
+    console.error('Failed to store analytics event in D1:', err);
+    return jsonResponse({ error: { message: 'Failed to store analytics event.' } }, 500, request);
+  }
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') {
@@ -303,6 +350,11 @@ export default {
       return jsonResponse({ error: { message: 'Invalid studio passcode.' } }, 401, request);
     }
 
+    // 0. Anonymous beta analytics events
+    if (request.method === 'POST' && url.pathname === '/analytics') {
+      return handleAnalytics(request, env);
+    }
+
     // 1. List authorized Gemini models (also used by the app's Test button)
     if (request.method === 'GET' && url.pathname === '/models') {
       const upstream = await fetch(
@@ -331,10 +383,11 @@ export default {
 
       const nowIso = new Date().toISOString();
       const dayUtc = nowIso.slice(0, 10);
+      const db = env.ANALYTICS_DB || env.DB;
 
-      if (env.DB) {
+      if (db) {
         try {
-          const limitCheck = await checkUsageLimits(env.DB, provided, dayUtc, env);
+          const limitCheck = await checkUsageLimits(db, provided, dayUtc, env);
           if (!limitCheck.allowed) {
             return jsonResponse(
               { error: { code: 'BETA_LIMIT_REACHED', message: limitCheck.message } },
@@ -357,8 +410,8 @@ export default {
       );
 
       const text = await upstream.text();
-      if (env.DB) {
-        await logApiUsage(env.DB, {
+      if (db) {
+        await logApiUsage(db, {
           createdAt: nowIso,
           dayUtc,
           passcode: provided,

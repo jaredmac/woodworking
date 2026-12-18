@@ -32,7 +32,7 @@ Wrangler prints your Worker URL, e.g.:
 
 The `/feedback` endpoint stores submissions in D1 (if a `DB` binding is configured) and/or sends you a notification:
 
-- **D1 storage:** Bind your D1 database as `DB` in `wrangler.toml` (or the Cloudflare Worker Settings → Bindings). The `feedback` table is created automatically on first submission.
+- **D1 storage:** Uses your existing `ANALYTICS_DB` (or `DB`) D1 binding. The `feedback` table is created automatically on first submission.
 - **Email notifications (Resend):** Set `RESEND_API_KEY` via `npx wrangler secret put RESEND_API_KEY` (defaults to emailing `jaredmac@gmail.com`; override with `FEEDBACK_NOTIFY_EMAIL`).
 - **Webhook notifications (Discord/Slack/ntfy):** Set `FEEDBACK_WEBHOOK_URL` via `npx wrangler secret put FEEDBACK_WEBHOOK_URL`.
 

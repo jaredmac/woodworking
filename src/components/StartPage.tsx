@@ -10,7 +10,6 @@ import {
   GripVertical,
   Key,
   Menu,
-  MessageSquare,
   Pencil,
   Trash2
 } from 'lucide-react';
@@ -364,10 +363,9 @@ export const StartPage: React.FC<StartPageProps> = ({
                 setIsMenuOpen(false);
                 onOpenFeedback();
               }}
-              className="h-9 px-3 bg-white hover:bg-stone-50 border border-stone-200 hover:border-stone-400 rounded-lg shadow-2xs text-xs font-medium text-stone-700 hover:text-stone-900 transition-all duration-150 cursor-pointer flex items-center gap-1.5"
+              className="h-9 px-3.5 bg-white hover:bg-stone-50 border border-stone-200 hover:border-stone-400 rounded-lg shadow-2xs text-xs font-medium text-stone-700 hover:text-stone-900 transition-all duration-150 cursor-pointer"
             >
-              <MessageSquare className="w-3.5 h-3.5 text-stone-500" />
-              <span>Feedback</span>
+              Feedback
             </button>
           )}
 

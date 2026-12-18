@@ -7,7 +7,7 @@ import { specToScript } from './engine/dsl';
 import { listSavedModels, saveModelToLibrary, deleteSavedModel, renameSavedModel, setSavedModelArchived, SavedModelEntry } from './utils/savedModels';
 import { encodeSharedPieceToHash, decodeSharedPieceFromHash, SharedCameraState } from './utils/urlState';
 import { BUILTIN_SPECS } from './specs';
-import { ChevronDown, ClipboardList, Trees, Paintbrush, Home, Layers, Ruler, Camera, SlidersHorizontal, X, Image as ImageIcon, Save, Share2, Check, Copy, Terminal, MessageSquare } from 'lucide-react';
+import { ChevronDown, ClipboardList, Trees, Paintbrush, Home, Layers, Ruler, Camera, SlidersHorizontal, X, Image as ImageIcon, Save, Share2, Check, Copy, Terminal } from 'lucide-react';
 import { CutListModal } from './components/CutListModal';
 import { PhotorealModal } from './components/PhotorealModal';
 import { StartPage } from './components/StartPage';
@@ -887,11 +887,10 @@ export function App() {
           type="button"
           onClick={() => setIsFeedbackModalOpen(true)}
           aria-label="Send Beta Feedback"
-          className="px-2.5 py-2 bg-white/95 hover:bg-white text-stone-700 hover:text-stone-950 border border-stone-200/90 hover:border-stone-400 rounded-lg shadow-sm backdrop-blur-md transition-all duration-150 active:scale-95 cursor-pointer flex items-center gap-1.5 text-xs font-medium"
+          className="px-3 py-2 bg-white/95 hover:bg-white text-stone-700 hover:text-stone-950 border border-stone-200/90 hover:border-stone-400 rounded-lg shadow-sm backdrop-blur-md transition-all duration-150 active:scale-95 cursor-pointer text-xs font-medium"
           title="Send Beta Feedback"
         >
-          <MessageSquare className="w-3.5 h-3.5 text-stone-500" />
-          <span className="hidden sm:inline">Feedback</span>
+          Feedback
         </button>
 
         <div className="hidden sm:block h-4 w-px bg-stone-300/80" />

@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { X, MessageSquare, CheckCircle2, Mail, AlertCircle } from 'lucide-react';
 import { useEscapeKey } from '../utils/useEscapeKey';
 import {
   FEEDBACK_EMAIL,
@@ -85,25 +84,21 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, c
         className="w-full max-w-lg bg-white border border-stone-200 rounded-2xl shadow-xl overflow-hidden text-left"
       >
         <div className="px-6 py-4 border-b border-stone-200 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <MessageSquare className="w-4 h-4 text-stone-700" />
-            <h2 id="feedback-modal-title" className="text-base font-semibold text-stone-900">
-              Beta Feedback
-            </h2>
-          </div>
+          <h2 id="feedback-modal-title" className="text-base font-semibold text-stone-900">
+            Beta Feedback
+          </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close feedback modal"
-            className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
+            className="px-2.5 py-1 rounded-lg text-xs font-medium text-stone-500 hover:text-stone-900 hover:bg-stone-100 transition-colors cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            Close
           </button>
         </div>
 
         {submitted ? (
           <div className="p-6 text-center space-y-3">
-            <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
             <h3 className="text-base font-semibold text-stone-900">Thanks for the feedback!</h3>
             <p className="text-xs text-stone-600 max-w-sm mx-auto leading-relaxed">
               Your note has been logged and sent directly to Jared. Every bug report and workflow suggestion helps shape the tool.
@@ -186,16 +181,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, c
 
             {error && (
               <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800 space-y-2">
-                <div className="flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
-                  <span>Could not submit directly ({error}). You can send it via email instead:</span>
-                </div>
+                <p>Could not submit directly ({error}). You can send it via email instead:</p>
                 <a
                   href={mailtoHref}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-red-200 text-red-900 font-medium hover:bg-red-100/60 transition-colors"
+                  className="inline-flex items-center px-3 py-1.5 rounded-md bg-white border border-red-200 text-red-900 font-medium hover:bg-red-100/60 transition-colors"
                 >
-                  <Mail className="w-3.5 h-3.5" />
-                  <span>Open in Email ({FEEDBACK_EMAIL})</span>
+                  Open in Email ({FEEDBACK_EMAIL})
                 </a>
               </div>
             )}
@@ -203,10 +194,9 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, c
             <div className="pt-2 border-t border-stone-100 flex items-center justify-between gap-3">
               <a
                 href={mailtoHref}
-                className="text-[11px] text-stone-500 hover:text-stone-800 hover:underline inline-flex items-center gap-1"
+                className="text-[11px] text-stone-500 hover:text-stone-800 hover:underline"
               >
-                <Mail className="w-3 h-3" />
-                <span>Or email {FEEDBACK_EMAIL}</span>
+                Or email {FEEDBACK_EMAIL}
               </a>
 
               <div className="flex items-center gap-2">
