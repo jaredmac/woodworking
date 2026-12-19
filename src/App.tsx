@@ -15,7 +15,7 @@ import { RefinementBar } from './components/RefinementBar';
 import { ApiKeyModal } from './components/ApiKeyModal';
 import { DebugLogModal } from './components/DebugLogModal';
 import { FeedbackModal } from './components/FeedbackModal';
-import { isDebugModeEnabled } from './utils/debugLog';
+import { canUpdateExample, isDebugModeEnabled } from './utils/debugLog';
 import { analyzePartDeletion, DeleteAnalysis } from './utils/partDeletion';
 import { trackAppOpenedOnce, trackEvent } from './analytics';
 import { generateFurnitureModel, refineFurnitureModel, hasApiKey, prewarmGeminiModels, generatePhotorealisticRoomRender } from './agent/geminiAgent';
@@ -62,6 +62,9 @@ export function App() {
   const [activeSavedModelId, setActiveSavedModelId] = useState<string | null>(null);
   const [exampleSavedFlash, setExampleSavedFlash] = useState(false);
   const [exampleSpeciesOverrides, setExampleSpeciesOverrides] = useState<Record<string, WoodSpecies>>({});
+  const [exampleViewStateOverrides, setExampleViewStateOverrides] = useState<
+    Record<string, { openGroupKeys?: string[]; isExploded?: boolean }>
+  >({});
   const [isRenderModalOpen, setIsRenderModalOpen] = useState(false);
   const [renderedImageUrl, setRenderedImageUrl] = useState<string | null>(null);
   const [renderedModelUsed, setRenderedModelUsed] = useState<string | null>(null);
@@ -120,6 +123,8 @@ export function App() {
           setHistoryStack([]);
           setConversationHistory([]);
           setApiError(null);
+        } else {
+          setSourceExampleId(null);
         }
         setShowStartPage(false);
       } else {
@@ -150,13 +155,17 @@ export function App() {
     }
   };
 
-  const handleSelectPrompt = (specId: string, species?: WoodSpecies) => {
+  const handleSelectPrompt = (
+    specId: string,
+    species?: WoodSpecies,
+    viewState?: { openGroupKeys?: string[]; isExploded?: boolean }
+  ) => {
     setSelectedSpecId(specId);
     setSourceExampleId(BUILTIN_SPECS[specId] ? specId : null);
     setActiveSavedModelId(null);
     setInitialSharedCamera(null);
-    setOpenGroupKeys([]);
-    setIsExploded(false);
+    setOpenGroupKeys(viewState?.openGroupKeys ?? []);
+    setIsExploded(Boolean(viewState?.isExploded));
     if (BUILTIN_SPECS[specId]) {
       setSpec(BUILTIN_SPECS[specId]);
       setSelectedPartId(null);
@@ -272,7 +281,7 @@ export function App() {
         `Craftsman: ${result.craftsmanNote}`
       ]);
       const savedId = persistSavedModel(result.spec, result.species, result.craftsmanNote);
-      void trackEvent('project_refined', savedId);
+      void trackEvent('project_refined', savedId || sourceExampleId || null);
     } catch (err: any) {
       console.error('Error refining model:', err);
       setApiError(err?.message || 'Unable to connect to Gemini AI. Please try again.');
@@ -515,6 +524,43 @@ export function App() {
     persistSavedModel(nextSpec, primarySpecies, nextNote);
   };
 
+  const handleApplyPartStock = (partIds: string[], stock: 'wood' | 'sheet') => {
+    if (partIds.length === 0) return;
+    const idSet = new Set(partIds);
+    const previousSnapshot: HistoryEntry = {
+      spec,
+      species: primarySpecies,
+      craftsmanNote,
+      suggestedFollowUps,
+      activePrompt
+    };
+    const nextParts = spec.parts.map(p => {
+      if (!idSet.has(p.id) || p.kind === 'hardware') return p;
+      if (stock === 'wood') {
+        const hasPlywoodMaterial = p.material && p.material.toLowerCase().includes('plywood');
+        if (hasPlywoodMaterial) {
+          const { material: _dropMat, ...rest } = p;
+          return { ...rest, kind: 'wood' as const };
+        }
+        return { ...p, kind: 'wood' as const };
+      }
+      return { ...p, kind: 'sheet' as const };
+    });
+    const nextSpec: FurnitureSpec = {
+      ...spec,
+      parts: nextParts
+    };
+    delete nextSpec.sourceScript;
+    nextSpec.sourceScript = specToScript(nextSpec);
+
+    setHistoryStack(prev => [...prev, previousSnapshot]);
+    setSpec(nextSpec);
+    const label = stock === 'sheet' ? 'Plywood' : 'Hardwood';
+    const nextNote = `Updated ${partIds.length} selected part${partIds.length > 1 ? 's' : ''} to ${label}.`;
+    setCraftsmanNote(nextNote);
+    persistSavedModel(nextSpec, primarySpecies, nextNote);
+  };
+
   const handleApplyHardwareMaterial = (partIds: string[], material: string) => {
     if (partIds.length === 0) return;
     const idSet = new Set(partIds);
@@ -567,7 +613,12 @@ export function App() {
     targetSpecies: WoodSpecies,
     targetNote: string,
     idOverride?: string | null
-  ) => {
+  ): string | null => {
+    // Do not clone built-in examples into My Pieces when editing/refining them.
+    if (sourceExampleId && activeSavedModelId === null && idOverride === undefined) {
+      return null;
+    }
+
     let thumb: string | undefined;
     try {
       if (viewportCanvasRef.current) {
@@ -583,6 +634,8 @@ export function App() {
       craftsmanNote: targetNote,
       thumbnailDataUrl: thumb,
       sourceExampleId: sourceExampleId || undefined,
+      openGroupKeys,
+      isExploded,
     });
     setActiveSavedModelId(saved.id);
     setSavedModels(listSavedModels());
@@ -610,17 +663,19 @@ export function App() {
           spec,
           species: primarySpecies,
           craftsmanNote,
-          thumbnailDataUrl: thumb
+          thumbnailDataUrl: thumb,
+          openGroupKeys,
+          isExploded
         });
         setSavedModels(listSavedModels());
       } catch (_) {}
     }, 450);
     return () => clearTimeout(timer);
-  }, [spec, primarySpecies, craftsmanNote, activeSavedModelId, showStartPage, isInitialCrafting, isProcessingPrompt]);
+  }, [spec, primarySpecies, craftsmanNote, openGroupKeys, isExploded, activeSavedModelId, showStartPage, isInitialCrafting, isProcessingPrompt]);
 
   const handleSelectSavedModel = (entry: SavedModelEntry) => {
     setSelectedSpecId('custom');
-    setSourceExampleId(entry.sourceExampleId || null);
+    setSourceExampleId(null);
     setActiveSavedModelId(entry.id);
     setSpec(entry.spec);
     setPrimarySpecies(entry.species);
@@ -628,7 +683,8 @@ export function App() {
     setHistoryStack([]);
     setConversationHistory([]);
     setApiError(null);
-    setIsExploded(false);
+    setOpenGroupKeys(entry.openGroupKeys ?? []);
+    setIsExploded(Boolean(entry.isExploded));
     setShowStartPage(false);
     window.history.pushState({ page: 'model', specId: 'custom' }, '');
   };
@@ -667,7 +723,9 @@ export function App() {
           title: entry.name,
           category: 'Custom',
           defaultSpecies: entry.species,
-          spec: entry.spec
+          spec: entry.spec,
+          openGroupKeys: entry.openGroupKeys,
+          isExploded: entry.isExploded
         })
       });
       if (!res.ok) {
@@ -707,13 +765,23 @@ export function App() {
       const res = await fetch('/__dev/save-example', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ specId: sourceExampleId, spec, species: primarySpecies })
+        body: JSON.stringify({
+          specId: sourceExampleId,
+          spec,
+          species: primarySpecies,
+          openGroupKeys,
+          isExploded
+        })
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error || `HTTP ${res.status}`);
       }
       setExampleSpeciesOverrides(prev => ({ ...prev, [sourceExampleId]: primarySpecies }));
+      setExampleViewStateOverrides(prev => ({
+        ...prev,
+        [sourceExampleId]: { openGroupKeys: [...openGroupKeys], isExploded }
+      }));
 
       // Refresh the cached Home thumbnail for this example (using the live Room viewport)
       try {
@@ -862,7 +930,7 @@ export function App() {
         <button
           onClick={handleReturnHome}
           aria-label="Return to Home"
-          className="p-2.5 bg-white/95 hover:bg-white text-stone-700 hover:text-stone-950 border border-stone-200/90 hover:border-stone-400 rounded-lg shadow-sm backdrop-blur-md transition-all duration-150 active:scale-95 cursor-pointer"
+          className="h-9 w-9 flex items-center justify-center bg-white/95 hover:bg-white text-stone-700 hover:text-stone-950 border border-stone-200/90 hover:border-stone-400 rounded-lg shadow-sm backdrop-blur-md transition-all duration-150 active:scale-95 cursor-pointer"
           title="Return to Home"
         >
           <Home className="w-4 h-4" />
@@ -873,7 +941,7 @@ export function App() {
           type="button"
           onClick={() => setIsFeedbackModalOpen(true)}
           aria-label="Send Beta Feedback"
-          className="px-3 py-2 bg-white/95 hover:bg-white text-stone-700 hover:text-stone-950 border border-stone-200/90 hover:border-stone-400 rounded-lg shadow-sm backdrop-blur-md transition-all duration-150 active:scale-95 cursor-pointer text-xs font-medium"
+          className="h-9 px-3 flex items-center bg-white/95 hover:bg-white text-stone-700 hover:text-stone-950 border border-stone-200/90 hover:border-stone-400 rounded-lg shadow-sm backdrop-blur-md transition-all duration-150 active:scale-95 cursor-pointer text-xs font-medium"
           title="Send Beta Feedback"
         >
           Feedback
@@ -968,7 +1036,7 @@ export function App() {
               <span className="text-[10px] font-mono">{isExploded ? 'ON' : 'OFF'}</span>
             </button>
 
-            {isDebugMode && import.meta.env.DEV && sourceExampleId && (
+            {canUpdateExample({ isDebugMode, isDev: Boolean(import.meta.env.DEV), sourceExampleId, selectedSpecId }) && (
               <button
                 type="button"
                 onClick={handleSaveExampleToRepo}
@@ -1113,7 +1181,7 @@ export function App() {
               <span className="text-[10px] font-mono">{isExploded ? 'ON' : 'OFF'}</span>
             </button>
 
-            {isDebugMode && import.meta.env.DEV && sourceExampleId && (
+            {canUpdateExample({ isDebugMode, isDev: Boolean(import.meta.env.DEV), sourceExampleId, selectedSpecId }) && (
               <button
                 type="button"
                 onClick={() => { handleSaveExampleToRepo(); setIsToolsMenuOpen(false); }}
@@ -1186,32 +1254,35 @@ export function App() {
       </div>
 
       {/* 3D Viewport with reflective floor */}
-      <Viewport3D
-        spec={spec}
-        primarySpecies={primarySpecies}
-        wireframe={wireframe}
-        setWireframe={setWireframe}
-        openGroupKeys={openGroupKeys}
-        onToggleArticulatedGroups={handleToggleArticulatedGroups}
-        initialCamera={initialSharedCamera}
-        cameraStateRef={cameraGetterRef}
-        onReady={() => setIsLoadingSharedLink(false)}
-        selectedPartId={selectedPartId}
-        setSelectedPartId={setSelectedPartId}
-        selectedPartIds={selectedPartIds}
-        setSelectedPartIds={setSelectedPartIds}
-        onApplyPartFinish={handleApplyPartFinish}
-        onApplyHardwareMaterial={handleApplyHardwareMaterial}
-        onDeleteSelected={handleDeleteSelectedParts}
-        showDimensions={showDimensions && !isCutListModalOpen && !isInitialCrafting}
-        isExploded={isExploded && !isInitialCrafting}
-        showRoom={!isInitialCrafting}
-        isCrafting={isInitialCrafting}
-        isRefining={isProcessingPrompt && !isInitialCrafting}
-        craftingPrompt={activePrompt}
-        craftingMessage={processingMessage}
-        canvasRef={viewportCanvasRef}
-      />
+      {!showStartPage && (
+        <Viewport3D
+          spec={spec}
+          primarySpecies={primarySpecies}
+          wireframe={wireframe}
+          setWireframe={setWireframe}
+          openGroupKeys={openGroupKeys}
+          onToggleArticulatedGroups={handleToggleArticulatedGroups}
+          initialCamera={initialSharedCamera}
+          cameraStateRef={cameraGetterRef}
+          onReady={() => setIsLoadingSharedLink(false)}
+          selectedPartId={selectedPartId}
+          setSelectedPartId={setSelectedPartId}
+          selectedPartIds={selectedPartIds}
+          setSelectedPartIds={setSelectedPartIds}
+          onApplyPartFinish={handleApplyPartFinish}
+          onApplyPartStock={handleApplyPartStock}
+          onApplyHardwareMaterial={handleApplyHardwareMaterial}
+          onDeleteSelected={handleDeleteSelectedParts}
+          showDimensions={showDimensions && !isCutListModalOpen && !isInitialCrafting}
+          isExploded={isExploded && !isInitialCrafting}
+          showRoom={!isInitialCrafting}
+          isCrafting={isInitialCrafting}
+          isRefining={isProcessingPrompt && !isInitialCrafting}
+          craftingPrompt={activePrompt}
+          craftingMessage={processingMessage}
+          canvasRef={viewportCanvasRef}
+        />
+      )}
 
       {/* Shared Link Initial Loading Spinner */}
       {isLoadingSharedLink && !showStartPage && (
@@ -1285,6 +1356,7 @@ export function App() {
           onDeleteExample={isDebugMode && import.meta.env.DEV ? handleDeleteExample : undefined}
           onReorderExamples={isDebugMode && import.meta.env.DEV ? handleReorderExamples : undefined}
           exampleSpeciesOverrides={exampleSpeciesOverrides}
+          exampleViewStateOverrides={exampleViewStateOverrides}
         />
       )}
 

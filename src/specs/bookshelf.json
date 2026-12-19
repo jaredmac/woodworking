@@ -216,7 +216,8 @@
         40.5
       ],
       "shape": "box",
-      "material": "1/4 panel"
+      "material": "1/4 panel",
+      "kind": "sheet"
     },
     {
       "id": "right_side_frame_and_panel_right_bottom_rail",
@@ -267,7 +268,8 @@
         40.5
       ],
       "shape": "box",
-      "material": "1/4 panel"
+      "material": "1/4 panel",
+      "kind": "sheet"
     },
     {
       "id": "front_face_frame_front_bottom_rail",
@@ -386,7 +388,8 @@
         40.5
       ],
       "shape": "box",
-      "material": "1/4 panel"
+      "material": "1/4 panel",
+      "kind": "sheet"
     },
     {
       "id": "rear_frame_and_panel_back_right_panel",
@@ -403,7 +406,8 @@
         40.5
       ],
       "shape": "box",
-      "material": "1/4 panel"
+      "material": "1/4 panel",
+      "kind": "sheet"
     },
     {
       "id": "carcase_structural_core_center_divider_carcase_bottom_shelf",
@@ -471,7 +475,8 @@
         0.75
       ],
       "shape": "box",
-      "material": "3/4 plywood"
+      "material": "3/4 plywood",
+      "kind": "sheet"
     },
     {
       "id": "left_bay_adjustable_shelves_left_shelf_1_hardwood_nose",
@@ -505,7 +510,8 @@
         0.75
       ],
       "shape": "box",
-      "material": "3/4 plywood"
+      "material": "3/4 plywood",
+      "kind": "sheet"
     },
     {
       "id": "left_bay_adjustable_shelves_left_shelf_2_hardwood_nose",

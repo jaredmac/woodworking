@@ -189,7 +189,8 @@
         16.5,
         0.75
       ],
-      "shape": "box"
+      "shape": "box",
+      "kind": "sheet"
     },
     {
       "id": "carcase_front_bottom_frame_rail",
@@ -269,7 +270,8 @@
         16,
         0.75
       ],
-      "shape": "box"
+      "shape": "box",
+      "kind": "sheet"
     },
     {
       "id": "carcase_center_divider_front_frame",
@@ -283,22 +285,6 @@
       "size": [
         1,
         0.75,
-        20.75
-      ],
-      "shape": "box"
-    },
-    {
-      "id": "carcase_center_partition",
-      "name": "Center Partition",
-      "subassembly": "Carcase",
-      "origin": [
-        18.875,
-        0.75,
-        6.5
-      ],
-      "size": [
-        0.75,
-        16.75,
         20.75
       ],
       "shape": "box"
@@ -350,7 +336,8 @@
         15.875,
         0.75
       ],
-      "shape": "box"
+      "shape": "box",
+      "kind": "sheet"
     },
     {
       "id": "bottom_drawer_bottom_drawer_front",

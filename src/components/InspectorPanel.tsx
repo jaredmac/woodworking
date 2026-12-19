@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { FurnitureModel, WoodSpecies } from '../types/furniture';
 import { getAllWoodSpecies } from '../types/woodSpecies';
 import { generateFurnitureGeometry } from '../engine/generator';
+import { formatDim } from '../engine/cutlist';
 import {
   Sliders,
   Palette,
@@ -324,7 +325,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     <div className="min-w-0 pr-2">
                       <div className="font-medium truncate">{p.name}</div>
                       <div className="text-[10px] text-stone-500 font-mono">
-                        {p.dimensions[0].toFixed(2)}" × {p.dimensions[1].toFixed(2)}" × {p.dimensions[2].toFixed(2)}"
+                        {formatDim(p.dimensions[0])}" × {formatDim(p.dimensions[1])}" × {formatDim(p.dimensions[2])}"
                       </div>
                     </div>
                     <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-stone-800 text-stone-400 border border-stone-700">

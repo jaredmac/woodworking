@@ -70,7 +70,7 @@ function saveExamplePlugin(): Plugin {
           return;
         }
         try {
-          const { specId, spec, species } = await readJsonBody(req);
+          const { specId, spec, species, openGroupKeys, isExploded } = await readJsonBody(req);
           if (typeof specId !== 'string' || !/^[a-z0-9_]+$/.test(specId)) {
             res.statusCode = 400;
             res.setHeader('Content-Type', 'application/json');
@@ -95,13 +95,25 @@ function saveExamplePlugin(): Plugin {
           fs.writeFileSync(targetPath, JSON.stringify(cleanSpec, null, 2) + '\n', 'utf-8');
 
           const cleanSpecies = typeof species === 'string' ? species.trim() : '';
-          if (cleanSpecies) {
+          const cleanOpenGroupKeys = Array.isArray(openGroupKeys)
+            ? openGroupKeys.filter((k: any): k is string => typeof k === 'string' && k.length > 0)
+            : null;
+          const hasExplodedUpdate = typeof isExploded === 'boolean';
+          if (cleanSpecies || cleanOpenGroupKeys !== null || hasExplodedUpdate) {
             const examplesPath = path.join(specsDir, 'examples.json');
             if (fs.existsSync(examplesPath)) {
               const manifest = JSON.parse(fs.readFileSync(examplesPath, 'utf-8'));
               const entry = Array.isArray(manifest) ? manifest.find((e: any) => e.specId === specId) : null;
               if (entry) {
-                entry.defaultSpecies = cleanSpecies;
+                if (cleanSpecies) entry.defaultSpecies = cleanSpecies;
+                if (cleanOpenGroupKeys !== null) {
+                  if (cleanOpenGroupKeys.length > 0) entry.openGroupKeys = cleanOpenGroupKeys;
+                  else delete entry.openGroupKeys;
+                }
+                if (hasExplodedUpdate) {
+                  if (isExploded) entry.isExploded = true;
+                  else delete entry.isExploded;
+                }
                 fs.writeFileSync(examplesPath, JSON.stringify(manifest, null, 2) + '\n', 'utf-8');
               }
             }
@@ -226,7 +238,7 @@ function saveExamplePlugin(): Plugin {
           return;
         }
         try {
-          const { title, category, defaultSpecies, spec } = await readJsonBody(req);
+          const { title, category, defaultSpecies, spec, openGroupKeys, isExploded } = await readJsonBody(req);
           if (!spec || !Array.isArray(spec.parts) || spec.parts.length === 0) {
             res.statusCode = 400;
             res.setHeader('Content-Type', 'application/json');
@@ -242,6 +254,8 @@ function saveExamplePlugin(): Plugin {
             title: string;
             category: string;
             defaultSpecies: string;
+            openGroupKeys?: string[];
+            isExploded?: boolean;
           }>;
 
           const cleanTitle = (typeof title === 'string' && title.trim()) || spec.name || 'Custom Piece';
@@ -256,12 +270,17 @@ function saveExamplePlugin(): Plugin {
           cleanSpec.name = cleanTitle;
           fs.writeFileSync(path.join(specsDir, `${specId}.json`), JSON.stringify(cleanSpec, null, 2) + '\n', 'utf-8');
 
+          const cleanOpenKeys = Array.isArray(openGroupKeys)
+            ? openGroupKeys.filter((k: any): k is string => typeof k === 'string' && k.length > 0)
+            : [];
           examples.push({
             id: specId.replace(/_/g, '-'),
             specId,
             title: cleanTitle,
             category: (typeof category === 'string' && category.trim()) || 'Custom',
-            defaultSpecies: (typeof defaultSpecies === 'string' && defaultSpecies.trim()) || 'white_oak'
+            defaultSpecies: (typeof defaultSpecies === 'string' && defaultSpecies.trim()) || 'white_oak',
+            ...(cleanOpenKeys.length > 0 ? { openGroupKeys: cleanOpenKeys } : {}),
+            ...(isExploded === true ? { isExploded: true } : {})
           });
           fs.writeFileSync(examplesPath, JSON.stringify(examples, null, 2) + '\n', 'utf-8');
           regenerateSpecsIndex(specsDir, examples);

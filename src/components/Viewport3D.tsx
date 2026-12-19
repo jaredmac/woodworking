@@ -6,6 +6,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { FurnitureSpec, WoodSpecies } from '../types/furniture';
 import { getPrimaryWoodSpecies, getPrimaryPaintFinishes, getWoodSpecies } from '../types/woodSpecies';
 import { generateFurnitureGeometry } from '../engine/generator';
+import { formatDim } from '../engine/cutlist';
 import { SharedCameraState } from '../utils/urlState';
 import { FurnitureMesh } from './FurnitureMesh';
 import { DimensionOverlay } from './DimensionOverlay';
@@ -23,6 +24,7 @@ interface Viewport3DProps {
   selectedPartIds?: string[];
   setSelectedPartIds?: (ids: string[]) => void;
   onApplyPartFinish?: (partIds: string[], finish: WoodSpecies | 'default') => void;
+  onApplyPartStock?: (partIds: string[], stock: 'wood' | 'sheet') => void;
   onApplyHardwareMaterial?: (partIds: string[], material: string) => void;
   onDeleteSelected?: () => void;
   hideOverlays?: boolean;
@@ -51,6 +53,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   selectedPartIds,
   setSelectedPartIds,
   onApplyPartFinish,
+  onApplyPartStock,
   onApplyHardwareMaterial,
   onDeleteSelected,
   hideOverlays = true,
@@ -213,6 +216,21 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     return allSame ? first : '';
   }, [woodSelectedParts]);
 
+  const sharedStockValue = useMemo(() => {
+    if (woodSelectedParts.length === 0) return 'wood';
+    const first: 'wood' | 'sheet' = woodSelectedParts[0].isPlywood ? 'sheet' : 'wood';
+    const allSame = woodSelectedParts.every(p => (p.isPlywood ? 'sheet' : 'wood') === first);
+    return allSame ? first : '';
+  }, [woodSelectedParts]);
+
+  const hasWideHardwoodPanel = useMemo(() => {
+    return woodSelectedParts.some(p => {
+      if (p.isPlywood) return false;
+      const dims = [...p.dimensions].sort((a, b) => a - b);
+      return dims[1] > 10.0;
+    });
+  }, [woodSelectedParts]);
+
   const normalizeMetalKey = (mat?: string): string => {
     const m = (mat || 'brass').toLowerCase();
     if (m.includes('bronze')) return 'bronze';
@@ -365,7 +383,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
           screenSpacePanning={true}
           minDistance={8}
           maxDistance={300}
-          maxPolarAngle={Math.PI / 2 + 0.02} // Ground limit
+          maxPolarAngle={Math.PI - 0.05} // Allow orbiting below floor to inspect underneath
           target={isCrafting ? [0, 5, 0] : (initialCamera ? initialCamera.target : [0, bounds.height / 2, 0])}
         />
       </Canvas>
@@ -398,7 +416,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
                     {selectedParts[0].name}
                   </div>
                   <div className="text-stone-500 font-mono text-[11px] mt-0.5">
-                    {selectedParts[0].dimensions[0].toFixed(2)}" × {selectedParts[0].dimensions[1].toFixed(2)}" × {selectedParts[0].dimensions[2].toFixed(2)}"
+                    {formatDim(selectedParts[0].dimensions[0])}" × {formatDim(selectedParts[0].dimensions[1])}" × {formatDim(selectedParts[0].dimensions[2])}"
                   </div>
                 </>
               ) : (
@@ -483,6 +501,51 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
                   ))}
                 </optgroup>
               </select>
+            </div>
+          )}
+
+          {onApplyPartStock && woodSelectedParts.length > 0 && (
+            <div className="space-y-1 pt-1 border-t border-stone-200/70">
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-sans font-medium uppercase tracking-[0.04em] text-stone-400 flex-shrink-0">
+                  Stock
+                </span>
+                <div
+                  role="group"
+                  aria-label="Selected Part Stock"
+                  className="flex-1 grid grid-cols-2 gap-1 bg-stone-100 p-0.5 rounded-md border border-stone-200"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onApplyPartStock(woodSelectedParts.map(p => p.id), 'wood')}
+                    aria-pressed={sharedStockValue === 'wood'}
+                    className={`px-2 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                      sharedStockValue === 'wood'
+                        ? 'bg-white text-stone-900 shadow-sm'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    Hardwood
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onApplyPartStock(woodSelectedParts.map(p => p.id), 'sheet')}
+                    aria-pressed={sharedStockValue === 'sheet'}
+                    className={`px-2 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                      sharedStockValue === 'sheet'
+                        ? 'bg-white text-stone-900 shadow-sm'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    Plywood
+                  </button>
+                </div>
+              </div>
+              {hasWideHardwoodPanel && (
+                <p className="text-[10px] leading-snug text-stone-500">
+                  Wide solid panels over 10&quot; are glued up from narrower boards in the cut list.
+                </p>
+              )}
             </div>
           )}
 

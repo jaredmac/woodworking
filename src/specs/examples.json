@@ -13,7 +13,10 @@
     "title": "Walnut Credenza",
     "category": "Custom",
     "defaultSpecies": "walnut",
-    "subtitle": "Open drawers, inspect dovetails, and see plywood and hardwood used together."
+    "subtitle": "Open drawers, inspect dovetails, and see plywood and hardwood used together.",
+    "openGroupKeys": [
+      "sub:drawer:Bottom Drawer"
+    ]
   },
   {
     "id": "bookshelf",
@@ -29,7 +32,7 @@
     "title": "White Oak Trestle Table",
     "category": "Tables",
     "defaultSpecies": "white_oak",
-    "subtitle": "The \"exploded\" view lets you inspect mortise-and-tenon joinery of this trestle table."
+    "subtitle": "Inspect the mortise-and-tenon joinery of this trestle table with the \"Exploded\" view."
   },
   {
     "id": "modern-open-tunnel-side-table",
@@ -87,7 +90,7 @@
   {
     "id": "modern-maple-desk",
     "specId": "modern_maple_desk",
-    "title": "Modern Maple Work Desk",
+    "title": "Modern Plywood Maple Desk",
     "category": "Custom",
     "defaultSpecies": "maple"
   },
@@ -96,6 +99,9 @@
     "specId": "dovetailed_jewelry_box_2",
     "title": "Dovetailed Jewelry Box",
     "category": "Custom",
-    "defaultSpecies": "walnut"
+    "defaultSpecies": "walnut",
+    "openGroupKeys": [
+      "sub:lid:Hinged Lid Assembly"
+    ]
   }
 ]

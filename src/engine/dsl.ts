@@ -13,7 +13,7 @@ export interface BoardOptions {
   chamferEdge?: 'top' | 'bottom' | 'both';
   edgeProfile?: 'chamfer' | 'ogee';
   bevelFront?: number;
-  joinery?: 'dovetail_tails' | 'dovetail_pins' | 'box_tails' | 'box_pins';
+  joinery?: 'dovetail_tails' | 'dovetail_pins' | 'box_tails' | 'box_pins' | 'mortise' | 'tenon';
   joineryDepth?: number;
   halfLap?: HalfLapSide;
   cornerRadius?: number;

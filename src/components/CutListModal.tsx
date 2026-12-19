@@ -90,7 +90,13 @@ export const CutListModal: React.FC<CutListModalProps> = ({
                     <td className="py-2 px-3 text-center font-bold text-stone-900">{p.quantity}</td>
                     <td className="py-2 px-3">{formatDim(p.thickness)}"x{formatDim(p.width)}"</td>
                     <td className="py-2 px-3">{formatDim(p.length)}"</td>
-                    <td className="py-2 px-3" aria-hidden="true" />
+                    <td className="py-2 px-3 font-sans text-[11px] text-stone-500">
+                      {p.isGlueUp && p.glueUpBoards ? (
+                        <span title="Solid hardwood panels wider than 10&quot; are typically glued up from narrower boards (8&quot;–10&quot; stock)">
+                          Glued-up (~{p.glueUpBoards} boards)
+                        </span>
+                      ) : null}
+                    </td>
                   </tr>
                 ))}
               </React.Fragment>
@@ -249,6 +255,11 @@ export const CutListModal: React.FC<CutListModalProps> = ({
               </div>
             </div>
           )}
+        </div>
+
+        {/* Beta Verification Disclaimer */}
+        <div className="px-4 sm:px-6 py-2.5 border-t border-stone-200 bg-[#faf9f5] text-xs text-stone-600 italic flex-shrink-0">
+          Beta: always verify joinery and dimensions before cutting stock.
         </div>
       </div>
     </div>

@@ -261,12 +261,16 @@ test('savedModels saves, updates, lists, and deletes custom models in localStora
       spec,
       species: 'walnut',
       craftsmanNote: 'Walnut entryway bench',
-      sourceExampleId: 'credenza'
+      sourceExampleId: 'credenza',
+      openGroupKeys: ['Drawer_1'],
+      isExploded: true
     });
 
     assert.equal(listSavedModels().length, 1);
     assert.equal(listSavedModels()[0].id, saved.id);
     assert.equal(listSavedModels()[0].sourceExampleId, 'credenza');
+    assert.deepEqual(listSavedModels()[0].openGroupKeys, ['Drawer_1']);
+    assert.equal(listSavedModels()[0].isExploded, true);
     assert.ok(listSavedModels()[0].spec.sourceScript?.includes('Custom Bench'));
 
     const updated = saveModelToLibrary({
@@ -280,6 +284,8 @@ test('savedModels saves, updates, lists, and deletes custom models in localStora
     assert.equal(listSavedModels().length, 1);
     assert.equal(listSavedModels()[0].name, 'Renamed Bench');
     assert.equal(listSavedModels()[0].sourceExampleId, 'credenza');
+    assert.deepEqual(listSavedModels()[0].openGroupKeys, ['Drawer_1']);
+    assert.equal(listSavedModels()[0].isExploded, true);
 
     const renamedList = renameSavedModel(saved.id, 'Hallway Bench');
     assert.equal(renamedList[0].name, 'Hallway Bench');
@@ -1016,4 +1022,39 @@ test('halfLap joinery keeps each leg and rail as a single part and notches inter
     if (atRailBoundaryY && inKeptHalf) keptHalfCrossEdges++;
   }
   assert.equal(keptHalfCrossEdges, 0, 'Kept half of half-lap leg must not have horizontal T-junction lines at rail boundaries');
+});
+
+test('mortise and tenon joinery keeps each post and rail as a single part with recessed pocket and integral tenon', () => {
+  const mtSpec = evaluateWoodworkingScript(`
+    project("Mortise and Tenon Joint Sample");
+    board("Mortise Post", [3, 3, 10], [0, 0, 0], { joinery: "mortise" });
+    board("Tenon Rail", [4.5, 1.75, 4.5], [1.0, 0.625, 2.75], { joinery: "tenon" });
+  `);
+  assert.equal(mtSpec.parts.length, 2);
+
+  const val = validateFurnitureSpec(mtSpec);
+  assert.equal(val.valid, true, `Expected valid mortise & tenon spec, got errors: ${val.errors.join('; ')}`);
+  assert.equal(val.warnings.length, 0, `Expected no collision warnings, got: ${val.warnings.join('; ')}`);
+
+  // Round-trip script preserves joinery: "mortise" / "tenon"
+  const rt = evaluateWoodworkingScript(specToScript(mtSpec));
+  assert.equal(rt.parts[0].joinery, 'mortise');
+  assert.equal(rt.parts[1].joinery, 'tenon');
+
+  const { parts } = generate3DModel(mtSpec, 'white_oak');
+  assert.equal(parts.length, 2);
+  const post = parts.find(p => p.name === 'Mortise Post')!;
+  const rail = parts.find(p => p.name === 'Tenon Rail')!;
+
+  // Both post (with mortise pocket) and rail (with tenon shoulders) must have more geometry than a plain 24-vert box
+  assert.ok(post.geometry.attributes.position.count > 24, 'Mortise post should have recessed pocket geometry');
+  assert.ok(rail.geometry.attributes.position.count > 24, 'Tenon rail should have integral tenon shoulders');
+  assert.ok(post.edgesGeometry && rail.edgesGeometry, 'Both parts should have edgesGeometry');
+
+  // Verify tenon rail bounding box stays 4.5 x 4.5 x 1.75 in Three.js space
+  rail.geometry.computeBoundingBox();
+  const rbb = rail.geometry.boundingBox!;
+  assert.ok(Math.abs((rbb.max.x - rbb.min.x) - 4.5) < 0.05);
+  assert.ok(Math.abs((rbb.max.y - rbb.min.y) - 4.5) < 0.05);
+  assert.ok(Math.abs((rbb.max.z - rbb.min.z) - 1.75) < 0.05);
 });

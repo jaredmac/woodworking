@@ -53,6 +53,24 @@ export function isDebugModeEnabled(): boolean {
 }
 
 /**
+ * Returns true only when the active model is an Example (not a custom or saved piece)
+ * and dev/debug mode is enabled.
+ */
+export function canUpdateExample(params: {
+  isDebugMode: boolean;
+  isDev: boolean;
+  sourceExampleId: string | null;
+  selectedSpecId: string;
+}): boolean {
+  return Boolean(
+    params.isDebugMode &&
+    params.isDev &&
+    params.sourceExampleId &&
+    params.selectedSpecId === params.sourceExampleId
+  );
+}
+
+/**
  * Extracts ===BLUEPRINT===, ===SCRIPT===, and ===META=== sections from a raw Gemini response.
  */
 export function extractEnvelopeSections(rawText: string): {

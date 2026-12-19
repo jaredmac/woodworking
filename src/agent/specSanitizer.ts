@@ -121,7 +121,9 @@ export function validateAndSanitizeSpec(spec: any, baseSpec?: FurnitureSpec): vo
       rawJoinery === 'dovetail_tails' ||
       rawJoinery === 'dovetail_pins' ||
       rawJoinery === 'box_tails' ||
-      rawJoinery === 'box_pins'
+      rawJoinery === 'box_pins' ||
+      rawJoinery === 'mortise' ||
+      rawJoinery === 'tenon'
     ) {
       part.joinery = rawJoinery;
     }

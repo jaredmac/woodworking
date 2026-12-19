@@ -298,6 +298,9 @@ export function validateFurnitureSpec(spec: FurnitureSpec): ValidationResult {
 
     const areHalfLapMates = (a: PartDef, b: PartDef): boolean =>
       Boolean(a.halfLap && b.halfLap && a.halfLap !== b.halfLap);
+    const areMortiseTenonMates = (a: PartDef, b: PartDef): boolean =>
+      (a.joinery === 'mortise' && b.joinery === 'tenon') ||
+      (a.joinery === 'tenon' && b.joinery === 'mortise');
 
     // Catch deep solid-body intersections between non-hardware, non-rotated box/cylinder parts
     // (threshold > 0.45" ignores shallow rabbets/dadoes/grooves while catching crossing rails/columns/legs).
@@ -309,7 +312,7 @@ export function validateFurnitureSpec(spec: FurnitureSpec): ValidationResult {
       for (let j = i + 1; j < spec.parts.length; j++) {
         const pB = spec.parts[j];
         if (pB.kind === 'hardware' || pB.rotate || pB.shape === 'profile' || pB.shape === 'sphere') continue;
-        if (areHalfLapMates(pA, pB)) continue;
+        if (areHalfLapMates(pA, pB) || areMortiseTenonMates(pA, pB)) continue;
         const bB = boxes[j];
         const ovX = Math.min(bA.maxX, bB.maxX) - Math.max(bA.minX, bB.minX);
         const ovY = Math.min(bA.maxY, bB.maxY) - Math.max(bA.minY, bB.minY);

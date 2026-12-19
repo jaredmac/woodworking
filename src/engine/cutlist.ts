@@ -245,6 +245,7 @@ export function generateCutList(
         );
       }
     } else {
+      const isGlueUp = !isPlywood && width > 10.0;
       partMap.set(key, {
         id: part.id,
         name: cleanName,
@@ -257,6 +258,8 @@ export function generateCutList(
         material: materialName,
         boardFeet: parseFloat(bfSingle.toFixed(2)),
         isPlywood,
+        isGlueUp,
+        glueUpBoards: isGlueUp ? Math.ceil(width / 8) : undefined,
         areaSqFt: parseFloat(areaSingleSqFt.toFixed(2)),
         _rawNames: new Set([cleanName]),
         _rawBaseNames: new Set([baseName]),
@@ -521,7 +524,8 @@ export function exportCutListToMarkdown(
       const headerRow = group.category ? `| **${group.category}** | | | |\n` : '';
       const itemRows = group.parts.map(p => {
         const typeLabel = p.isPlywood ? 'Plywood' : 'Hardwood';
-        const nameWithType = hasBothMaterials ? `${p.name} (${typeLabel})` : p.name;
+        const glueNote = p.isGlueUp && p.glueUpBoards ? `, glued-up ~${p.glueUpBoards} boards` : '';
+        const nameWithType = hasBothMaterials ? `${p.name} (${typeLabel}${glueNote})` : (p.isGlueUp && p.glueUpBoards ? `${p.name} (glued-up ~${p.glueUpBoards} boards)` : p.name);
         const dimStr = `${formatDim(p.thickness)}"x${formatDim(p.width)}"`;
         const lenStr = `${formatDim(p.length)}${u}`;
         return `| ${nameWithType.padEnd(36)} | ${String(p.quantity).padStart(3)} | ${dimStr.padStart(17)} | ${lenStr.padStart(9)} |`;

@@ -9,6 +9,7 @@ import { buildOgeeCurveSamples, createChamferGeometry, createPerimeterChamferBox
 import { createBoardWithFeaturesGeometry } from './geometry/featureBoardGeometry';
 import { createDovetailBoardGeometry } from './geometry/dovetailGeometry';
 import { createHalfLapGeometry } from './geometry/halfLapGeometry';
+import { createMortiseGeometry, createTenonGeometry } from './geometry/mortiseTenonGeometry';
 import { preprocessPartsForSmartJoinery } from './joinery';
 
 // Public API re-exports (keeps existing imports of '../engine/generator' working)
@@ -177,6 +178,10 @@ export function generateFurnitureGeometry(
       applyWoodUVs(geometry);
     } else if (part._halfLapCuts && part._halfLapCuts.length > 0) {
       geometry = createHalfLapGeometry(part, dimWidth, dimHeight, dimDepth);
+    } else if (part._tenonJoints && part._tenonJoints.length > 0) {
+      geometry = createTenonGeometry(part, sx, sy, sz);
+    } else if (part._mortisePockets && part._mortisePockets.length > 0) {
+      geometry = createMortiseGeometry(part, sx, sy, sz);
     } else if (part.shape === 'profile' || part.segments) {
       const extrudeDepth = part.extrudeAxis === 'x' ? sx : part.extrudeAxis === 'y' ? sy : sz;
       geometry = createProfileOrSegmentsGeometry(part, extrudeDepth);
@@ -218,6 +223,8 @@ export function generateFurnitureGeometry(
     // Mirror X-asymmetric geometry so spec x=0 (left edge) maps to viewer-left (+X from -Z camera)
     const needsXMirror =
       Boolean(part._halfLapCuts && part._halfLapCuts.length > 0) ||
+      Boolean(part._tenonJoints && part._tenonJoints.length > 0) ||
+      Boolean(part._mortisePockets && part._mortisePockets.length > 0) ||
       part.shape === 'profile' ||
       Boolean(part.segments) ||
       Boolean(part._customPolygon) ||
@@ -311,14 +318,12 @@ export function generateFurnitureGeometry(
       }
     }
 
-    // Woodworking classification: Pieces wider than 10" are Plywood, <= 10" are Solid Hardwood
-    const sortedDims = [sx, sy, sz].sort((a, b) => a - b);
-    const pieceWidth = sortedDims[1];
+    // Follow the model's material classification: sheet/plywood only when explicitly marked in the spec
     const isExplicitPlywood = part.kind === 'sheet' ||
                               (part.material && part.material.toLowerCase().includes('plywood')) || 
                               (part.role && part.role.toLowerCase().includes('plywood'));
     const isNonWood = isHardware || isGlazing || part.material === 'brass';
-    const isPlywood = !isNonWood && (pieceWidth > 10.0 || Boolean(isExplicitPlywood));
+    const isPlywood = !isNonWood && Boolean(isExplicitPlywood);
 
     // Precompute / cache edge outline geometry
     let edgesGeometry: THREE.BufferGeometry | undefined;
@@ -330,9 +335,13 @@ export function generateFurnitureGeometry(
         part.joinery === 'box_tails' ||
         part.joinery === 'box_pins';
       const isHalfLap = Boolean(part._halfLapCuts && part._halfLapCuts.length > 0);
+      const isMortiseTenon =
+        Boolean(part._tenonJoints && part._tenonJoints.length > 0) ||
+        Boolean(part._mortisePockets && part._mortisePockets.length > 0);
       const isChamfered = part.shape === 'chamfer' || (part.shape === 'cylinder' && Boolean(part.chamfer)) || isOgee;
       const hasCustomFeatures =
         isHalfLap ||
+        isMortiseTenon ||
         Boolean(part._customPolygon) ||
         isChamfered ||
         isDovetail ||
@@ -348,9 +357,9 @@ export function generateFurnitureGeometry(
       if (edgesGeometryCache.has(edgeKey)) {
         edgesGeometry = edgesGeometryCache.get(edgeKey)!;
       } else {
-        if (isDovetail || isHalfLap) {
+        if (isDovetail || isHalfLap || isMortiseTenon) {
           const cloned = geometry.clone();
-          if (isHalfLap) {
+          if (isHalfLap || isMortiseTenon) {
             cloned.deleteAttribute('normal');
             cloned.deleteAttribute('uv');
           }

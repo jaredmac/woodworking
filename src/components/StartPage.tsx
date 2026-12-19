@@ -26,12 +26,18 @@ interface ExamplePrompt {
   subtitle?: string;
   category: string;
   defaultSpecies: WoodSpecies;
+  openGroupKeys?: string[];
+  isExploded?: boolean;
 }
 
 const EXAMPLE_PROMPTS: ExamplePrompt[] = examplesManifest as ExamplePrompt[];
 
 interface StartPageProps {
-  onSelectPrompt: (specId: string, species?: WoodSpecies) => void;
+  onSelectPrompt: (
+    specId: string,
+    species?: WoodSpecies,
+    viewState?: { openGroupKeys?: string[]; isExploded?: boolean }
+  ) => void;
   onStartCustomPrompt?: (prompt: string) => void;
   onOpenApiKeyModal?: () => void;
   onOpenFeedback?: () => void;
@@ -49,6 +55,7 @@ interface StartPageProps {
   onDeleteExample?: (specId: string) => void;
   onReorderExamples?: (specIds: string[]) => void;
   exampleSpeciesOverrides?: Record<string, WoodSpecies>;
+  exampleViewStateOverrides?: Record<string, { openGroupKeys?: string[]; isExploded?: boolean }>;
 }
 
 const ROTATING_PROMPT_IDEAS = [
@@ -80,6 +87,7 @@ export const StartPage: React.FC<StartPageProps> = ({
   onDeleteExample,
   onReorderExamples,
   exampleSpeciesOverrides,
+  exampleViewStateOverrides,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isPromptFocused, setIsPromptFocused] = useState(false);
@@ -340,20 +348,23 @@ export const StartPage: React.FC<StartPageProps> = ({
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-[#faf9f5] text-stone-900 flex flex-col items-center">
       {/* Top Editorial Masthead */}
-      <header className="w-full max-w-6xl px-8 py-8 flex items-center justify-between border-b border-stone-200/90">
-        <div>
-          <a
-            href="https://www.jaredmacdonald.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-sans tracking-[0.04em] text-xs uppercase font-semibold text-stone-900 hover:text-stone-600 hover:underline transition-colors block"
-          >
-            Jared MacDonald Woodworking
-          </a>
-          <span className="text-[10px] font-sans font-medium tracking-[0.04em] uppercase text-stone-400 block mt-0.5">
-            Furniture Modeling Tool
+      <header className="w-full max-w-6xl px-4 sm:px-8 py-5 sm:py-8 flex items-center justify-between gap-3 border-b border-stone-200/90">
+        <a
+          href="https://www.jaredmacdonald.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex flex-col justify-center border border-stone-300/90 hover:border-stone-500 bg-white/80 px-2.5 py-2 rounded-sm transition-colors flex-shrink-0 group/logo"
+        >
+          <span className="font-sans text-[10px] sm:text-[11px] font-semibold tracking-[0.06em] uppercase text-stone-900 group-hover/logo:text-stone-700 leading-tight whitespace-nowrap">
+            Jared MacDonald
           </span>
-        </div>
+          <span className="font-sans pl-2.5 text-[9px] sm:text-[10px] font-medium tracking-[0.12em] uppercase text-stone-600 leading-tight mt-0.5 whitespace-nowrap">
+            Woodworking
+          </span>
+          <span className="font-sans pl-2.5 text-[9px] sm:text-[10px] font-medium tracking-[0.08em] uppercase text-stone-400 leading-tight mt-0.5 whitespace-nowrap">
+            Modeling Tool
+          </span>
+        </a>
 
         <div className="flex items-center gap-2 flex-shrink-0">
           {onOpenFeedback && (
@@ -463,8 +474,7 @@ export const StartPage: React.FC<StartPageProps> = ({
           What do you want to build?
         </h1>
         <p className="text-sm sm:text-base text-stone-600 max-w-2xl mb-7 leading-relaxed font-normal">
-          A furniture design tool for woodworkers. Describe what you want to make; refine a 3D model, changing dimensions, joinery, species, or anything else; and generate cut lists and photographic renderings for sharing.{' '}
-          <span className="italic">(Beta: always verify joinery and dimensions before cutting stock.)</span>
+          A design tool for woodworkers by a woodworker. Describe a piece, refine its dimensions, joinery, or species in 3D, and generate cut lists and photographic renderings.
         </p>
 
         {/* Prompt Bar */}
@@ -689,9 +699,14 @@ export const StartPage: React.FC<StartPageProps> = ({
                 }}
                 onClick={() => {
                   if (didDragRef.current) return;
+                  const viewOverride = exampleViewStateOverrides?.[example.specId];
                   onSelectPrompt(
                     example.specId,
-                    exampleSpeciesOverrides?.[example.specId] ?? example.defaultSpecies
+                    exampleSpeciesOverrides?.[example.specId] ?? example.defaultSpecies,
+                    {
+                      openGroupKeys: viewOverride?.openGroupKeys ?? example.openGroupKeys,
+                      isExploded: viewOverride?.isExploded ?? example.isExploded,
+                    }
                   );
                 }}
                 className={`group bg-white border p-6 rounded-lg transition-all duration-200 flex flex-col justify-between hover:shadow-md active:scale-[0.99] ${

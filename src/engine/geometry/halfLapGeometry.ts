@@ -205,7 +205,7 @@ function subtractIntervals(base: [number, number], cuts: [number, number][]): [n
   return out;
 }
 
-function insertTJunctions(polys: Pt2[][]): Pt2[][] {
+export function insertTJunctions(polys: Pt2[][]): Pt2[][] {
   if (polys.length <= 1) return polys;
   const allVerts: Pt2[] = [];
   for (const p of polys) {

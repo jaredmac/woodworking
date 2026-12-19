@@ -10,6 +10,8 @@ export interface SavedModelEntry {
   thumbnailDataUrl?: string;
   sourceExampleId?: string;
   archived?: boolean;
+  openGroupKeys?: string[];
+  isExploded?: boolean;
   updatedAt: string;
 }
 
@@ -55,6 +57,8 @@ export function saveModelToLibrary(input: {
   thumbnailDataUrl?: string;
   sourceExampleId?: string;
   archived?: boolean;
+  openGroupKeys?: string[];
+  isExploded?: boolean;
 }): SavedModelEntry {
   const storage = getStorage();
   const existing = listSavedModels();
@@ -82,6 +86,8 @@ export function saveModelToLibrary(input: {
     thumbnailDataUrl: input.thumbnailDataUrl || prev?.thumbnailDataUrl,
     sourceExampleId: input.sourceExampleId ?? prev?.sourceExampleId,
     archived: input.archived ?? prev?.archived,
+    openGroupKeys: input.openGroupKeys !== undefined ? input.openGroupKeys : prev?.openGroupKeys,
+    isExploded: input.isExploded !== undefined ? input.isExploded : prev?.isExploded,
     updatedAt: now
   };
 
@@ -128,6 +134,8 @@ export function renameSavedModel(id: string, nextName: string): SavedModelEntry[
     thumbnailDataUrl: target.thumbnailDataUrl,
     sourceExampleId: target.sourceExampleId,
     archived: target.archived,
+    openGroupKeys: target.openGroupKeys,
+    isExploded: target.isExploded,
   });
   return listSavedModels();
 }

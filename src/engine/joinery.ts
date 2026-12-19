@@ -516,5 +516,119 @@ export function preprocessPartsForSmartJoinery(rawParts: PartDef[]): InternalPar
     }
   });
 
+  // 6. Mortise & Tenon: pair `joinery: "tenon"` rails with overlapping `joinery: "mortise"` posts/legs
+  const mortiseParts = solidParts.filter((p) => p.joinery === 'mortise');
+  const tenonParts = solidParts.filter((p) => p.joinery === 'tenon');
+
+  for (const tPart of tenonParts) {
+    const [tx0, ty0, tz0] = tPart.origin;
+    const [tsx, tsy, tsz] = tPart.size;
+
+    for (const mPart of mortiseParts) {
+      if (mPart === tPart) continue;
+      const [mx0, my0, mz0] = mPart.origin;
+      const [msx, msy, msz] = mPart.size;
+
+      const ovX = Math.min(tx0 + tsx, mx0 + msx) - Math.max(tx0, mx0);
+      const ovY = Math.min(ty0 + tsy, my0 + msy) - Math.max(ty0, my0);
+      const ovZ = Math.min(tz0 + tsz, mz0 + msz) - Math.max(tz0, mz0);
+      if (ovX <= 0.05 || ovY <= 0.05 || ovZ <= 0.05) continue;
+
+      const candidates: {
+        axis: 'x' | 'y' | 'z';
+        end: 'min' | 'max';
+        depth: number;
+        exposed: number;
+      }[] = [];
+
+      const axes: ['x' | 'y' | 'z', number, number, number, number][] = [
+        ['x', tx0, tx0 + tsx, mx0, mx0 + msx],
+        ['y', ty0, ty0 + tsy, my0, my0 + msy],
+        ['z', tz0, tz0 + tsz, mz0, mz0 + msz]
+      ];
+      for (const [axis, t0, t1, m0, m1] of axes) {
+        if (t0 >= m0 - 0.05 && t1 > m1 + 0.05) {
+          const depth = m1 - t0;
+          if (depth > 0.05) {
+            candidates.push({ axis, end: 'min', depth, exposed: t1 - m1 });
+          }
+        } else if (t0 < m0 - 0.05 && t1 <= m1 + 0.05) {
+          const depth = t1 - m0;
+          if (depth > 0.05) {
+            candidates.push({ axis, end: 'max', depth, exposed: m0 - t0 });
+          }
+        }
+      }
+      if (candidates.length === 0) continue;
+      candidates.sort((a, b) => b.exposed - a.exposed);
+      const best = candidates[0];
+
+      const ru0 = best.axis === 'x' ? ty0 : tx0;
+      const ru1 = ru0 + (best.axis === 'x' ? tsy : tsx);
+      const rv0 = best.axis === 'z' ? ty0 : tz0;
+      const rv1 = rv0 + (best.axis === 'z' ? tsy : tsz);
+
+      const mu0 = best.axis === 'x' ? my0 : mx0;
+      const mu1 = mu0 + (best.axis === 'x' ? msy : msx);
+      const mv0 = best.axis === 'z' ? my0 : mz0;
+      const mv1 = mv0 + (best.axis === 'z' ? msy : msz);
+
+      const su = ru1 - ru0;
+      const sv = rv1 - rv0;
+      const shoulderU = Math.min(0.375, su * 0.22);
+      const shoulderV = Math.min(0.375, sv * 0.12);
+
+      let tu0 = ru0 + shoulderU;
+      let tu1 = ru1 - shoulderU;
+      if (mu1 - mu0 > tu1 - tu0 + 0.25) {
+        tu0 = Math.max(mu0 + 0.125, tu0);
+        tu1 = Math.min(mu1 - 0.125, tu1);
+      }
+      if (tu1 <= tu0 + 0.1) {
+        tu0 = ru0 + su * 0.25;
+        tu1 = ru1 - su * 0.25;
+      }
+
+      let tv0 = rv0 + shoulderV;
+      let tv1 = rv1 - shoulderV;
+      if (mv1 - mv0 > tv1 - tv0 + 0.25) {
+        tv0 = Math.max(mv0 + 0.125, tv0);
+        tv1 = Math.min(mv1 - 0.125, tv1);
+      }
+      if (tv1 <= tv0 + 0.1) {
+        tv0 = rv0 + sv * 0.2;
+        tv1 = rv1 - sv * 0.2;
+      }
+
+      if (!tPart._tenonJoints) tPart._tenonJoints = [];
+      tPart._tenonJoints.push({
+        axis: best.axis,
+        end: best.end,
+        length: best.depth,
+        uMin: tu0 - ru0,
+        uMax: tu1 - ru0,
+        vMin: tv0 - rv0,
+        vMax: tv1 - rv0
+      });
+
+      const face = (best.end === 'min' ? `+${best.axis}` : `-${best.axis}`) as
+        | '+x'
+        | '-x'
+        | '+y'
+        | '-y'
+        | '+z'
+        | '-z';
+      if (!mPart._mortisePockets) mPart._mortisePockets = [];
+      mPart._mortisePockets.push({
+        face,
+        uMin: tu0 - mu0,
+        uMax: tu1 - mu0,
+        vMin: tv0 - mv0,
+        vMax: tv1 - mv0,
+        depth: best.depth
+      });
+    }
+  }
+
   return solidParts;
 }

@@ -56,7 +56,7 @@ export interface PartDef {
   chamferEdge?: 'top' | 'bottom' | 'both';
   edgeProfile?: 'chamfer' | 'ogee';
   bevelFront?: number;
-  joinery?: 'dovetail_tails' | 'dovetail_pins' | 'box_tails' | 'box_pins';
+  joinery?: 'dovetail_tails' | 'dovetail_pins' | 'box_tails' | 'box_pins' | 'mortise' | 'tenon';
   joineryDepth?: number;
   halfLap?: HalfLapSide;
   cornerRadius?: number;
@@ -106,6 +106,8 @@ export interface CutPart {
   material: string;
   boardFeet: number;
   isPlywood: boolean;
+  isGlueUp?: boolean;
+  glueUpBoards?: number;
   areaSqFt: number; // in square feet (Width * Length * Qty / 144)
 }
 

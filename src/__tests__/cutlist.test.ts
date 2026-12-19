@@ -223,3 +223,48 @@ test('cutlist: preserves Drawer Front across numbered drawers and combines equal
   assert.ok(boxEnds);
   assert.equal(boxEnds.quantity, 6);
 });
+
+test('cutlist: flags wide hardwood panels (> 10") as glued-up and clears glue-up when switched to sheet', () => {
+  const hardwoodSpec: FurnitureSpec = {
+    name: 'Credenza',
+    units: 'in',
+    parts: [
+      { id: 'top', name: 'Credenza Top', role: 'top', origin: [0, 0, 29], size: [60, 18, 0.75], kind: 'wood' },
+      { id: 'rail', name: 'Front Rail', role: 'rail', origin: [0, 0, 5], size: [60, 2, 0.75], kind: 'wood' }
+    ]
+  };
+
+  const hardwoodReport = generateCutList(hardwoodSpec, 'walnut');
+  const topHardwood = hardwoodReport.hardwoodParts.find(p => p.name === 'Credenza Top');
+  const railHardwood = hardwoodReport.hardwoodParts.find(p => p.name === 'Front Rail');
+
+  assert.ok(topHardwood);
+  assert.equal(topHardwood.isPlywood, false);
+  assert.equal(topHardwood.isGlueUp, true);
+  assert.equal(topHardwood.glueUpBoards, Math.ceil(18 / 8));
+
+  assert.ok(railHardwood);
+  assert.equal(railHardwood.isGlueUp, false);
+  assert.equal(railHardwood.glueUpBoards, undefined);
+
+  const mdHardwood = exportCutListToMarkdown(hardwoodSpec, 'walnut');
+  assert.match(mdHardwood, /glued-up ~3 boards/);
+
+  const sheetSpec: FurnitureSpec = {
+    ...hardwoodSpec,
+    parts: [
+      { ...hardwoodSpec.parts[0], kind: 'sheet' },
+      hardwoodSpec.parts[1]
+    ]
+  };
+
+  const sheetReport = generateCutList(sheetSpec, 'walnut');
+  const topSheet = sheetReport.plywoodParts.find(p => p.name === 'Credenza Top');
+  assert.ok(topSheet);
+  assert.equal(topSheet.isPlywood, true);
+  assert.equal(topSheet.isGlueUp, false);
+  assert.equal(topSheet.glueUpBoards, undefined);
+
+  const mdSheet = exportCutListToMarkdown(sheetSpec, 'walnut');
+  assert.doesNotMatch(mdSheet, /glued-up/);
+});

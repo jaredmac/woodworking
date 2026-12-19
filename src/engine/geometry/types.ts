@@ -1,6 +1,25 @@
 import * as THREE from 'three';
 import { PartDef, WoodSpecies } from '../../types/furniture';
 
+export interface MortisePocket {
+  face: '+x' | '-x' | '+y' | '-y' | '+z' | '-z';
+  uMin: number;
+  uMax: number;
+  vMin: number;
+  vMax: number;
+  depth: number;
+}
+
+export interface TenonJoint {
+  axis: 'x' | 'y' | 'z';
+  end: 'min' | 'max';
+  length: number;
+  uMin: number;
+  uMax: number;
+  vMin: number;
+  vMax: number;
+}
+
 /** Internal PartDef extended with precomputed flush roof-to-wall polygon contours. */
 export interface InternalPartDef extends PartDef {
   _customPolygon?: [number, number][];
@@ -12,6 +31,8 @@ export interface InternalPartDef extends PartDef {
   _halfLapCuts?: [number, number][][];
   _halfLapAxis?: 'x' | 'y' | 'z';
   _halfLapKeep?: 'min' | 'max';
+  _mortisePockets?: MortisePocket[];
+  _tenonJoints?: TenonJoint[];
 }
 
 /** Single axis-angle rotation around a Three.js-space pivot point. */

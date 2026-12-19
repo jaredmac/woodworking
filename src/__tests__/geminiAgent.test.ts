@@ -16,6 +16,7 @@ import {
   applyUnrequestedChamferGuard
 } from '../agent/geminiAgent';
 import {
+  canUpdateExample,
   clearGeminiDebugEntries,
   extractEnvelopeSections,
   getGeminiDebugEntries,
@@ -260,6 +261,27 @@ test('debugLog: extracts blueprint/script/meta sections and persists entries in 
     localStorage.setItem('woodworking_debug_mode', '0');
     assert.equal(isDebugModeEnabled(), false);
     localStorage.removeItem('woodworking_debug_mode');
+
+    assert.equal(
+      canUpdateExample({ isDebugMode: true, isDev: true, sourceExampleId: 'credenza', selectedSpecId: 'credenza' }),
+      true
+    );
+    assert.equal(
+      canUpdateExample({ isDebugMode: true, isDev: true, sourceExampleId: 'credenza', selectedSpecId: 'custom' }),
+      false
+    );
+    assert.equal(
+      canUpdateExample({ isDebugMode: false, isDev: true, sourceExampleId: 'credenza', selectedSpecId: 'credenza' }),
+      false
+    );
+    assert.equal(
+      canUpdateExample({ isDebugMode: true, isDev: false, sourceExampleId: 'credenza', selectedSpecId: 'credenza' }),
+      false
+    );
+    assert.equal(
+      canUpdateExample({ isDebugMode: true, isDev: true, sourceExampleId: null, selectedSpecId: 'custom' }),
+      false
+    );
 
     clearGeminiDebugEntries();
     assert.equal(getGeminiDebugEntries().length, 0);
