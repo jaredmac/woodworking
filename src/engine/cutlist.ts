@@ -181,11 +181,11 @@ export function generateCutList(
     const width = parseFloat(sortedDims[1].toFixed(3));
     const length = parseFloat(sortedDims[2].toFixed(3));
 
-    // Follow the model's material classification: sheet/plywood only when explicitly marked in the spec
+    // Follow the model's material classification: sheet/plywood only when explicitly marked in the spec and <= 3/4" thick
     const isExplicitPlywood = part.kind === 'sheet' ||
                               (part.material && part.material.toLowerCase().includes('plywood')) ||
                               (part.role && part.role.toLowerCase().includes('plywood'));
-    const isPlywood = Boolean(isExplicitPlywood);
+    const isPlywood = Boolean(isExplicitPlywood) && thickness <= 0.7501;
 
     const bfSingle = (thickness * width * length) / 144;
     const areaSingleSqFt = (width * length) / 144;

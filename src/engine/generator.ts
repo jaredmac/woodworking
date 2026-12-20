@@ -178,7 +178,7 @@ export function generateFurnitureGeometry(
       applyWoodUVs(geometry);
     } else if (part._halfLapCuts && part._halfLapCuts.length > 0) {
       geometry = createHalfLapGeometry(part, dimWidth, dimHeight, dimDepth);
-    } else if (part._tenonJoints && part._tenonJoints.length > 0) {
+    } else if (part._tenonJoints && part._tenonJoints.length > 0 && part.shape !== 'profile') {
       geometry = createTenonGeometry(part, sx, sy, sz);
     } else if (part._mortisePockets && part._mortisePockets.length > 0) {
       geometry = createMortiseGeometry(part, sx, sy, sz);
@@ -318,12 +318,13 @@ export function generateFurnitureGeometry(
       }
     }
 
-    // Follow the model's material classification: sheet/plywood only when explicitly marked in the spec
+    // Follow the model's material classification: sheet/plywood only when explicitly marked in the spec and <= 3/4" thick
+    const minPartThickness = Math.min(part.size[0], part.size[1], part.size[2]);
     const isExplicitPlywood = part.kind === 'sheet' ||
                               (part.material && part.material.toLowerCase().includes('plywood')) || 
                               (part.role && part.role.toLowerCase().includes('plywood'));
     const isNonWood = isHardware || isGlazing || part.material === 'brass';
-    const isPlywood = !isNonWood && Boolean(isExplicitPlywood);
+    const isPlywood = !isNonWood && Boolean(isExplicitPlywood) && minPartThickness <= 0.7501;
 
     // Precompute / cache edge outline geometry
     let edgesGeometry: THREE.BufferGeometry | undefined;

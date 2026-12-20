@@ -534,9 +534,11 @@ export function App() {
       suggestedFollowUps,
       activePrompt
     };
+    let changedCount = 0;
     const nextParts = spec.parts.map(p => {
       if (!idSet.has(p.id) || p.kind === 'hardware') return p;
       if (stock === 'wood') {
+        changedCount += 1;
         const hasPlywoodMaterial = p.material && p.material.toLowerCase().includes('plywood');
         if (hasPlywoodMaterial) {
           const { material: _dropMat, ...rest } = p;
@@ -544,8 +546,12 @@ export function App() {
         }
         return { ...p, kind: 'wood' as const };
       }
+      // Plywood is limited to 3/4" thickness or thinner
+      if (Math.min(...p.size) > 0.7501) return p;
+      changedCount += 1;
       return { ...p, kind: 'sheet' as const };
     });
+    if (changedCount === 0) return;
     const nextSpec: FurnitureSpec = {
       ...spec,
       parts: nextParts

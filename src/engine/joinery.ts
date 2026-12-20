@@ -520,12 +520,76 @@ export function preprocessPartsForSmartJoinery(rawParts: PartDef[]): InternalPar
   const mortiseParts = solidParts.filter((p) => p.joinery === 'mortise');
   const tenonParts = solidParts.filter((p) => p.joinery === 'tenon');
 
+  // Auto-extend flush-butted non-profile tenon boards into adjacent mortise parts so 0"-overlap butts still form real tenons
+  for (const tPart of tenonParts) {
+    if (tPart.shape === 'profile') continue;
+    for (const mPart of mortiseParts) {
+      if (mPart === tPart) continue;
+      const [tx0, ty0, tz0] = tPart.origin;
+      const [tsx, tsy, tsz] = tPart.size;
+      const [mx0, my0, mz0] = mPart.origin;
+      const [msx, msy, msz] = mPart.size;
+
+      const ovX = Math.min(tx0 + tsx, mx0 + msx) - Math.max(tx0, mx0);
+      const ovY = Math.min(ty0 + tsy, my0 + msy) - Math.max(ty0, my0);
+      const ovZ = Math.min(tz0 + tsz, mz0 + msz) - Math.max(tz0, mz0);
+
+      // Extend along X if Y and Z cross-sections overlap and X ends butt flush
+      if (ovY > 0.05 && ovZ > 0.05 && ovX <= 0.05) {
+        const depth = Math.min(1.75, msx * 0.65);
+        if (depth > 0.1) {
+          if (Math.abs(tx0 - (mx0 + msx)) <= 0.05) {
+            tPart.origin[0] -= depth;
+            tPart.size[0] += depth;
+          } else if (Math.abs((tx0 + tsx) - mx0) <= 0.05) {
+            tPart.size[0] += depth;
+          }
+        }
+      } else if (ovX > 0.05 && ovZ > 0.05 && ovY <= 0.05) {
+        const depth = Math.min(1.75, msy * 0.65);
+        if (depth > 0.1) {
+          if (Math.abs(ty0 - (my0 + msy)) <= 0.05) {
+            tPart.origin[1] -= depth;
+            tPart.size[1] += depth;
+          } else if (Math.abs((ty0 + tsy) - my0) <= 0.05) {
+            tPart.size[1] += depth;
+          }
+        }
+      } else if (ovX > 0.05 && ovY > 0.05 && ovZ <= 0.05) {
+        const depth = Math.min(1.75, msz * 0.65);
+        if (depth > 0.1) {
+          if (Math.abs(tz0 - (mz0 + msz)) <= 0.05) {
+            tPart.origin[2] -= depth;
+            tPart.size[2] += depth;
+          } else if (Math.abs((tz0 + tsz) - mz0) <= 0.05) {
+            tPart.size[2] += depth;
+          }
+        }
+      }
+    }
+  }
+
   for (const tPart of tenonParts) {
     const [tx0, ty0, tz0] = tPart.origin;
     const [tsx, tsy, tsz] = tPart.size;
 
     for (const mPart of mortiseParts) {
       if (mPart === tPart) continue;
+      // Two coplanar profiles on the same extrudeAxis (e.g. angled A-frame leg and same-plane mid-rail)
+      // meet edge-to-edge in 2D and should not be falsely paired as a 3D mortise-and-tenon.
+      if (tPart.shape === 'profile' && mPart.shape === 'profile') {
+        const tEx = tPart.extrudeAxis || 'z';
+        const mEx = mPart.extrudeAxis || 'z';
+        if (tEx === mEx) {
+          const exIdx = tEx === 'x' ? 0 : tEx === 'y' ? 1 : 2;
+          if (
+            Math.abs(tPart.origin[exIdx] - mPart.origin[exIdx]) <= 0.05 &&
+            Math.abs(tPart.size[exIdx] - mPart.size[exIdx]) <= 0.05
+          ) {
+            continue;
+          }
+        }
+      }
       const [mx0, my0, mz0] = mPart.origin;
       const [msx, msy, msz] = mPart.size;
 

@@ -267,4 +267,19 @@ test('cutlist: flags wide hardwood panels (> 10") as glued-up and clears glue-up
 
   const mdSheet = exportCutListToMarkdown(sheetSpec, 'walnut');
   assert.doesNotMatch(mdSheet, /glued-up/);
+
+  // Parts thicker than 3/4" cannot be plywood even if tagged kind: 'sheet'
+  const thickSheetSpec: FurnitureSpec = {
+    name: 'Thick Slab Table',
+    units: 'in',
+    parts: [
+      { id: 'slab', name: 'Tabletop', role: 'top', origin: [0, 0, 28.75], size: [72, 36, 1.25], kind: 'sheet' }
+    ]
+  };
+  const thickReport = generateCutList(thickSheetSpec, 'walnut');
+  const slab = thickReport.hardwoodParts.find(p => p.name === 'Tabletop');
+  assert.ok(slab);
+  assert.equal(slab.isPlywood, false);
+  assert.equal(slab.isGlueUp, true);
+  assert.equal(thickReport.plywoodParts.length, 0);
 });

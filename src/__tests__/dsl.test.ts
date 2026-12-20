@@ -362,7 +362,7 @@ test('polygon supports vertical open triangles via extrudeAxis x/y and cutouts',
 test('per-part species overrides work in DSL, cut list, 3D geometry, and script round-trip', () => {
   const spec = evaluateWoodworkingScript(`
     project("Two-Tone Nightstand");
-    board("Carcase Side", [1, 16, 24], [0, 0, 4], { kind: "sheet" });
+    board("Carcase Side", [0.75, 16, 24], [0, 0, 4], { kind: "sheet" });
     board("Drawer Front", [18, 0.75, 7], [1, 0, 18], { species: "maple" });
     board("Leg FL", [1.5, 1.5, 4], [0, 0, 0], { species: "maple" });
   `);
@@ -1057,4 +1057,46 @@ test('mortise and tenon joinery keeps each post and rail as a single part with r
   assert.ok(Math.abs((rbb.max.x - rbb.min.x) - 4.5) < 0.05);
   assert.ok(Math.abs((rbb.max.y - rbb.min.y) - 4.5) < 0.05);
   assert.ok(Math.abs((rbb.max.z - rbb.min.z) - 1.75) < 0.05);
+});
+
+test('A-frame trestle with angled polygon legs and flush-butted mortise/tenon stretcher preserves angles and forms real tenons', () => {
+  const trestleSpec = evaluateWoodworkingScript(`
+    project("A-Frame Mortise Trestle");
+    board("Top", [78, 38, 1.25], [0, 0, 28.75]);
+    function addTrestle(prefix, xPos) {
+      board(prefix + " Floor Shoe", [3, 32, 3.5], [xPos, 3, 0], { joinery: "mortise" });
+      board(prefix + " Upper Batten", [3, 28, 3.5], [xPos, 5, 25.25], { joinery: "mortise" });
+      polygon(prefix + " Front A-Leg", [[5.5, 3.5], [8.5, 3.5], [11.5, 25.25], [8.5, 25.25]], xPos, 3, { extrudeAxis: "x", joinery: "tenon" });
+      polygon(prefix + " Back A-Leg", [[32.5, 3.5], [29.5, 3.5], [26.5, 25.25], [29.5, 25.25]], xPos, 3, { extrudeAxis: "x", joinery: "tenon" });
+      polygon(prefix + " Trestle Mid Rail", [[9.26, 9], [28.74, 9], [28.19, 13], [9.81, 13]], xPos, 3, { extrudeAxis: "x", joinery: "mortise" });
+    }
+    addTrestle("Left", 12);
+    addTrestle("Right", 63);
+    board("Longitudinal Stretcher", [48, 1.75, 4], [15, 18.125, 9], { joinery: "tenon" });
+  `);
+
+  const { parts } = generate3DModel(trestleSpec, 'white_oak');
+  const frontLeg = parts.find(p => p.name === 'Left Front A-Leg')!;
+  const midRail = parts.find(p => p.name === 'Left Trestle Mid Rail')!;
+  const stretcher = parts.find(p => p.name === 'Longitudinal Stretcher')!;
+
+  // 1. Angled leg must preserve its sloped profile (top edge at Z_three=10.875 is narrower/shifted vs bottom edge)
+  const legPos = frontLeg.geometry.attributes.position;
+  let minZAtBottom = Infinity, minZAtTop = Infinity;
+  for (let i = 0; i < legPos.count; i++) {
+    const y = legPos.getY(i);
+    const z = legPos.getZ(i);
+    if (y < -10) minZAtBottom = Math.min(minZAtBottom, z);
+    if (y > 10) minZAtTop = Math.min(minZAtTop, z);
+  }
+  assert.ok(Math.abs((minZAtTop - minZAtBottom) - 3.0) < 0.1, 'Angled leg must retain its 3" splay rather than becoming a vertical box');
+
+  // 2. Trapezoidal mid-rail must have mortise pocket geometry (> 24 verts) and keep sloped end width
+  assert.ok(midRail.geometry.attributes.position.count > 24, 'Profile mid-rail should have carved mortise pocket geometry');
+
+  // 3. Flush-butted longitudinal stretcher must be auto-extended into both mid-rails with integral tenons (> 24 verts and width > 48")
+  assert.ok(stretcher.geometry.attributes.position.count > 24, 'Longitudinal stretcher should have integral tenon shoulders');
+  stretcher.geometry.computeBoundingBox();
+  const sbb = stretcher.geometry.boundingBox!;
+  assert.ok((sbb.max.x - sbb.min.x) > 50, 'Flush-butted stretcher should auto-extend tenons into both mid-rails');
 });

@@ -231,6 +231,11 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     });
   }, [woodSelectedParts]);
 
+  const canUsePlywood = useMemo(() => {
+    if (woodSelectedParts.length === 0) return false;
+    return woodSelectedParts.every(p => Math.min(...p.dimensions) <= 0.7501);
+  }, [woodSelectedParts]);
+
   const normalizeMetalKey = (mat?: string): string => {
     const m = (mat || 'brass').toLowerCase();
     if (m.includes('bronze')) return 'bronze';
@@ -504,43 +509,45 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
             </div>
           )}
 
-          {onApplyPartStock && woodSelectedParts.length > 0 && (
+          {woodSelectedParts.length > 0 && ((onApplyPartStock && canUsePlywood) || hasWideHardwoodPanel) && (
             <div className="space-y-1 pt-1 border-t border-stone-200/70">
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-sans font-medium uppercase tracking-[0.04em] text-stone-400 flex-shrink-0">
-                  Stock
-                </span>
-                <div
-                  role="group"
-                  aria-label="Selected Part Stock"
-                  className="flex-1 grid grid-cols-2 gap-1 bg-stone-100 p-0.5 rounded-md border border-stone-200"
-                >
-                  <button
-                    type="button"
-                    onClick={() => onApplyPartStock(woodSelectedParts.map(p => p.id), 'wood')}
-                    aria-pressed={sharedStockValue === 'wood'}
-                    className={`px-2 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
-                      sharedStockValue === 'wood'
-                        ? 'bg-white text-stone-900 shadow-sm'
-                        : 'text-stone-600 hover:text-stone-900'
-                    }`}
+              {onApplyPartStock && canUsePlywood && (
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-sans font-medium uppercase tracking-[0.04em] text-stone-400 flex-shrink-0">
+                    Stock
+                  </span>
+                  <div
+                    role="group"
+                    aria-label="Selected Part Stock"
+                    className="flex-1 grid grid-cols-2 gap-1 bg-stone-100 p-0.5 rounded-md border border-stone-200"
                   >
-                    Hardwood
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onApplyPartStock(woodSelectedParts.map(p => p.id), 'sheet')}
-                    aria-pressed={sharedStockValue === 'sheet'}
-                    className={`px-2 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
-                      sharedStockValue === 'sheet'
-                        ? 'bg-white text-stone-900 shadow-sm'
-                        : 'text-stone-600 hover:text-stone-900'
-                    }`}
-                  >
-                    Plywood
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => onApplyPartStock(woodSelectedParts.map(p => p.id), 'wood')}
+                      aria-pressed={sharedStockValue === 'wood'}
+                      className={`px-2 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                        sharedStockValue === 'wood'
+                          ? 'bg-white text-stone-900 shadow-sm'
+                          : 'text-stone-600 hover:text-stone-900'
+                      }`}
+                    >
+                      Hardwood
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onApplyPartStock(woodSelectedParts.map(p => p.id), 'sheet')}
+                      aria-pressed={sharedStockValue === 'sheet'}
+                      className={`px-2 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                        sharedStockValue === 'sheet'
+                          ? 'bg-white text-stone-900 shadow-sm'
+                          : 'text-stone-600 hover:text-stone-900'
+                      }`}
+                    >
+                      Plywood
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
               {hasWideHardwoodPanel && (
                 <p className="text-[10px] leading-snug text-stone-500">
                   Wide solid panels over 10&quot; are glued up from narrower boards in the cut list.

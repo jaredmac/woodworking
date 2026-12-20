@@ -8,7 +8,8 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "node scripts/run-tests.mjs",
-    "test:coverage": "node scripts/coverage.mjs"
+    "test:coverage": "node scripts/coverage.mjs",
+    "eval:llm": "node scripts/run-evals.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.121.4",
