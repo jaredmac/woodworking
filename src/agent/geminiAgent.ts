@@ -305,7 +305,7 @@ function buildGenerationConfig(
 ): any {
   const config: any = {
     temperature: 0.2,
-    maxOutputTokens: 8192
+    maxOutputTokens: 32768
   };
   if (isJson) {
     config.responseMimeType = 'application/json';
@@ -645,6 +645,10 @@ async function callGemini(
       }
 
       const data = await res.json();
+      const finishReason = data?.candidates?.[0]?.finishReason;
+      if (finishReason === 'MAX_TOKENS') {
+        console.warn(`[Gemini API] Model ${model} hit MAX_TOKENS; response may be truncated.`);
+      }
       const rawText = extractResponseText(data);
       if (!rawText) {
         throw new Error(`Empty response from Gemini model ${model}`);

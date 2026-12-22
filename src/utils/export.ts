@@ -17,10 +17,43 @@ function triggerDownload(content: string, filename: string, mimeType: string) {
   URL.revokeObjectURL(url);
 }
 
-/** Triggers a browser download of a canvas snapshot as a PNG image. */
+/** Triggers a browser download of a canvas snapshot as a PNG image with the studio watermark. */
 export function downloadCanvasPng(canvas: HTMLCanvasElement, modelName: string) {
   const slug = (modelName || 'woodworking-model').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'model';
-  const dataUrl = canvas.toDataURL('image/png');
+
+  const out = document.createElement('canvas');
+  out.width = canvas.width;
+  out.height = canvas.height;
+  const ctx = out.getContext('2d');
+
+  let dataUrl: string;
+  if (ctx) {
+    ctx.drawImage(canvas, 0, 0);
+    const scale = Math.max(1, Math.min(2.2, canvas.width / 1200));
+    const padX = Math.round(24 * scale);
+    const padY = Math.round(28 * scale);
+
+    ctx.save();
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    if ('letterSpacing' in ctx) {
+      (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${(0.5 * scale).toFixed(1)}px`;
+    }
+
+    ctx.font = `600 ${Math.round(13 * scale)}px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+    ctx.fillStyle = 'rgba(28, 25, 23, 0.85)';
+    ctx.fillText('JARED MACDONALD WOODWORKING', padX, padY);
+
+    ctx.font = `500 ${Math.round(10 * scale)}px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+    ctx.fillStyle = 'rgba(120, 113, 108, 0.9)';
+    ctx.fillText('FURNITURE MODELING TOOL', padX, padY + Math.round(18 * scale));
+    ctx.restore();
+
+    dataUrl = out.toDataURL('image/png');
+  } else {
+    dataUrl = canvas.toDataURL('image/png');
+  }
+
   clickDownloadLink(dataUrl, `${slug}-photo.png`);
 }
 
