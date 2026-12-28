@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { FurnitureSpec, WoodSpecies, RoomWallsConfig } from './types/furniture';
 import { getPrimaryWoodSpecies, getPrimaryPaintFinishes, getWoodSpecies } from './types/woodSpecies';
 import { Viewport3D } from './components/Viewport3D';
-import { downloadCanvasPng, downloadModelFile, importModelFile } from './utils/export';
+import { downloadCanvasPng, downloadModelFile, importModelFile, watermarkImageDataUrl } from './utils/export';
 import { specToScript } from './engine/dsl';
 import { listSavedModels, saveModelToLibrary, deleteSavedModel, renameSavedModel, setSavedModelArchived, SavedModelEntry } from './utils/savedModels';
 import { encodeSharedPieceToHash, decodeSharedPieceFromHash, SharedCameraState } from './utils/urlState';
@@ -983,7 +983,8 @@ export function App() {
       }
       const snapshot = viewportCanvasRef.current.toDataURL('image/png');
       const result = await generatePhotorealisticRoomRender(snapshot, spec.name, primarySpecies, spec.roomWalls);
-      setRenderedImageUrl(result.imageUrl);
+      const watermarkedUrl = await watermarkImageDataUrl(result.imageUrl);
+      setRenderedImageUrl(watermarkedUrl);
       setRenderedModelUsed(result.modelUsed);
       void trackEvent('render_generated', activeSavedModelId || sourceExampleId || null);
     } catch (err: any) {
