@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { X, Maximize2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEscapeKey } from '../utils/useEscapeKey';
 
+declare const __APP_VERSION__: string | undefined;
+
 interface AboutModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -190,6 +192,9 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
                 </p>
                 <p className="text-xs text-stone-400">
                   Privacy note: During beta testing, this app logs anonymous usage events (feature usage and error counts) using a random browser ID. No prompts, project names, designs, or personal information are collected.
+                </p>
+                <p className="text-[11px] font-mono text-stone-400 pt-1">
+                  Version: {typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev'}
                 </p>
               </div>
             </div>

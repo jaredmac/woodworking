@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execSync } from 'node:child_process';
 import { defineConfig, loadEnv, Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -412,12 +413,29 @@ export default defineConfig(({ mode }) => {
   const geminiKey = env.VITE_GEMINI_API_KEY || env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || process.env.GEMINI_API_KEY || '';
   const studioProxyUrl = env.VITE_STUDIO_PROXY_URL || process.env.VITE_STUDIO_PROXY_URL || '';
 
+  let gitSha = (process.env.GITHUB_SHA || '').slice(0, 7);
+  if (!gitSha) {
+    try {
+      gitSha = execSync('git rev-parse --short HEAD', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    } catch (_) {
+      gitSha = 'dev';
+    }
+  }
+  let pkgVersion = '0.1.0';
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf-8'));
+    if (pkg?.version) pkgVersion = pkg.version;
+  } catch (_) {}
+  const buildDate = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  const appVersion = `v${pkgVersion} (${gitSha}) · ${buildDate}`;
+
   return {
     base: mode === 'production' ? '/woodworking/' : '/',
     plugins: [react(), saveExamplePlugin()],
     define: {
       '__GEMINI_API_KEY__': JSON.stringify(geminiKey),
       '__STUDIO_PROXY_URL__': JSON.stringify(studioProxyUrl),
+      '__APP_VERSION__': JSON.stringify(appVersion),
     },
     server: {
       port: 5173,
