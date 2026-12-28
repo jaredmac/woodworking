@@ -71,6 +71,29 @@ export interface PartDef {
   color?: [number, number, number];
 }
 
+/** Optional window placed on a configured room wall. */
+export interface RoomWindowConfig {
+  wall: 'back' | 'left' | 'right';
+  offset?: number;     // horizontal offset from wall center in inches (0 = centered)
+  sillHeight?: number; // inches from floor to bottom of window (default 30)
+  width?: number;      // inches (default 36)
+  height?: number;     // inches (default 44)
+}
+
+/** Optional architectural room/alcove wall configuration surrounding the piece. */
+export interface RoomWallsConfig {
+  enabled: boolean;
+  back?: boolean;
+  left?: boolean;
+  right?: boolean;
+  backGap?: number;
+  leftGap?: number;
+  rightGap?: number;
+  height?: number;
+  color?: string;
+  windows?: RoomWindowConfig[];
+}
+
 /** Complete parametric woodworking specification for a piece of furniture or craft project. */
 export interface FurnitureSpec {
   name: string;
@@ -80,6 +103,7 @@ export interface FurnitureSpec {
   material?: MaterialDef | MaterialDef[];
   parts: PartDef[];
   sourceScript?: string;
+  roomWalls?: RoomWallsConfig;
   // Optional metadata
   width?: number;
   height?: number;

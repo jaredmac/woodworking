@@ -11,7 +11,8 @@ import {
   Key,
   Menu,
   Pencil,
-  Trash2
+  Trash2,
+  Upload
 } from 'lucide-react';
 import { getAllExampleThumbnails } from '../utils/thumbnailGenerator';
 import { hasApiKey } from '../agent/geminiAgent';
@@ -39,6 +40,7 @@ interface StartPageProps {
     viewState?: { openGroupKeys?: string[]; isExploded?: boolean }
   ) => void;
   onStartCustomPrompt?: (prompt: string) => void;
+  onImportModel?: () => void;
   onOpenApiKeyModal?: () => void;
   onOpenFeedback?: () => void;
   onClose?: () => void;
@@ -71,6 +73,7 @@ const ROTATING_PROMPT_IDEAS = [
 export const StartPage: React.FC<StartPageProps> = ({
   onSelectPrompt,
   onStartCustomPrompt,
+  onImportModel,
   onOpenApiKeyModal,
   onOpenFeedback,
   onClose,
@@ -426,7 +429,24 @@ export const StartPage: React.FC<StartPageProps> = ({
 
                 {archivedSavedModels.length > 0 && (
                   <>
+                    {onImportModel && (
+                  <>
                     <div className="my-1 border-t border-stone-100" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        onImportModel();
+                      }}
+                      className="w-full px-3.5 py-2.5 text-xs text-stone-800 hover:bg-stone-50 flex items-center gap-2.5 font-medium cursor-pointer transition-colors"
+                    >
+                      <Upload className="w-3.5 h-3.5 text-stone-500" />
+                      <span>Import Model</span>
+                    </button>
+                  </>
+                )}
+
+                <div className="my-1 border-t border-stone-100" />
                     <button
                       type="button"
                       onClick={() => {
@@ -446,6 +466,23 @@ export const StartPage: React.FC<StartPageProps> = ({
                       <span className="text-[10px] font-mono text-stone-400">
                         {archivedSavedModels.length}
                       </span>
+                    </button>
+                  </>
+                )}
+
+                {onImportModel && (
+                  <>
+                    <div className="my-1 border-t border-stone-100" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        onImportModel();
+                      }}
+                      className="w-full px-3.5 py-2.5 text-xs text-stone-800 hover:bg-stone-50 flex items-center gap-2.5 font-medium cursor-pointer transition-colors"
+                    >
+                      <Upload className="w-3.5 h-3.5 text-stone-500" />
+                      <span>Import Model</span>
                     </button>
                   </>
                 )}

@@ -1,6 +1,7 @@
 import React, { useMemo, useEffect } from 'react';
 import * as THREE from 'three';
 import { Environment, Lightformer } from '@react-three/drei';
+import { RoomWallsConfig } from '../types/furniture';
 
 interface RoomEnvironmentProps {
   bounds: {
@@ -8,6 +9,7 @@ interface RoomEnvironmentProps {
     height: number;
     depth: number;
   };
+  roomWalls?: RoomWallsConfig;
 }
 
 /**
@@ -264,15 +266,113 @@ function createWindowViewTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+interface ArchitecturalWindowProps {
+  width: number;
+  height: number;
+  windowViewMap: THREE.CanvasTexture;
+}
+
+/** Sunlit architectural window with exterior sky view, glass pane, casing, sill, and mullions. */
+const ArchitecturalWindow: React.FC<ArchitecturalWindowProps> = ({
+  width: winW,
+  height: winH,
+  windowViewMap,
+}) => {
+  const frameT = 2.8;
+  const frameD = 1.75;
+  return (
+    <group>
+      {/* Natural exterior sky & soft courtyard daylight view */}
+      <mesh position={[0.12, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+        <planeGeometry args={[Math.max(6, winW - frameT * 0.8), Math.max(6, winH - frameT * 0.8)]} />
+        <meshBasicMaterial map={windowViewMap} />
+      </mesh>
+
+      {/* Subtle reflective window glass pane */}
+      <mesh position={[0.35, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+        <planeGeometry args={[Math.max(6, winW - frameT), Math.max(6, winH - frameT)]} />
+        <meshPhysicalMaterial
+          color="#ffffff"
+          transparent
+          opacity={0.14}
+          roughness={0.06}
+          metalness={0.05}
+          reflectivity={0.9}
+        />
+      </mesh>
+
+      {/* Outer Window Casing */}
+      <mesh position={[frameD / 2, winH / 2 + frameT / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[frameD, frameT, winW + frameT * 2]} />
+        <meshStandardMaterial color="#fbfaf7" roughness={0.42} envMapIntensity={0.4} />
+      </mesh>
+      {/* Protruding Window Sill */}
+      <mesh position={[frameD * 0.85, -winH / 2 - frameT * 0.45, 0]} castShadow receiveShadow>
+        <boxGeometry args={[frameD * 1.75, frameT * 0.9, winW + frameT * 2.8]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.38} envMapIntensity={0.45} />
+      </mesh>
+      {/* Window Apron under sill */}
+      <mesh position={[frameD * 0.42, -winH / 2 - frameT * 1.15, 0]} castShadow receiveShadow>
+        <boxGeometry args={[frameD * 0.85, frameT * 0.7, winW + frameT * 1.8]} />
+        <meshStandardMaterial color="#f9f8f4" roughness={0.45} />
+      </mesh>
+      {/* Left & Right vertical casings */}
+      <mesh position={[frameD / 2, 0, -winW / 2 - frameT / 2]} castShadow receiveShadow>
+        <boxGeometry args={[frameD, winH, frameT]} />
+        <meshStandardMaterial color="#fbfaf7" roughness={0.42} envMapIntensity={0.4} />
+      </mesh>
+      <mesh position={[frameD / 2, 0, winW / 2 + frameT / 2]} castShadow receiveShadow>
+        <boxGeometry args={[frameD, winH, frameT]} />
+        <meshStandardMaterial color="#fbfaf7" roughness={0.42} envMapIntensity={0.4} />
+      </mesh>
+
+      {/* Interior Mullions (2x3 divided light grid) */}
+      <mesh position={[frameD * 0.48, 0, 0]} castShadow>
+        <boxGeometry args={[frameD * 0.55, winH, 1.0]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.42} />
+      </mesh>
+      <mesh position={[frameD * 0.48, winH * 0.16, 0]} castShadow>
+        <boxGeometry args={[frameD * 0.55, 1.0, winW]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.42} />
+      </mesh>
+      <mesh position={[frameD * 0.48, -winH * 0.16, 0]} castShadow>
+        <boxGeometry args={[frameD * 0.55, 1.0, winW]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.42} />
+      </mesh>
+    </group>
+  );
+};
+
 /**
  * Semi-photorealistic architectural room environment:
  * IBL Lightformers, matte oak plank floor with roughness map, plaster white walls,
  * multi-profile baseboards, and a sunlit window casting real mullion shadows.
  */
-export const RoomEnvironment: React.FC<RoomEnvironmentProps> = ({ bounds }) => {
+export const RoomEnvironment: React.FC<RoomEnvironmentProps> = ({ bounds, roomWalls }) => {
   const { colorMap, roughnessMap, bumpMap } = useMemo(() => createOakFloorTextures(), []);
   const wallMap = useMemo(() => createPlasterWallTexture(), []);
   const windowViewMap = useMemo(() => createWindowViewTexture(), []);
+
+  const customWallsActive = Boolean(roomWalls?.enabled);
+  const customWallT = 3.5;
+  const customWallH = Math.max(24, roomWalls?.height ?? 96);
+  const customWallColor = roomWalls?.color || '#f7f5f0';
+  const hasCustomBack = Boolean(roomWalls?.back);
+  const hasCustomLeft = Boolean(roomWalls?.left);
+  const hasCustomRight = Boolean(roomWalls?.right);
+  const customBackGap = Math.max(0, roomWalls?.backGap ?? 0);
+  const customLeftGap = Math.max(0, roomWalls?.leftGap ?? 0);
+  const customRightGap = Math.max(0, roomWalls?.rightGap ?? 0);
+  const customBackInnerZ = bounds.depth / 2 + customBackGap;
+  const customLeftInnerX = bounds.width / 2 + customLeftGap;
+  const customRightInnerX = -bounds.width / 2 - customRightGap;
+  const customFrontExtentZ = -bounds.depth / 2 - 18;
+  const customBackSpanMinX = customRightInnerX - (hasCustomRight ? customWallT : 24);
+  const customBackSpanMaxX = customLeftInnerX + (hasCustomLeft ? customWallT : 24);
+  const customBackSpanW = Math.max(24, customBackSpanMaxX - customBackSpanMinX);
+  const customBackCenterX = (customBackSpanMinX + customBackSpanMaxX) / 2;
+  const customSideDepth = Math.max(24, (hasCustomBack ? customBackInnerZ + customWallT : customBackInnerZ + 12) - customFrontExtentZ);
+  const customSideCenterZ = (customFrontExtentZ + (hasCustomBack ? customBackInnerZ + customWallT : customBackInnerZ + 12)) / 2;
 
   const roomW = Math.max(bounds.width * 3.0, 200);
   const roomD = Math.max(bounds.depth * 3.2, 180);
@@ -313,8 +413,6 @@ export const RoomEnvironment: React.FC<RoomEnvironmentProps> = ({ bounds }) => {
   const winH = 58;
   const winCenterY = Math.max(56, wallH * 0.52);
   const winCenterZ = Math.min(backZ - winW * 0.85, Math.max(frontZ + winW, -2));
-  const frameT = 2.8;
-  const frameD = 1.75;
 
   return (
     <group>
@@ -394,140 +492,223 @@ export const RoomEnvironment: React.FC<RoomEnvironmentProps> = ({ bounds }) => {
         />
       </mesh>
 
-      {/* Painted Plaster White Walls (FrontSide inward-facing) */}
-      <mesh position={[0, wallH / 2, backZ]} rotation={[0, Math.PI, 0]} receiveShadow>
-        <planeGeometry args={[roomW, wallH]} />
-        <meshStandardMaterial map={wallMap} roughness={0.92} metalness={0.0} envMapIntensity={0.25} />
-      </mesh>
+      {/* Custom Alcove / Room Walls OR Default Painted Plaster White Walls */}
+      {customWallsActive ? (
+        <group>
+          {hasCustomBack && (
+            <group>
+              <mesh
+                position={[customBackCenterX, customWallH / 2, customBackInnerZ + customWallT / 2]}
+                receiveShadow
+                castShadow
+              >
+                <boxGeometry args={[customBackSpanW, customWallH, customWallT]} />
+                <meshStandardMaterial
+                  map={wallMap}
+                  color={customWallColor}
+                  roughness={0.92}
+                  metalness={0.0}
+                  envMapIntensity={0.25}
+                />
+              </mesh>
+              {customBackGap >= 0.75 && (
+                <mesh
+                  position={[customBackCenterX, baseboardH / 2, customBackInnerZ - baseboardT / 2]}
+                  receiveShadow
+                  castShadow
+                >
+                  <boxGeometry args={[customBackSpanW, baseboardH, baseboardT]} />
+                  <meshStandardMaterial color="#faf9f5" roughness={0.46} envMapIntensity={0.35} />
+                </mesh>
+              )}
+            </group>
+          )}
 
-      <mesh position={[0, wallH / 2, frontZ]} rotation={[0, 0, 0]} receiveShadow>
-        <planeGeometry args={[roomW, wallH]} />
-        <meshStandardMaterial map={wallMap} roughness={0.92} metalness={0.0} envMapIntensity={0.25} />
-      </mesh>
+          {hasCustomLeft && (
+            <group>
+              <mesh
+                position={[customLeftInnerX + customWallT / 2, customWallH / 2, customSideCenterZ]}
+                receiveShadow
+                castShadow
+              >
+                <boxGeometry args={[customWallT, customWallH, customSideDepth]} />
+                <meshStandardMaterial
+                  map={wallMap}
+                  color={customWallColor}
+                  roughness={0.92}
+                  metalness={0.0}
+                  envMapIntensity={0.25}
+                />
+              </mesh>
+              {customLeftGap >= 0.75 && (
+                <mesh
+                  position={[customLeftInnerX - baseboardT / 2, baseboardH / 2, customSideCenterZ]}
+                  receiveShadow
+                  castShadow
+                >
+                  <boxGeometry args={[baseboardT, baseboardH, customSideDepth]} />
+                  <meshStandardMaterial color="#faf9f5" roughness={0.46} envMapIntensity={0.35} />
+                </mesh>
+              )}
+            </group>
+          )}
 
-      <mesh position={[-halfW, wallH / 2, centerZ]} rotation={[0, Math.PI / 2, 0]} receiveShadow>
-        <planeGeometry args={[roomD, wallH]} />
-        <meshStandardMaterial map={wallMap} color="#f5f3ee" roughness={0.92} metalness={0.0} envMapIntensity={0.25} />
-      </mesh>
+          {hasCustomRight && (
+            <group>
+              <mesh
+                position={[customRightInnerX - customWallT / 2, customWallH / 2, customSideCenterZ]}
+                receiveShadow
+                castShadow
+              >
+                <boxGeometry args={[customWallT, customWallH, customSideDepth]} />
+                <meshStandardMaterial
+                  map={wallMap}
+                  color={customWallColor}
+                  roughness={0.92}
+                  metalness={0.0}
+                  envMapIntensity={0.25}
+                />
+              </mesh>
+              {customRightGap >= 0.75 && (
+                <mesh
+                  position={[customRightInnerX + baseboardT / 2, baseboardH / 2, customSideCenterZ]}
+                  receiveShadow
+                  castShadow
+                >
+                  <boxGeometry args={[baseboardT, baseboardH, customSideDepth]} />
+                  <meshStandardMaterial color="#faf9f5" roughness={0.46} envMapIntensity={0.35} />
+                </mesh>
+              )}
+            </group>
+          )}
 
-      <mesh position={[halfW, wallH / 2, centerZ]} rotation={[0, -Math.PI / 2, 0]} receiveShadow>
-        <planeGeometry args={[roomD, wallH]} />
-        <meshStandardMaterial map={wallMap} color="#f5f3ee" roughness={0.92} metalness={0.0} envMapIntensity={0.25} />
-      </mesh>
+          {/* User-specified Architectural Windows on active walls */}
+          {(roomWalls?.windows || []).map((w, idx) => {
+            if (w.wall === 'back' && !hasCustomBack) return null;
+            if (w.wall === 'left' && !hasCustomLeft) return null;
+            if (w.wall === 'right' && !hasCustomRight) return null;
 
-      {/* Multi-profile White Baseboards + Shoe Molding */}
-      {/* Back baseboard */}
-      <group position={[0, 0, backZ - baseboardT / 2]}>
-        <mesh position={[0, baseboardH / 2, 0]} receiveShadow castShadow>
-          <boxGeometry args={[roomW, baseboardH, baseboardT]} />
-          <meshStandardMaterial color="#faf9f5" roughness={0.46} envMapIntensity={0.35} />
-        </mesh>
-        <mesh position={[0, baseboardH + capH / 2, baseboardT * 0.14]} receiveShadow castShadow>
-          <boxGeometry args={[roomW, capH, baseboardT * 0.72]} />
-          <meshStandardMaterial color="#ffffff" roughness={0.42} envMapIntensity={0.38} />
-        </mesh>
-        <mesh position={[0, 0.32, -baseboardT * 0.65]} receiveShadow>
-          <boxGeometry args={[roomW, 0.64, 0.45]} />
-          <meshStandardMaterial color="#f5f4ef" roughness={0.48} />
-        </mesh>
-      </group>
+            const wWidth = Math.max(12, w.width ?? 36);
+            const wHeight = Math.max(12, w.height ?? 44);
+            const sill = Math.max(0, w.sillHeight ?? 30);
+            const centerY = sill + wHeight / 2;
+            const offset = w.offset ?? 0;
 
-      {/* Front baseboard */}
-      <group position={[0, 0, frontZ + baseboardT / 2]}>
-        <mesh position={[0, baseboardH / 2, 0]} receiveShadow>
-          <boxGeometry args={[roomW, baseboardH, baseboardT]} />
-          <meshStandardMaterial color="#faf9f5" roughness={0.46} />
-        </mesh>
-      </group>
+            if (w.wall === 'back') {
+              return (
+                <group
+                  key={`win-${idx}`}
+                  position={[offset, centerY, customBackInnerZ - 0.05]}
+                  rotation={[0, Math.PI / 2, 0]}
+                >
+                  <ArchitecturalWindow width={wWidth} height={wHeight} windowViewMap={windowViewMap} />
+                </group>
+              );
+            }
+            if (w.wall === 'left') {
+              return (
+                <group
+                  key={`win-${idx}`}
+                  position={[customLeftInnerX - 0.05, centerY, offset]}
+                  rotation={[0, Math.PI, 0]}
+                >
+                  <ArchitecturalWindow width={wWidth} height={wHeight} windowViewMap={windowViewMap} />
+                </group>
+              );
+            }
+            return (
+              <group
+                key={`win-${idx}`}
+                position={[customRightInnerX + 0.05, centerY, offset]}
+                rotation={[0, 0, 0]}
+              >
+                <ArchitecturalWindow width={wWidth} height={wHeight} windowViewMap={windowViewMap} />
+              </group>
+            );
+          })}
+        </group>
+      ) : (
+        <>
+          {/* Painted Plaster White Walls (FrontSide inward-facing) */}
+          <mesh position={[0, wallH / 2, backZ]} rotation={[0, Math.PI, 0]} receiveShadow>
+            <planeGeometry args={[roomW, wallH]} />
+            <meshStandardMaterial map={wallMap} roughness={0.92} metalness={0.0} envMapIntensity={0.25} />
+          </mesh>
 
-      {/* -X Wall baseboard */}
-      <group position={[-halfW + baseboardT / 2, 0, centerZ]}>
-        <mesh position={[0, baseboardH / 2, 0]} receiveShadow castShadow>
-          <boxGeometry args={[baseboardT, baseboardH, roomD]} />
-          <meshStandardMaterial color="#faf9f5" roughness={0.46} envMapIntensity={0.35} />
-        </mesh>
-        <mesh position={[-baseboardT * 0.14, baseboardH + capH / 2, 0]} receiveShadow castShadow>
-          <boxGeometry args={[baseboardT * 0.72, capH, roomD]} />
-          <meshStandardMaterial color="#ffffff" roughness={0.42} envMapIntensity={0.38} />
-        </mesh>
-        <mesh position={[baseboardT * 0.65, 0.32, 0]} receiveShadow>
-          <boxGeometry args={[0.45, 0.64, roomD]} />
-          <meshStandardMaterial color="#f5f4ef" roughness={0.48} />
-        </mesh>
-      </group>
+          <mesh position={[0, wallH / 2, frontZ]} rotation={[0, 0, 0]} receiveShadow>
+            <planeGeometry args={[roomW, wallH]} />
+            <meshStandardMaterial map={wallMap} roughness={0.92} metalness={0.0} envMapIntensity={0.25} />
+          </mesh>
 
-      {/* +X Wall baseboard */}
-      <group position={[halfW - baseboardT / 2, 0, centerZ]}>
-        <mesh position={[0, baseboardH / 2, 0]} receiveShadow castShadow>
-          <boxGeometry args={[baseboardT, baseboardH, roomD]} />
-          <meshStandardMaterial color="#faf9f5" roughness={0.46} envMapIntensity={0.35} />
-        </mesh>
-        <mesh position={[baseboardT * 0.14, baseboardH + capH / 2, 0]} receiveShadow castShadow>
-          <boxGeometry args={[baseboardT * 0.72, capH, roomD]} />
-          <meshStandardMaterial color="#ffffff" roughness={0.42} envMapIntensity={0.38} />
-        </mesh>
-      </group>
+          <mesh position={[-halfW, wallH / 2, centerZ]} rotation={[0, Math.PI / 2, 0]} receiveShadow>
+            <planeGeometry args={[roomD, wallH]} />
+            <meshStandardMaterial map={wallMap} color="#f5f3ee" roughness={0.92} metalness={0.0} envMapIntensity={0.25} />
+          </mesh>
 
-      {/* Sunlit Architectural Window on -X Wall */}
-      <group position={[-halfW + 0.18, winCenterY, winCenterZ]}>
-        {/* Natural exterior sky & soft courtyard daylight view */}
-        <mesh position={[0.12, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <planeGeometry args={[winW - frameT * 0.8, winH - frameT * 0.8]} />
-          <meshBasicMaterial map={windowViewMap} />
-        </mesh>
+          <mesh position={[halfW, wallH / 2, centerZ]} rotation={[0, -Math.PI / 2, 0]} receiveShadow>
+            <planeGeometry args={[roomD, wallH]} />
+            <meshStandardMaterial map={wallMap} color="#f5f3ee" roughness={0.92} metalness={0.0} envMapIntensity={0.25} />
+          </mesh>
 
-        {/* Subtle reflective window glass pane */}
-        <mesh position={[0.35, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <planeGeometry args={[winW - frameT, winH - frameT]} />
-          <meshPhysicalMaterial
-            color="#ffffff"
-            transparent
-            opacity={0.14}
-            roughness={0.06}
-            metalness={0.05}
-            reflectivity={0.9}
-          />
-        </mesh>
+          {/* Multi-profile White Baseboards + Shoe Molding */}
+          {/* Back baseboard */}
+          <group position={[0, 0, backZ - baseboardT / 2]}>
+            <mesh position={[0, baseboardH / 2, 0]} receiveShadow castShadow>
+              <boxGeometry args={[roomW, baseboardH, baseboardT]} />
+              <meshStandardMaterial color="#faf9f5" roughness={0.46} envMapIntensity={0.35} />
+            </mesh>
+            <mesh position={[0, baseboardH + capH / 2, baseboardT * 0.14]} receiveShadow castShadow>
+              <boxGeometry args={[roomW, capH, baseboardT * 0.72]} />
+              <meshStandardMaterial color="#ffffff" roughness={0.42} envMapIntensity={0.38} />
+            </mesh>
+            <mesh position={[0, 0.32, -baseboardT * 0.65]} receiveShadow>
+              <boxGeometry args={[roomW, 0.64, 0.45]} />
+              <meshStandardMaterial color="#f5f4ef" roughness={0.48} />
+            </mesh>
+          </group>
 
-        {/* Outer Window Casing */}
-        <mesh position={[frameD / 2, winH / 2 + frameT / 2, 0]} castShadow receiveShadow>
-          <boxGeometry args={[frameD, frameT, winW + frameT * 2]} />
-          <meshStandardMaterial color="#fbfaf7" roughness={0.42} envMapIntensity={0.4} />
-        </mesh>
-        {/* Protruding Window Sill */}
-        <mesh position={[frameD * 0.85, -winH / 2 - frameT * 0.45, 0]} castShadow receiveShadow>
-          <boxGeometry args={[frameD * 1.75, frameT * 0.9, winW + frameT * 2.8]} />
-          <meshStandardMaterial color="#ffffff" roughness={0.38} envMapIntensity={0.45} />
-        </mesh>
-        {/* Window Apron under sill */}
-        <mesh position={[frameD * 0.42, -winH / 2 - frameT * 1.15, 0]} castShadow receiveShadow>
-          <boxGeometry args={[frameD * 0.85, frameT * 0.7, winW + frameT * 1.8]} />
-          <meshStandardMaterial color="#f9f8f4" roughness={0.45} />
-        </mesh>
-        {/* Left & Right vertical casings */}
-        <mesh position={[frameD / 2, 0, -winW / 2 - frameT / 2]} castShadow receiveShadow>
-          <boxGeometry args={[frameD, winH, frameT]} />
-          <meshStandardMaterial color="#fbfaf7" roughness={0.42} envMapIntensity={0.4} />
-        </mesh>
-        <mesh position={[frameD / 2, 0, winW / 2 + frameT / 2]} castShadow receiveShadow>
-          <boxGeometry args={[frameD, winH, frameT]} />
-          <meshStandardMaterial color="#fbfaf7" roughness={0.42} envMapIntensity={0.4} />
-        </mesh>
+          {/* Front baseboard */}
+          <group position={[0, 0, frontZ + baseboardT / 2]}>
+            <mesh position={[0, baseboardH / 2, 0]} receiveShadow>
+              <boxGeometry args={[roomW, baseboardH, baseboardT]} />
+              <meshStandardMaterial color="#faf9f5" roughness={0.46} />
+            </mesh>
+          </group>
 
-        {/* Interior Mullions (2x3 divided light grid) */}
-        <mesh position={[frameD * 0.48, 0, 0]} castShadow>
-          <boxGeometry args={[frameD * 0.55, winH, 1.0]} />
-          <meshStandardMaterial color="#ffffff" roughness={0.42} />
-        </mesh>
-        <mesh position={[frameD * 0.48, winH * 0.16, 0]} castShadow>
-          <boxGeometry args={[frameD * 0.55, 1.0, winW]} />
-          <meshStandardMaterial color="#ffffff" roughness={0.42} />
-        </mesh>
-        <mesh position={[frameD * 0.48, -winH * 0.16, 0]} castShadow>
-          <boxGeometry args={[frameD * 0.55, 1.0, winW]} />
-          <meshStandardMaterial color="#ffffff" roughness={0.42} />
-        </mesh>
-      </group>
+          {/* -X Wall baseboard */}
+          <group position={[-halfW + baseboardT / 2, 0, centerZ]}>
+            <mesh position={[0, baseboardH / 2, 0]} receiveShadow castShadow>
+              <boxGeometry args={[baseboardT, baseboardH, roomD]} />
+              <meshStandardMaterial color="#faf9f5" roughness={0.46} envMapIntensity={0.35} />
+            </mesh>
+            <mesh position={[-baseboardT * 0.14, baseboardH + capH / 2, 0]} receiveShadow castShadow>
+              <boxGeometry args={[baseboardT * 0.72, capH, roomD]} />
+              <meshStandardMaterial color="#ffffff" roughness={0.42} envMapIntensity={0.38} />
+            </mesh>
+            <mesh position={[baseboardT * 0.65, 0.32, 0]} receiveShadow>
+              <boxGeometry args={[0.45, 0.64, roomD]} />
+              <meshStandardMaterial color="#f5f4ef" roughness={0.48} />
+            </mesh>
+          </group>
+
+          {/* +X Wall baseboard */}
+          <group position={[halfW - baseboardT / 2, 0, centerZ]}>
+            <mesh position={[0, baseboardH / 2, 0]} receiveShadow castShadow>
+              <boxGeometry args={[baseboardT, baseboardH, roomD]} />
+              <meshStandardMaterial color="#faf9f5" roughness={0.46} envMapIntensity={0.35} />
+            </mesh>
+            <mesh position={[baseboardT * 0.14, baseboardH + capH / 2, 0]} receiveShadow castShadow>
+              <boxGeometry args={[baseboardT * 0.72, capH, roomD]} />
+              <meshStandardMaterial color="#ffffff" roughness={0.42} envMapIntensity={0.38} />
+            </mesh>
+          </group>
+
+          {/* Sunlit Architectural Window on -X Wall */}
+          <group position={[-halfW + 0.18, winCenterY, winCenterZ]}>
+            <ArchitecturalWindow width={winW} height={winH} windowViewMap={windowViewMap} />
+          </group>
+        </>
+      )}
     </group>
   );
 };

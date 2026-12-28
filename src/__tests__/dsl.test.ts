@@ -9,6 +9,7 @@ import { generateFurnitureGeometry as generate3DModel } from '../engine/generato
 import { hasArticulatedParts, computePartArticulations } from '../utils/articulation';
 import { computeExplodeOffsets } from '../utils/explode';
 import { analyzePartDeletion } from '../utils/partDeletion';
+import { parseImportedModelText } from '../utils/export';
 
 test('evaluateWoodworkingScript executes reusable helper functions and group offsets without roles', () => {
   const script = `
@@ -1099,4 +1100,37 @@ test('A-frame trestle with angled polygon legs and flush-butted mortise/tenon st
   stretcher.geometry.computeBoundingBox();
   const sbb = stretcher.geometry.boundingBox!;
   assert.ok((sbb.max.x - sbb.min.x) > 50, 'Flush-butted stretcher should auto-extend tenons into both mid-rails');
+});
+
+test('parseImportedModelText round-trips portable model JSON, raw spec JSON, and DSL blueprint text', () => {
+  const sampleSpec = evaluateWoodworkingScript(`
+    project("East Boston Rowhouse", "in");
+    board("Front Facade", [240, 8, 360], [0, 0, 0]);
+  `);
+
+  const envelopeJson = JSON.stringify({
+    version: 1,
+    kind: 'jm-woodworking-model',
+    spec: sampleSpec,
+    species: 'cherry',
+    craftsmanNote: 'Three-story brick rowhouse',
+    openGroupKeys: ['Drawer 1'],
+    isExploded: true
+  });
+
+  const fromEnvelope = parseImportedModelText(envelopeJson);
+  assert.equal(fromEnvelope.spec.name, 'East Boston Rowhouse');
+  assert.equal(fromEnvelope.species, 'cherry');
+  assert.equal(fromEnvelope.craftsmanNote, 'Three-story brick rowhouse');
+  assert.deepEqual(fromEnvelope.openGroupKeys, ['Drawer 1']);
+  assert.equal(fromEnvelope.isExploded, true);
+  assert.ok(fromEnvelope.spec.sourceScript?.includes('Front Facade'));
+
+  const fromRawSpec = parseImportedModelText(JSON.stringify(sampleSpec));
+  assert.equal(fromRawSpec.spec.name, 'East Boston Rowhouse');
+  assert.equal(fromRawSpec.spec.parts.length, 1);
+
+  const fromDsl = parseImportedModelText('project("Imported Bench");\nboard("Seat", [48, 14, 1.5], [0, 0, 16]);');
+  assert.equal(fromDsl.spec.name, 'Imported Bench');
+  assert.equal(fromDsl.spec.parts[0].name, 'Seat');
 });

@@ -351,7 +351,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
 
         {/* Room Environment OR Studio Gallery Floor */}
         {showRoom ? (
-          <RoomEnvironment bounds={bounds} />
+          <RoomEnvironment bounds={bounds} roomWalls={spec.roomWalls} />
         ) : (
           <mesh position={[0, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[500, 500]} />

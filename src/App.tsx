@@ -1,15 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { FurnitureSpec, WoodSpecies } from './types/furniture';
+import { FurnitureSpec, WoodSpecies, RoomWallsConfig } from './types/furniture';
 import { getPrimaryWoodSpecies, getPrimaryPaintFinishes, getWoodSpecies } from './types/woodSpecies';
 import { Viewport3D } from './components/Viewport3D';
-import { downloadCanvasPng } from './utils/export';
+import { downloadCanvasPng, downloadModelFile, importModelFile } from './utils/export';
 import { specToScript } from './engine/dsl';
 import { listSavedModels, saveModelToLibrary, deleteSavedModel, renameSavedModel, setSavedModelArchived, SavedModelEntry } from './utils/savedModels';
 import { encodeSharedPieceToHash, decodeSharedPieceFromHash, SharedCameraState } from './utils/urlState';
 import { BUILTIN_SPECS } from './specs';
-import { ChevronDown, ClipboardList, Trees, Paintbrush, Home, Layers, Ruler, Camera, SlidersHorizontal, X, Image as ImageIcon, Save, Share2, Check, Copy, Terminal } from 'lucide-react';
+import { ChevronDown, ClipboardList, Trees, Paintbrush, Home, Layers, Ruler, Camera, SlidersHorizontal, X, Image as ImageIcon, Save, Share2, Check, Copy, Terminal, Download, Upload, PanelLeft } from 'lucide-react';
 import { CutListModal } from './components/CutListModal';
 import { PhotorealModal } from './components/PhotorealModal';
+import { WallsModal } from './components/WallsModal';
 import { StartPage } from './components/StartPage';
 import { RefinementBar } from './components/RefinementBar';
 import { ApiKeyModal } from './components/ApiKeyModal';
@@ -54,8 +55,10 @@ export function App() {
   const cameraGetterRef = useRef<(() => SharedCameraState | null) | null>(null);
   const [isToolsMenuOpen, setIsToolsMenuOpen] = useState(false);
   const viewportCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
   const pendingGeminiActionRef = useRef<(() => void) | null>(null);
   const [isCutListModalOpen, setIsCutListModalOpen] = useState(false);
+  const [isWallsModalOpen, setIsWallsModalOpen] = useState(false);
   const [isDebugMode] = useState(() => isDebugModeEnabled());
   const [isDebugModalOpen, setIsDebugModalOpen] = useState(false);
   const [savedModels, setSavedModels] = useState<SavedModelEntry[]>(() => listSavedModels());
@@ -489,6 +492,69 @@ export function App() {
     }
   };
 
+  const handleRoomWallsChange = (nextWalls: RoomWallsConfig | undefined) => {
+    const nextSpec: FurnitureSpec = {
+      ...spec,
+      roomWalls: nextWalls,
+    };
+    if (!nextWalls) {
+      delete nextSpec.roomWalls;
+    }
+    setSpec(nextSpec);
+    if (activeSavedModelId !== null) {
+      persistSavedModel(nextSpec, primarySpecies, craftsmanNote);
+    }
+  };
+
+  const handleExportModel = () => {
+    downloadModelFile({
+      spec,
+      species: primarySpecies,
+      craftsmanNote,
+      openGroupKeys,
+      isExploded,
+    });
+    void trackEvent('project_exported', activeSavedModelId || sourceExampleId || null);
+  };
+
+  const handleImportModelClick = () => {
+    importInputRef.current?.click();
+  };
+
+  const handleImportFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const imported = await importModelFile(file);
+      const nextSpecies = imported.species || primarySpecies;
+      const nextNote = imported.craftsmanNote || `Imported ${imported.spec.name}.`;
+      setSelectedSpecId('custom');
+      setSourceExampleId(null);
+      setInitialSharedCamera(null);
+      setSelectedPartId(null);
+      setSelectedPartIds([]);
+      setHistoryStack([]);
+      setConversationHistory([]);
+      setApiError(null);
+      setSpec(imported.spec);
+      setPrimarySpecies(nextSpecies);
+      setCraftsmanNote(nextNote);
+      setActivePrompt(imported.spec.name);
+      setOpenGroupKeys(imported.openGroupKeys ?? []);
+      setIsExploded(Boolean(imported.isExploded));
+      persistSavedModel(imported.spec, nextSpecies, nextNote, null);
+      setShowStartPage(false);
+      window.history.pushState({ page: 'model', specId: 'custom' }, '');
+    } catch (err: any) {
+      const msg = err?.message || 'Failed to import model file.';
+      setApiError(msg);
+      if (showStartPage) {
+        window.alert(msg);
+      }
+    }
+  };
+
   const handleApplyPartFinish = (partIds: string[], finish: WoodSpecies | 'default') => {
     if (partIds.length === 0) return;
     const idSet = new Set(partIds);
@@ -916,7 +982,7 @@ export function App() {
         await waitForCleanFrame();
       }
       const snapshot = viewportCanvasRef.current.toDataURL('image/png');
-      const result = await generatePhotorealisticRoomRender(snapshot, spec.name, primarySpecies);
+      const result = await generatePhotorealisticRoomRender(snapshot, spec.name, primarySpecies, spec.roomWalls);
       setRenderedImageUrl(result.imageUrl);
       setRenderedModelUsed(result.modelUsed);
       void trackEvent('render_generated', activeSavedModelId || sourceExampleId || null);
@@ -1042,6 +1108,19 @@ export function App() {
               <span className="text-[10px] font-mono">{isExploded ? 'ON' : 'OFF'}</span>
             </button>
 
+            <button
+              type="button"
+              onClick={() => setIsWallsModalOpen(true)}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                spec.roomWalls?.enabled
+                  ? 'bg-stone-900 text-white border-stone-900'
+                  : 'bg-stone-50/90 hover:bg-stone-100 text-stone-800 border-stone-200/90'
+              }`}
+            >
+              <span className="flex items-center space-x-2"><PanelLeft className="w-3.5 h-3.5" /><span>Walls</span></span>
+              <span className="text-[10px] font-mono">{spec.roomWalls?.enabled ? 'ON' : 'OFF'}</span>
+            </button>
+
             {canUpdateExample({ isDebugMode, isDev: Boolean(import.meta.env.DEV), sourceExampleId, selectedSpecId }) && (
               <button
                 type="button"
@@ -1112,6 +1191,24 @@ export function App() {
             >
               <Share2 className="w-3.5 h-3.5 text-stone-500" />
               <span>Share Link</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportModel}
+              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50/90 hover:bg-stone-100 text-stone-800 border border-stone-200/90 rounded-lg text-xs font-medium transition-all cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-stone-500" />
+              <span>Export Model</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleImportModelClick}
+              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50/90 hover:bg-stone-100 text-stone-800 border border-stone-200/90 rounded-lg text-xs font-medium transition-all cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5 text-stone-500" />
+              <span>Import Model</span>
             </button>
           </div>
         </div>
@@ -1187,6 +1284,17 @@ export function App() {
               <span className="text-[10px] font-mono">{isExploded ? 'ON' : 'OFF'}</span>
             </button>
 
+            <button
+              type="button"
+              onClick={() => { setIsWallsModalOpen(true); setIsToolsMenuOpen(false); }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                spec.roomWalls?.enabled ? 'bg-stone-900 text-white border-stone-900' : 'bg-stone-50 hover:bg-stone-100 text-stone-800 border-stone-200'
+              }`}
+            >
+              <span className="flex items-center space-x-2"><PanelLeft className="w-3.5 h-3.5" /><span>Walls</span></span>
+              <span className="text-[10px] font-mono">{spec.roomWalls?.enabled ? 'ON' : 'OFF'}</span>
+            </button>
+
             {canUpdateExample({ isDebugMode, isDev: Boolean(import.meta.env.DEV), sourceExampleId, selectedSpecId }) && (
               <button
                 type="button"
@@ -1255,6 +1363,24 @@ export function App() {
               <Share2 className="w-3.5 h-3.5 text-stone-500" />
               <span>Share Link</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => { handleExportModel(); setIsToolsMenuOpen(false); }}
+              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-stone-500" />
+              <span>Export Model</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { setIsToolsMenuOpen(false); handleImportModelClick(); }}
+              className="w-full flex items-center space-x-2 px-3 py-2 bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5 text-stone-500" />
+              <span>Import Model</span>
+            </button>
           </div>
         )}
       </div>
@@ -1317,6 +1443,14 @@ export function App() {
         />
       )}
 
+      {/* Room / Alcove Walls Configuration Modal */}
+      <WallsModal
+        isOpen={isWallsModalOpen}
+        onClose={() => setIsWallsModalOpen(false)}
+        value={spec.roomWalls}
+        onChange={handleRoomWallsChange}
+      />
+
       {/* Interactive Cut List Modal */}
       <CutListModal
         model={spec}
@@ -1340,12 +1474,22 @@ export function App() {
         onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
       />
 
+      {/* Hidden file input for Import Model */}
+      <input
+        ref={importInputRef}
+        type="file"
+        accept=".json,.txt,.js,.wood"
+        className="hidden"
+        onChange={handleImportFileChange}
+      />
+
       {/* "What do you want to build?" Start Page Overlay */}
       {showStartPage && (
         <StartPage
           key={`start-${apiKeyVersion}`}
           onSelectPrompt={handleSelectPrompt}
           onStartCustomPrompt={handleStartCustomPrompt}
+          onImportModel={handleImportModelClick}
           onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
           onOpenFeedback={() => setIsFeedbackModalOpen(true)}
           onClose={() => setShowStartPage(false)}

@@ -1,4 +1,4 @@
-﻿import { FurnitureSpec, WoodSpecies, PartDef } from '../types/furniture';
+﻿import { FurnitureSpec, WoodSpecies, PartDef, RoomWallsConfig } from '../types/furniture';
 import { getPrimaryWoodSpecies, getPrimaryPaintFinishes, getWoodSpecies } from '../types/woodSpecies';
 import { cleanWoodworkingScript, evaluateWoodworkingScript, specToScript } from '../engine/dsl';
 import { validateFurnitureSpec } from '../engine/validator';
@@ -1129,7 +1129,8 @@ async function getImageGenerationModels(auth: GeminiAuth): Promise<string[]> {
 export async function generatePhotorealisticRoomRender(
   canvasDataUrl: string,
   modelName: string,
-  species: WoodSpecies
+  species: WoodSpecies,
+  roomWalls?: RoomWallsConfig
 ): Promise<{ imageUrl: string; modelUsed: string }> {
   const auth = resolveAuth();
   if (!auth) {
@@ -1146,9 +1147,24 @@ export async function generatePhotorealisticRoomRender(
     ? (speciesInfo.isPainted ? `painted in a smooth ${speciesInfo.getShortName()} satin finish` : `crafted from ${speciesInfo.getShortName()}`)
     : `crafted from ${species}`;
 
+  let roomSetting = 'inside a bright, refined room with crisp matte white painted plaster walls, clean white architectural baseboards, and a sunlit window on the side wall casting soft natural daylight and realistic shadows across the furniture and oak floor.';
+  if (roomWalls?.enabled) {
+    const activeSides: string[] = [];
+    if (roomWalls.back) activeSides.push(roomWalls.backGap ? `back wall (${roomWalls.backGap}" behind)` : 'back wall (flush)');
+    if (roomWalls.left) activeSides.push(roomWalls.leftGap ? `left wall (${roomWalls.leftGap}" clearance)` : 'left wall (flush)');
+    if (roomWalls.right) activeSides.push(roomWalls.rightGap ? `right wall (${roomWalls.rightGap}" clearance)` : 'right wall (flush)');
+    const wallsDesc = activeSides.length > 0 ? activeSides.join(', ') : 'surrounding room walls';
+    const colorDesc = roomWalls.color ? `painted ${roomWalls.color}` : 'matte painted plaster';
+    const activeWindows = (roomWalls.windows || []).filter(w => roomWalls[w.wall]);
+    const windowsDesc = activeWindows.length > 0
+      ? `, featuring ${activeWindows.map(w => `a ${w.width ?? 36}" x ${w.height ?? 44}" sunlit window on the ${w.wall} wall at ${w.sillHeight ?? 30}" sill height`).join(' and ')}`
+      : '';
+    roomSetting = `positioned exactly relative to the surrounding ${wallsDesc} (${colorDesc})${windowsDesc} as shown in the 3D screenshot, with soft natural interior daylight casting realistic shadows across the furniture, walls, and oak floor.`;
+  }
+
   const prompt = `Create a photorealistic architectural interior photograph featuring the EXACT wooden furniture piece shown in the attached 3D studio screenshot ("${modelName}", ${speciesLabel}).
 Preserve the exact furniture design, proportions, joinery, wood color, and camera angle—do not add, remove, or alter any structural part of the piece.
-Place the piece naturally on a matte wide-plank white oak hardwood floor inside a bright, refined room with crisp matte white painted plaster walls, clean white architectural baseboards, and a sunlit window on the side wall casting soft natural daylight and realistic shadows across the furniture and oak floor.
+Place the piece naturally on a matte wide-plank white oak hardwood floor ${roomSetting}
 Shot on a 35mm full-frame DSLR camera, natural interior daylight, authentic wood grain texture, zero text or dimension overlays.`;
 
   const candidates = await getImageGenerationModels(auth);
